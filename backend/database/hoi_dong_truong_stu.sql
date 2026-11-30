@@ -1,4 +1,4 @@
-﻿-- MySQL dump 10.13  Distrib 9.1.0, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 9.1.0, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: hoi_dong_truong_stu
 -- ------------------------------------------------------
@@ -19,7 +19,7 @@
 -- Current Database: `hoi_dong_truong_stu`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `hoi_dong_truong_stu` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ ;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `hoi_dong_truong_stu` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `hoi_dong_truong_stu`;
 
@@ -49,7 +49,7 @@ CREATE TABLE `bao_cao` (
   CONSTRAINT `fk_bao_cao_nguoi_dung` FOREIGN KEY (`MaNguoiDung`) REFERENCES `nguoi_dung` (`MaNguoiDung`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_bao_cao_phan_cong` FOREIGN KEY (`MaPhanCong`) REFERENCES `phan_cong_nhiem_vu` (`MaPhanCong`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `chk_tien_do_hop_le` CHECK (((`TienDo` >= 0) and (`TienDo` <= 100)))
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -76,13 +76,14 @@ CREATE TABLE `chuong_trinh_hop` (
   `GhiChu` text,
   `MaPhienHop` int unsigned NOT NULL,
   `MaHoSo` int unsigned NOT NULL,
+  `MaNguoiDung` int unsigned DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`MaChuongTrinh`),
   KEY `fk_cth_phien_hop` (`MaPhienHop`),
   KEY `fk_cth_ho_so` (`MaHoSo`),
   CONSTRAINT `fk_cth_ho_so` FOREIGN KEY (`MaHoSo`) REFERENCES `ho_so_trinh` (`MaHoSo`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_cth_phien_hop` FOREIGN KEY (`MaPhienHop`) REFERENCES `phien_hop` (`MaPhienHop`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=42 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -91,7 +92,7 @@ CREATE TABLE `chuong_trinh_hop` (
 
 LOCK TABLES `chuong_trinh_hop` WRITE;
 /*!40000 ALTER TABLE `chuong_trinh_hop` DISABLE KEYS */;
-INSERT INTO `chuong_trinh_hop` VALUES (1,1,'Đã thông qua','A, B',1,1,NULL),(2,2,'Đang thảo luận','A, B',1,2,NULL),(3,3,'Chờ xem xét','A, B, C',1,1,NULL);
+INSERT INTO `chuong_trinh_hop` VALUES (1,1,'Đã thông qua','A, B',1,1,NULL,NULL),(2,2,'Đang thảo luận','A, B',1,2,NULL,NULL),(3,3,'Chờ xem xét','A, B, C',1,1,NULL,NULL);
 /*!40000 ALTER TABLE `chuong_trinh_hop` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -109,7 +110,7 @@ CREATE TABLE `don_vi` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`MaDonVi`),
   UNIQUE KEY `don_vi_tendonvi_unique` (`TenDonVi`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -145,7 +146,7 @@ CREATE TABLE `ho_so_trinh` (
   KEY `fk_ho_so_nguoi_dung` (`MaNguoiDung`),
   CONSTRAINT `fk_ho_so_don_vi` FOREIGN KEY (`MaDonVi`) REFERENCES `don_vi` (`MaDonVi`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_ho_so_nguoi_dung` FOREIGN KEY (`MaNguoiDung`) REFERENCES `nguoi_dung` (`MaNguoiDung`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -154,7 +155,7 @@ CREATE TABLE `ho_so_trinh` (
 
 LOCK TABLES `ho_so_trinh` WRITE;
 /*!40000 ALTER TABLE `ho_so_trinh` DISABLE KEYS */;
-INSERT INTO `ho_so_trinh` VALUES (1,'Tờ trình về việc mở ngành đào tạo Công nghệ Vi mạch bán dẫn','Đề xuất thành lập ngành đào tạo chuyên sâu về thiết kế và kiểm thử vi mạch bán dẫn.','2026-10-24','Đào tạo & Công nghệ cao','Mới tạo','Hồ sơ chuẩn bị cho năm học 2026-2027',5,6,NULL),(2,'Tờ trình điều chỉnh mức học phí năm 2026','Điều chỉnh học phí theo lộ trình tự chủ','2026-10-24','Tài chính','Mới tạo',NULL,5,6,NULL),(3,'Tờ trình đã nộp','Nội dung','2026-10-24','Đào tạo','Mới tạo',NULL,5,6,NULL),(4,'Hồ sơ chờ duyệt trình phiên họp','Nội dung chờ duyệt','2026-10-24','Nhân sự','Mới tạo','[Thẩm tra]: Hồ sơ đầy đủ thủ tục pháp lý, thống nhất trình HĐT.',1,1,NULL),(5,'Hồ sơ kiểm tra phân quyền','Nội dung','2026-10-24','Tài chính','Mới tạo',NULL,5,6,NULL),(6,'Báo cáo tổng kết công tác tuyển sinh và định hướng năm học mới','Báo cáo tổng kết công tác tuyển sinh và định hướng năm học mới','2026-10-24','Chương trình họp','Đã xếp lịch',NULL,1,3,NULL),(7,'Hồ sơ bảo mật của đơn vị B 6aed7216e037a','Nội dung nội bộ của đơn vị B','2026-11-06','Tài chính & Kế hoạch ngân sách','Mới tạo',NULL,2,7,NULL),(8,'Hồ sơ bảo mật của đơn vị B 6aed729691fc5','Nội dung nội bộ của đơn vị B','2026-11-06','Tài chính & Kế hoạch ngân sách','Mới tạo',NULL,2,7,NULL),(9,'Hồ sơ bảo mật của đơn vị B 6aed72d3aa7f8','Nội dung nội bộ của đơn vị B','2026-11-06','Tài chính & Kế hoạch ngân sách','Mới tạo',NULL,2,7,NULL),(11,'Đề án mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI) bậc Đại học','Mở ngành đào tạo mới đón đầu xu hướng công nghiệp 4.0 và nhu cầu nguồn nhân lực công nghệ cao.','2026-11-05','Đào tạo & Đảm bảo chất lượng','Mới tạo','A, B',5,6,NULL);
+INSERT INTO `ho_so_trinh` VALUES (1,'Tờ trình về việc mở ngành đào tạo Công nghệ Vi mạch bán dẫn','Đề xuất thành lập ngành đào tạo chuyên sâu về thiết kế và kiểm thử vi mạch bán dẫn.','2026-10-24','Đào tạo & Công nghệ cao','Đủ điều kiện','Hồ sơ chuẩn bị cho năm học 2026-2027',5,6,NULL),(2,'Tờ trình điều chỉnh mức học phí năm 2026','Điều chỉnh học phí theo lộ trình tự chủ','2026-10-24','Tài chính','Mới tạo',NULL,5,6,NULL),(3,'Tờ trình đã nộp','Nội dung','2026-10-24','Đào tạo','Mới tạo',NULL,5,6,NULL),(4,'Hồ sơ chờ duyệt trình phiên họp','Nội dung chờ duyệt','2026-10-24','Nhân sự','Mới tạo','[Thẩm tra]: Hồ sơ đầy đủ thủ tục pháp lý, thống nhất trình HĐT.',1,1,NULL),(5,'Hồ sơ kiểm tra phân quyền','Nội dung','2026-10-24','Tài chính','Mới tạo',NULL,5,6,NULL),(6,'Báo cáo tổng kết công tác tuyển sinh và định hướng năm học mới','Báo cáo tổng kết công tác tuyển sinh và định hướng năm học mới','2026-10-24','Chương trình họp','Đã xếp lịch',NULL,1,3,NULL),(9,'Hồ sơ bảo mật của đơn vị B 6aed72d3aa7f8','Nội dung nội bộ của đơn vị B','2026-11-06','Tài chính & Kế hoạch ngân sách','Mới tạo',NULL,2,7,NULL),(11,'Đề án mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI) bậc Đại học','Mở ngành đào tạo mới đón đầu xu hướng công nghiệp 4.0 và nhu cầu nguồn nhân lực công nghệ cao.','2026-11-05','Đào tạo & Đảm bảo chất lượng','Mới tạo','A, B',5,6,NULL);
 /*!40000 ALTER TABLE `ho_so_trinh` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -180,7 +181,7 @@ CREATE TABLE `ket_qua_bieu_quyet` (
   CONSTRAINT `fk_kqbq_noi_dung` FOREIGN KEY (`MaNoiDung`) REFERENCES `noi_dung_bieu_quyet` (`MaNoiDung`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_kqbq_tham_du` FOREIGN KEY (`MaThamDu`) REFERENCES `tham_du` (`MaThamDu`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_kqbq_uy_quyen` FOREIGN KEY (`MaUyQuyen`) REFERENCES `uy_quyen_bieu_quyet` (`MaUyQuyen`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=123 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -189,7 +190,7 @@ CREATE TABLE `ket_qua_bieu_quyet` (
 
 LOCK TABLES `ket_qua_bieu_quyet` WRITE;
 /*!40000 ALTER TABLE `ket_qua_bieu_quyet` DISABLE KEYS */;
-INSERT INTO `ket_qua_bieu_quyet` VALUES (1,'Tán thành','2026-11-15 09:15:00',1,1,NULL,NULL),(2,'Tán thành','2026-11-15 09:15:00',1,2,NULL,NULL);
+INSERT INTO `ket_qua_bieu_quyet` VALUES (1,'Tán thành','2026-11-15 09:15:00',1,1,NULL,NULL),(2,'Tán thành','2026-11-15 09:15:00',1,2,NULL,NULL),(4,'Tán thành','2026-11-20 12:07:04',2,159,NULL,NULL),(6,'Tán thành','2026-11-20 12:25:20',2,2,NULL,NULL);
 /*!40000 ALTER TABLE `ket_qua_bieu_quyet` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -209,7 +210,7 @@ CREATE TABLE `khach_moi` (
   `SoDienThoai` varchar(255) DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`MaKhachMoi`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -241,7 +242,7 @@ CREATE TABLE `khach_moi_phien_hop` (
   KEY `fk_kmph_phien_hop` (`MaPhienHop`),
   CONSTRAINT `fk_kmph_khach_moi` FOREIGN KEY (`MaKhachMoi`) REFERENCES `khach_moi` (`MaKhachMoi`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_kmph_phien_hop` FOREIGN KEY (`MaPhienHop`) REFERENCES `phien_hop` (`MaPhienHop`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=70 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -266,7 +267,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(191) NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -275,7 +276,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_tao_bang_nguoi_dung',1),(2,'0001_01_01_000001_tao_bang_bo_nho_dem',1),(3,'0001_01_01_000002_tao_bang_hang_doi',1),(4,'2026_10_24_164851_tao_bang_ma_truy_cap_ca_nhan',1),(5,'2026_10_24_165042_tao_bang_don_vi_va_cap_nhat_nguoi_dung',1),(6,'2026_10_24_180000_tao_cac_bang_quan_ly_hoi_dong_truong',1),(7,'2026_11_11_154000_bo_sung_cot_deleted_at_toan_he_thong',2);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_tao_bang_nguoi_dung',1),(2,'0001_01_01_000001_tao_bang_bo_nho_dem',1),(3,'0001_01_01_000002_tao_bang_hang_doi',1),(4,'2026_10_24_164851_tao_bang_ma_truy_cap_ca_nhan',1),(5,'2026_10_24_165042_tao_bang_don_vi_va_cap_nhat_nguoi_dung',1),(6,'2026_10_24_180000_tao_cac_bang_quan_ly_hoi_dong_truong',1),(7,'2026_11_11_154000_bo_sung_cot_deleted_at_toan_he_thong',2),(8,'2026_11_24_150000_bo_sung_nguoi_dua_ho_so_chuong_trinh_hop',3);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -299,7 +300,7 @@ CREATE TABLE `nghi_quyet` (
   UNIQUE KEY `nghi_quyet_songhiquyet_unique` (`SoNghiQuyet`),
   KEY `fk_nghi_quyet_phien_hop` (`MaPhienHop`),
   CONSTRAINT `fk_nghi_quyet_phien_hop` FOREIGN KEY (`MaPhienHop`) REFERENCES `phien_hop` (`MaPhienHop`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -308,7 +309,7 @@ CREATE TABLE `nghi_quyet` (
 
 LOCK TABLES `nghi_quyet` WRITE;
 /*!40000 ALTER TABLE `nghi_quyet` DISABLE KEYS */;
-INSERT INTO `nghi_quyet` VALUES (1,'01/NQ-HĐT-2026','2026-11-10','Về việc phê duyệt chủ trương mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI)','Hội đồng trường Trường Đại học Công nghệ Sài Gòn quyết nghị thông qua chủ trương mở ngành đào tạo trình độ đại học Kỹ thuật Robot & Trí tuệ nhân tạo từ năm học 2026-2027.','Đã công bố hiệu lực',1,NULL),(2,'02/NQ-HĐT-2026','2026-10-22','Về việc ban hành Quy chế chi tiêu nội bộ và định mức tài chính năm 2026','Hội đồng trường thông qua dự thảo Quy chế chi tiêu nội bộ áp dụng thống nhất trong toàn trường từ ngày 01/01/2026.','Đã ký ban hành',1,NULL),(95,'03/NQ-HĐT-2026','2026-10-15','Về việc thông qua kế hoạch đầu tư phòng thí nghiệm Robot và cơ sở vật chất năm 2026','Hội đồng trường phê duyệt kế hoạch đầu tư nâng cấp cơ sở vật chất, trang bị hệ thống máy tính và robot đào tạo.','Đã công bố',1,NULL),(96,'04/NQ-HĐT-2026','2026-10-05','Về công tác kiểm định chất lượng 04 chương trình đào tạo đại học theo tiêu chuẩn Bộ GD&ĐT','Giao Hiệu trưởng chỉ đạo các Khoa hoàn tất hồ sơ tự đánh giá và đón đoàn đánh giá ngoài.','Đã công bố',1,NULL);
+INSERT INTO `nghi_quyet` VALUES (1,'01/NQ-HĐT-2026','2026-11-10','Về việc phê duyệt chủ trương mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI)','Hội đồng trường Trường Đại học Công nghệ Sài Gòn quyết nghị thông qua chủ trương mở ngành đào tạo trình độ đại học Kỹ thuật Robot & Trí tuệ nhân tạo từ năm học 2026-2027.','Đã công bố hiệu lực',4,NULL),(2,'02/NQ-HĐT-2026','2026-10-22','Về việc ban hành Quy chế chi tiêu nội bộ và định mức tài chính năm 2026','Hội đồng trường thông qua dự thảo Quy chế chi tiêu nội bộ áp dụng thống nhất trong toàn trường từ ngày 01/01/2026.','Đã công bố hiệu lực',4,NULL),(3,'03/NQ-HĐT-2026','2026-10-15','Về việc thông qua kế hoạch đầu tư phòng thí nghiệm Robot và cơ sở vật chất năm 2026','Hội đồng trường phê duyệt kế hoạch đầu tư nâng cấp cơ sở vật chất, trang bị hệ thống máy tính và robot đào tạo.','Đã công bố',1,NULL),(4,'04/NQ-HĐT-2026','2026-10-05','Về công tác kiểm định chất lượng 04 chương trình đào tạo đại học theo tiêu chuẩn Bộ GD&ĐT','Giao Hiệu trưởng chỉ đạo các Khoa hoàn tất hồ sơ tự đánh giá và đón đoàn đánh giá ngoài.','Đã công bố',1,NULL),(5,'05/NQ-HĐT-2026','2026-02-25','Về việc phê duyệt Kế hoạch công tác năm học và dự toán ngân sách 2026','Hội đồng trường quyết nghị thông qua kế hoạch công tác và định mức dự toán ngân sách toàn trường năm 2026.','Đã công bố hiệu lực',6,NULL),(6,'06/NQ-HĐT-2025','2025-12-20','Về việc kiện toàn nhân sự và quy hoạch cán bộ quản lý cấp Khoa, Phòng','Hội đồng trường thông qua danh sách nhân sự quy hoạch nhiệm kỳ 2020 - 2025.','Đã công bố hiệu lực',7,NULL),(7,'07/NQ-HĐT-2026','2026-11-28','Nghị quyết thông qua tại phiên họp: Phiên họp thường kỳ Hội đồng trường cuối năm 2025','Điều 1. Thông qua việc tách Phòng Hành chính -– Quản trị thuộc Trường Đại học Công nghệ\r\nSài Gòn để thành lập 02 (hai) phòng chức năng gồm:\r\n1. Phòng Quản lý tài sản và bảo trì cơ sở vật chất;\r\n2. Phòng Hành chính - Nhân sự - Pháp chế.\r\nĐiều 2. Thời gian thực hiện: ngày 15/01/2025.\r\nĐiều 3. Hội đồng trường, Ban giám hiệu, các đơn vị chức năng liên quan có trách nhiệm thi hành\r\nnghị quyết này kể từ ngày ký./.','Đã công bố hiệu lực',7,NULL),(8,'08/NQ-HĐT-2026','2026-11-28','Nghị quyết thông qua tại phiên họp: Phiên họp chuyên đề Hội đồng trường Quý IV/2026','Điều 1. Thông qua việc tách Phòng Hành chính -– Quản trị thuộc Trường Đại học Công nghệ\r\nSài Gòn để thành lập 02 (hai) phòng chức năng gồm:\r\n1. Phòng Quản lý tài sản và bảo trì cơ sở vật chất;\r\n2. Phòng Hành chính - Nhân sự - Pháp chế.\r\nĐiều 2. Thời gian thực hiện: ngày 15/01/2025.\r\nĐiều 3. Hội đồng trường, Ban giám hiệu, các đơn vị chức năng liên quan có trách nhiệm thi hành\r\nnghị quyết này kể từ ngày ký./.','Đã công bố hiệu lực',3,NULL);
 /*!40000 ALTER TABLE `nghi_quyet` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -326,7 +327,7 @@ CREATE TABLE `nghi_quyet_bieu_quyet` (
   KEY `fk_nqbq_noi_dung` (`MaNoiDung`),
   CONSTRAINT `fk_nqbq_nghi_quyet` FOREIGN KEY (`MaNghiQuyet`) REFERENCES `nghi_quyet` (`MaNghiQuyet`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_nqbq_noi_dung` FOREIGN KEY (`MaNoiDung`) REFERENCES `noi_dung_bieu_quyet` (`MaNoiDung`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -335,7 +336,6 @@ CREATE TABLE `nghi_quyet_bieu_quyet` (
 
 LOCK TABLES `nghi_quyet_bieu_quyet` WRITE;
 /*!40000 ALTER TABLE `nghi_quyet_bieu_quyet` DISABLE KEYS */;
-INSERT INTO `nghi_quyet_bieu_quyet` VALUES (1,1);
 /*!40000 ALTER TABLE `nghi_quyet_bieu_quyet` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -353,7 +353,7 @@ CREATE TABLE `nghi_quyet_ho_so` (
   KEY `fk_nqhs_ho_so` (`MaHoSo`),
   CONSTRAINT `fk_nqhs_ho_so` FOREIGN KEY (`MaHoSo`) REFERENCES `ho_so_trinh` (`MaHoSo`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_nqhs_nghi_quyet` FOREIGN KEY (`MaNghiQuyet`) REFERENCES `nghi_quyet` (`MaNghiQuyet`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -362,7 +362,7 @@ CREATE TABLE `nghi_quyet_ho_so` (
 
 LOCK TABLES `nghi_quyet_ho_so` WRITE;
 /*!40000 ALTER TABLE `nghi_quyet_ho_so` DISABLE KEYS */;
-INSERT INTO `nghi_quyet_ho_so` VALUES (1,1),(2,2),(1,11);
+INSERT INTO `nghi_quyet_ho_so` VALUES (1,1),(2,2),(7,11);
 /*!40000 ALTER TABLE `nghi_quyet_ho_so` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -391,7 +391,7 @@ CREATE TABLE `nguoi_dung` (
   KEY `fk_nguoi_dung_vai_tro` (`MaVaiTro`),
   CONSTRAINT `fk_nguoi_dung_don_vi` FOREIGN KEY (`MaDonVi`) REFERENCES `don_vi` (`MaDonVi`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_nguoi_dung_vai_tro` FOREIGN KEY (`MaVaiTro`) REFERENCES `vai_tro` (`MaVaiTro`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -400,7 +400,7 @@ CREATE TABLE `nguoi_dung` (
 
 LOCK TABLES `nguoi_dung` WRITE;
 /*!40000 ALTER TABLE `nguoi_dung` DISABLE KEYS */;
-INSERT INTO `nguoi_dung` VALUES (1,'Kỹ sư Quản Trị Hệ Thống','admin@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',6,1,'MbaFWEC00ojbuLoZbhjGmM9ok7eoCjyocSUTWkYi755AcQsfHxEeMEBPs0Xe','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(2,'PGS.TS. Trần Văn Chủ Tịch','chutich_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',1,2,'vmhm3fGSADA6v4O6u0AX6d5382jZNQyrwnM6JlcPpQTyI0bPUmnniSjZPRRs','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(3,'ThS. Nguyễn Thị Thư Ký','thuky_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',1,3,'KIGni1WduOXC7lsU4hj0Xep33oXwJBIbPubStqRJLkS5jUckoM06YoDR8R4Y','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(4,'TS. Lê Văn Thành Viên','thanhvien_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',4,4,'182y42cAfMWzRiQZwXkhyAcdXR4IuNS2obLPIWS5ZvlyuseE8iR3x4kN1b9f','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(5,'Văn phòng Hiệu trưởng STU','vphieutruong@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',2,5,NULL,'2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(6,'ThS. Hoàng Đơn Vị Trình','daotao@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',5,6,NULL,'2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(7,'KS. Phạm Đơn Vị Thi Hành','cntt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',3,7,NULL,'2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(8,'Nguyễn Văn Test','test_user_6adcd3e7773c3@stu.edu.vn','$2y$04$DgsxNwL0E8L2UUlaZgc2H.s55jDSyeXZl16YQCXwRf7RcS/f058cC','Hoạt động',1,1,NULL,'2026-10-24 15:51:03','2026-10-24 15:51:03',NULL),(9,'Họ Tên Đã Cập Nhật','temp_update_6adcd3e7a8152@stu.edu.vn','$2y$04$/EsZkG2n2mJNVsGVqztbCuA6RHOHR.PukdeP8J8u5QdJHqeyaPWoO','Khóa',1,1,NULL,'2026-10-24 15:51:03','2026-10-24 15:51:03',NULL),(10,'Nguyễn Văn Test','test_user_6adcd41acafaa@stu.edu.vn','$2y$04$2qTB7YpDR7QxfjNVZV33LuBsqEo.CSwmZPPzFpfufHrNNlP1.4/Ca','Hoạt động',1,1,NULL,'2026-10-24 15:51:54','2026-10-24 15:51:54',NULL),(11,'Họ Tên Đã Cập Nhật','temp_update_6adcd41b0dacb@stu.edu.vn','$2y$04$ICqXn/4SDNKsjKydO/9DOOKdGcoE445iNfcky0xbcIHPhaV0koIiy','Khóa',1,1,NULL,'2026-10-24 15:51:55','2026-10-24 15:51:55',NULL),(12,'Nguyễn Văn Test','test_user_6adef1888cde1@stu.edu.vn','$2y$04$TiBF38UgU0AzfNcqsPkTLePdmWm98kYuid/yvY3d93GdWS5oi4By2','Hoạt động',1,1,NULL,'2026-10-26 06:22:00','2026-10-26 06:22:00',NULL),(13,'Họ Tên Đã Cập Nhật','temp_update_6adef188c1e4f@stu.edu.vn','$2y$04$KLMHwrfBEG3Q0aWdtVmwSuFXQO8CfxW6zJ10ezoIagU6ge3TsmtIS','Khóa',1,1,NULL,'2026-10-26 06:22:00','2026-11-11 08:47:53',NULL);
+INSERT INTO `nguoi_dung` VALUES (1,'Kỹ sư Quản Trị Hệ Thống','admin@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',6,1,'GbUfTpcgrC4Z7RJLnKxzypXgLp51a2ZzjUzWGcs9kX5ktoiWyzV3NnCrRkDh','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(2,'PGS.TS. Trần Văn Chủ Tịch','chutich_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',1,2,'7gMsyPESSZ0bI6Y2flktdO6x7wqMxIarVqmgxLyMyjJAlH58Ud3AOkir1HFB','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(3,'ThS. Nguyễn Thị Thư Ký','thuky_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',1,3,'7WPMszXkCpV3sdewmgbHtmu1zp3nP9onIHoEI4jrnA4WG9buYCVoF94ilog5','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(4,'TS. Lê Văn Thành Viên','thanhvien_hdt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',4,4,'m8DPaBGYt1J2wIlgEygOyw0cFG0w5RdDpNUmozoeOeGi2pOPmmlsJRfwGSSW','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(5,'Văn phòng Hiệu trưởng STU','vphieutruong@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',2,5,'qwSqIrdfzYS7xTxd1siSWK1gIQvVobOZ8sQGWH9s8btr4TTCYEw5RKng0DtF','2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(6,'ThS. Hoàng Đơn Vị Trình','daotao@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',5,6,NULL,'2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(7,'KS. Phạm Đơn Vị Thi Hành','cntt@stu.edu.vn','$2y$12$YtzQXEaQgnmVU.kVEzjD/ej34wWZTPgR3nY8EN3O6P4sAjxMAtu5y','Hoạt động',3,7,NULL,'2026-10-24 15:50:39','2026-11-11 08:47:49',NULL),(8,'Nguyễn Văn Test','test_user_6adcd3e7773c3@stu.edu.vn','$2y$04$DgsxNwL0E8L2UUlaZgc2H.s55jDSyeXZl16YQCXwRf7RcS/f058cC','Hoạt động',1,1,NULL,'2026-10-24 15:51:03','2026-10-24 15:51:03',NULL),(9,'Họ Tên Đã Cập Nhật','temp_update_6adcd3e7a8152@stu.edu.vn','$2y$04$/EsZkG2n2mJNVsGVqztbCuA6RHOHR.PukdeP8J8u5QdJHqeyaPWoO','Khóa',1,1,NULL,'2026-10-24 15:51:03','2026-10-24 15:51:03',NULL),(10,'Nguyễn Văn Test','test_user_6adcd41acafaa@stu.edu.vn','$2y$04$2qTB7YpDR7QxfjNVZV33LuBsqEo.CSwmZPPzFpfufHrNNlP1.4/Ca','Hoạt động',1,1,NULL,'2026-10-24 15:51:54','2026-10-24 15:51:54',NULL),(11,'Họ Tên Đã Cập Nhật','temp_update_6adcd41b0dacb@stu.edu.vn','$2y$04$ICqXn/4SDNKsjKydO/9DOOKdGcoE445iNfcky0xbcIHPhaV0koIiy','Khóa',1,1,NULL,'2026-10-24 15:51:55','2026-10-24 15:51:55',NULL),(12,'Nguyễn Văn Test','test_user_6adef1888cde1@stu.edu.vn','$2y$04$TiBF38UgU0AzfNcqsPkTLePdmWm98kYuid/yvY3d93GdWS5oi4By2','Hoạt động',1,1,NULL,'2026-10-26 06:22:00','2026-10-26 06:22:00',NULL),(13,'Họ Tên Đã Cập Nhật','temp_update_6adef188c1e4f@stu.edu.vn','$2y$04$KLMHwrfBEG3Q0aWdtVmwSuFXQO8CfxW6zJ10ezoIagU6ge3TsmtIS','Khóa',1,1,NULL,'2026-10-26 06:22:00','2026-11-11 08:47:53',NULL),(65,'PGS.TS. Cao Hào Thi (Hiệu trưởng)','hieutruong@stu.edu.vn','$2y$12$disAfR7jJW4vQ83UroxJM..RZs8jz3oIFLdtyxrro.2PPIJS1aLlG','Hoạt động',1,4,NULL,'2026-11-20 07:49:13','2026-11-20 07:49:13',NULL),(66,'ThS. Nguyễn Văn Đoàn Thể (Bí thư Đoàn)','doanthanhnien@stu.edu.vn','$2y$12$vZLFnXq.Aog7VswNBjbZmua8AVS0uztgkkaSlMm8qFNUM6lonyIrq','Hoạt động',1,4,NULL,'2026-11-20 07:49:14','2026-11-20 07:49:14',NULL);
 /*!40000 ALTER TABLE `nguoi_dung` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -426,7 +426,7 @@ CREATE TABLE `nhiem_vu` (
   PRIMARY KEY (`MaNhiemVu`),
   KEY `fk_nhiem_vu_nghi_quyet` (`MaNghiQuyet`),
   CONSTRAINT `fk_nhiem_vu_nghi_quyet` FOREIGN KEY (`MaNghiQuyet`) REFERENCES `nghi_quyet` (`MaNghiQuyet`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -435,7 +435,7 @@ CREATE TABLE `nhiem_vu` (
 
 LOCK TABLES `nhiem_vu` WRITE;
 /*!40000 ALTER TABLE `nhiem_vu` DISABLE KEYS */;
-INSERT INTO `nhiem_vu` VALUES (1,'Xây dựng Đề án mở ngành Trí tuệ nhân tạo (AI) và Robot','Chủ trì phối hợp cùng Phòng Đào tạo hoàn thiện hồ sơ đề án mở ngành đào tạo mới theo Thông tư 02/2022/TT-BGDĐT.','2026-10-21','2026-10-21','2026-12-31','2026-12-31','Đang thực hiện',NULL,1,NULL),(2,'Nâng cấp phòng thí nghiệm Viễn thông và Mạng máy tính cơ sở 2','Khảo sát hiện trạng, lập dự toán mua sắm trang thiết bị phòng thực hành đáp ứng chuẩn AUN-QA.','2026-10-22','2026-10-22','2026-11-25','2026-11-25','Đang thực hiện',NULL,95,NULL),(3,'Thẩm định định mức học phí khối ngành Kỹ thuật - Công nghệ năm 2026','Xây dựng đề xuất khung học phí mới theo Nghị định 97/2023/NĐ-CP trình Hội đồng trường xem xét.','2026-10-25','2026-10-25','2026-11-30','2026-11-30','Đang thực hiện',NULL,2,NULL),(4,'Rà soát và ban hành chuẩn đầu ra theo Khung trình độ quốc gia','Cập nhật đề cương chi tiết học phần, lấy ý kiến khảo sát từ doanh nghiệp và cựu sinh viên.','2026-09-15','2026-09-15','2026-10-25','2026-10-25','Đang thực hiện',NULL,96,NULL),(5,'Triển khai hệ thống chữ ký số văn bản và lưu trữ điện tử','Cung cấp USB Token và chứng thư số chuyên dùng cho các đơn vị trực thuộc trường.','2026-09-01','2026-09-01','2026-10-15','2026-10-15','Đã hoàn thành','2026-10-14',95,NULL),(6,'Hoàn thiện Quy chế chi tiêu nội bộ năm học 2026 - 2027','Tổng hợp ý kiến đóng góp từ các Khoa/Phòng và xin ý kiến Thường trực Hội đồng trường.','2026-09-10','2026-09-10','2026-10-20','2026-10-20','Đã hoàn thành','2026-10-19',2,NULL),(7,'Nhiệm vụ hoàn thành 100%','Nội dung thực hiện nhiệm vụ hoàn thành 100%',NULL,'2026-11-10',NULL,'2026-11-15','Đã hoàn thành','2026-11-10',1,NULL),(9,'Xây dựng Đề án mở ngành Robot & AI và ban hành chuẩn đầu ra','Chủ trì phối hợp cùng Phòng Đào tạo hoàn thiện hồ sơ đề án mở ngành đào tạo mới theo Thông tư 02/2022/TT-BGDĐT.','2026-10-21','2026-10-21','2026-12-31','2026-12-31','IN_PROGRESS',NULL,1,NULL);
+INSERT INTO `nhiem_vu` VALUES (1,'Xây dựng Đề án mở ngành Trí tuệ nhân tạo (AI) và Robot','Chủ trì phối hợp cùng Phòng Đào tạo hoàn thiện hồ sơ đề án mở ngành đào tạo mới theo Thông tư 02/2022/TT-BGDĐT.','2026-10-21','2026-10-21','2026-12-31','2026-12-31','Đang thực hiện',NULL,1,NULL),(2,'Nâng cấp phòng thí nghiệm Viễn thông và Mạng máy tính cơ sở 2','Khảo sát hiện trạng, lập dự toán mua sắm trang thiết bị phòng thực hành đáp ứng chuẩn AUN-QA.','2026-10-22','2026-10-22','2026-11-25','2026-11-25','Đang thực hiện',NULL,3,NULL),(3,'Thẩm định định mức học phí khối ngành Kỹ thuật - Công nghệ năm 2026','Xây dựng đề xuất khung học phí mới theo Nghị định 97/2023/NĐ-CP trình Hội đồng trường xem xét.','2026-10-25','2026-10-25','2026-11-30','2026-11-30','Đang thực hiện',NULL,2,NULL),(4,'Rà soát và ban hành chuẩn đầu ra theo Khung trình độ quốc gia','Cập nhật đề cương chi tiết học phần, lấy ý kiến khảo sát từ doanh nghiệp và cựu sinh viên.','2026-09-15','2026-09-15','2026-10-25','2026-10-25','Đang thực hiện',NULL,4,NULL),(5,'Triển khai hệ thống chữ ký số văn bản và lưu trữ điện tử','Cung cấp USB Token và chứng thư số chuyên dùng cho các đơn vị trực thuộc trường.','2026-09-01','2026-09-01','2026-10-15','2026-10-15','Đã hoàn thành','2026-10-14',3,NULL),(6,'Hoàn thiện Quy chế chi tiêu nội bộ năm học 2026 - 2027','Tổng hợp ý kiến đóng góp từ các Khoa/Phòng và xin ý kiến Thường trực Hội đồng trường.','2026-09-10','2026-09-10','2026-10-20','2026-10-20','Đã hoàn thành','2026-10-19',2,NULL),(7,'Nhiệm vụ hoàn thành 100%','Nội dung thực hiện nhiệm vụ hoàn thành 100%',NULL,'2026-11-10',NULL,'2026-11-15','Đã hoàn thành','2026-11-10',1,NULL),(9,'Xây dựng Đề án mở ngành Robot & AI và ban hành chuẩn đầu ra','Chủ trì phối hợp cùng Phòng Đào tạo hoàn thiện hồ sơ đề án mở ngành đào tạo mới theo Thông tư 02/2022/TT-BGDĐT.','2026-10-21','2026-10-21','2026-12-31','2026-12-31','IN_PROGRESS',NULL,1,NULL);
 /*!40000 ALTER TABLE `nhiem_vu` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -460,7 +460,7 @@ CREATE TABLE `noi_dung_bieu_quyet` (
   PRIMARY KEY (`MaNoiDung`),
   KEY `fk_ndbq_chuong_trinh` (`MaChuongTrinh`),
   CONSTRAINT `fk_ndbq_chuong_trinh` FOREIGN KEY (`MaChuongTrinh`) REFERENCES `chuong_trinh_hop` (`MaChuongTrinh`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -469,7 +469,7 @@ CREATE TABLE `noi_dung_bieu_quyet` (
 
 LOCK TABLES `noi_dung_bieu_quyet` WRITE;
 /*!40000 ALTER TABLE `noi_dung_bieu_quyet` DISABLE KEYS */;
-INSERT INTO `noi_dung_bieu_quyet` VALUES (1,'Biểu quyết thông qua Đề án thành lập Viện Nghiên cứu Ứng dụng Trí tuệ Nhân tạo STU','2026-11-15 09:00:00','2026-11-15 09:30:00','Đã đóng',NULL,NULL,NULL,1,NULL),(2,'Thông qua Đề án đầu tư nâng cấp phòng thí nghiệm AI & Khoa học dữ liệu năm 2026','2026-11-11 13:48:41','2026-11-13 15:48:41','Đang mở biểu quyết',NULL,NULL,'A, B, C',1,NULL);
+INSERT INTO `noi_dung_bieu_quyet` VALUES (1,'Biểu quyết thông qua Đề án thành lập Viện Nghiên cứu Ứng dụng Trí tuệ Nhân tạo STU','2026-11-15 09:00:00','2026-11-15 09:30:00','Đã đóng',NULL,NULL,NULL,1,NULL),(2,'Thông qua Đề án đầu tư nâng cấp phòng thí nghiệm AI & Khoa học dữ liệu năm 2026','2026-11-11 13:48:41','2026-11-20 12:30:37','Đã đóng',NULL,NULL,'A, B, C',1,NULL);
 /*!40000 ALTER TABLE `noi_dung_bieu_quyet` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -495,7 +495,7 @@ CREATE TABLE `personal_access_tokens` (
   UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
   KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`),
   KEY `personal_access_tokens_expires_at_index` (`expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=274 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=286 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -528,7 +528,7 @@ CREATE TABLE `phan_cong_nhiem_vu` (
   KEY `fk_pcnv_don_vi` (`MaDonVi`),
   CONSTRAINT `fk_pcnv_don_vi` FOREIGN KEY (`MaDonVi`) REFERENCES `don_vi` (`MaDonVi`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_pcnv_nhiem_vu` FOREIGN KEY (`MaNhiemVu`) REFERENCES `nhiem_vu` (`MaNhiemVu`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -561,9 +561,8 @@ CREATE TABLE `phien_hop` (
   `MaNguoiDung` int unsigned DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`MaPhienHop`),
-  KEY `phien_hop_manguoidung_foreign` (`MaNguoiDung`),
-  CONSTRAINT `phien_hop_manguoidung_foreign` FOREIGN KEY (`MaNguoiDung`) REFERENCES `nguoi_dung` (`MaNguoiDung`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  KEY `phien_hop_manguoidung_foreign` (`MaNguoiDung`)
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -572,7 +571,7 @@ CREATE TABLE `phien_hop` (
 
 LOCK TABLES `phien_hop` WRITE;
 /*!40000 ALTER TABLE `phien_hop` DISABLE KEYS */;
-INSERT INTO `phien_hop` VALUES (1,'Phiên họp lần thứ 5 Hội đồng trường STU (Khóa IV)','2026-11-15 08:30:00','2026-11-15 11:45:00','2026-11-15','Phòng họp A101, Nhà A - Trụ sở chính STU','Trực tiếp','Sắp diễn ra','A, B, C',3,NULL),(2,'Phiên họp bất thường Hội đồng trường STU tháng 12/2026','2026-12-20 09:00:00','2026-12-20 11:30:00','2026-12-20','Phòng họp Hội đồng trường A202','Trực tiếp','Đang chuẩn bị','A, B, C',3,NULL),(3,'Phiên họp chuyên đề Hội đồng trường Quý IV/2026','2026-11-25 08:30:00','2026-11-25 11:30:00','2026-11-25','Phòng họp Hội đồng trường - Lầu 2 Khu A','Trực tiếp','Đang chuẩn bị','A, B, C',1,NULL);
+INSERT INTO `phien_hop` VALUES (1,'Phiên họp lần thứ 5 Hội đồng trường STU (Khóa IV)','2026-11-15 08:30:00','2026-11-15 11:45:00','2026-11-15','Phòng họp A101, Nhà A - Trụ sở chính STU','Trực tiếp','Sắp diễn ra','A, B, C',3,NULL),(2,'Phiên họp bất thường Hội đồng trường STU tháng 12/2026','2026-12-20 09:00:00','2026-12-20 11:30:00','2026-12-20','Phòng họp Hội đồng trường A202','Trực tiếp','Đang chuẩn bị','A, B, C',3,NULL),(3,'Phiên họp chuyên đề Hội đồng trường Quý IV/2026','2026-11-25 08:30:00','2026-11-25 11:30:00','2026-11-25','Phòng họp Hội đồng trường - Lầu 2 Khu A','Trực tiếp','Đang chuẩn bị','A, B, C',1,NULL),(4,'Phiên họp lần thứ 4 Hội đồng trường STU (Khóa IV)','2026-08-25 08:30:00','2026-08-25 11:45:00','2026-08-25','Phòng họp A101, Nhà A - Trụ sở chính STU','Trực tiếp','Đã kết thúc','Đã hoàn tất biểu quyết, thông qua 02 Nghị quyết trọng điểm.',3,NULL),(5,'Phiên họp chuyên đề Hội đồng trường Quý II/2026','2026-05-18 09:00:00','2026-05-18 11:30:00','2026-05-18','Phòng họp Hội đồng trường A202','Kết hợp','Đã kết thúc','Phiên họp trực tiếp kết hợp trực tuyến qua MS Teams.',3,NULL),(6,'Phiên họp lần thứ 3 Hội đồng trường STU (Khóa IV)','2026-02-20 08:30:00','2026-02-20 11:30:00','2026-02-20','Phòng họp A101, Nhà A - Trụ sở chính STU','Trực tiếp','Đã kết thúc','Thông qua phương hướng hoạt động năm tài chính 2026.',1,NULL),(7,'Phiên họp thường kỳ Hội đồng trường cuối năm 2025','2025-12-15 08:30:00','2025-12-15 11:45:00','2025-12-15','Phòng họp Hội đồng trường - Lầu 2 Khu A','Trực tiếp','Đã kết thúc','Tổng kết công tác nhiệm kỳ giai đoạn 2020 - 2025.',3,NULL);
 /*!40000 ALTER TABLE `phien_hop` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -596,7 +595,7 @@ CREATE TABLE `tai_lieu` (
   PRIMARY KEY (`MaTaiLieu`),
   KEY `fk_tai_lieu_nguoi_dung` (`MaNguoiDung`),
   CONSTRAINT `fk_tai_lieu_nguoi_dung` FOREIGN KEY (`MaNguoiDung`) REFERENCES `nguoi_dung` (`MaNguoiDung`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -605,7 +604,7 @@ CREATE TABLE `tai_lieu` (
 
 LOCK TABLES `tai_lieu` WRITE;
 /*!40000 ALTER TABLE `tai_lieu` DISABLE KEYS */;
-INSERT INTO `tai_lieu` VALUES (1,'Quy_che_to_chuc_va_hoat_dong_HDT_STU.pdf','Quy chế','documents/regulations/Quy_che_to_chuc_va_hoat_dong_HDT_STU.pdf','application/pdf',1572864,'2026-01-10 09:00:00',3,NULL),(2,'Chuong_trinh_hop_phien_5_chinh_thuc.pdf','Chương trình họp','documents/meetings/Chuong_trinh_hop_phien_5_chinh_thuc.pdf','application/pdf',460800,'2026-11-01 14:30:00',3,NULL),(3,'To_trinh_kien_toan_nhan_su_mat.pdf','Tài liệu nội bộ','documents/internal/To_trinh_kien_toan_nhan_su_mat.pdf','application/pdf',798720,'2026-11-05 10:15:00',3,NULL),(4,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946134_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:22:14',3,NULL),(5,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946323_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:25:23',3,NULL),(6,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946360_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:26:00',3,NULL),(7,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946587_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:29:47',3,NULL),(8,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793948384_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:59:44',3,NULL),(9,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793950201_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:30:01',3,NULL),(10,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793951032_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:43:52',3,NULL),(11,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793951807_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:56:47',3,NULL),(12,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794039381_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 15:16:21',3,NULL),(13,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794041490_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 15:51:30',3,NULL),(14,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043270_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:21:10',3,NULL),(15,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043367_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:22:47',3,NULL),(16,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043631_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:27:11',3,NULL),(17,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794044672_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:44:32',3,NULL),(18,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794045166_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:52:46',3,NULL),(19,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794046136_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:08:56',3,NULL),(20,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794047774_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:36:14',3,NULL),(21,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794048374_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:46:14',3,NULL),(22,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794049868_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 18:11:08',3,NULL),(23,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794052325_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 18:52:05',3,NULL),(24,'MAU_LVTN_Đợt T10.2026.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794291701_MAU_LVTN______t_T10.2026.pdf','pdf',914898,'2026-11-10 13:21:41',2,NULL),(25,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794291808_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-10 13:23:28',3,NULL);
+INSERT INTO `tai_lieu` VALUES (1,'Quy_che_to_chuc_va_hoat_dong_HDT_STU.pdf','Quy chế','documents/regulations/Quy_che_to_chuc_va_hoat_dong_HDT_STU.pdf','application/pdf',1572864,'2026-01-10 09:00:00',3,NULL),(2,'Chuong_trinh_hop_phien_5_chinh_thuc.pdf','Chương trình họp','documents/meetings/Chuong_trinh_hop_phien_5_chinh_thuc.pdf','application/pdf',460800,'2026-11-01 14:30:00',3,NULL),(3,'To_trinh_kien_toan_nhan_su_mat.pdf','Tài liệu nội bộ','documents/internal/To_trinh_kien_toan_nhan_su_mat.pdf','application/pdf',798720,'2026-11-05 10:15:00',3,NULL),(4,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946134_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:22:14',3,NULL),(5,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946323_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:25:23',3,NULL),(6,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793946360_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 13:26:00',3,NULL),(9,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793950201_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:30:01',3,NULL),(10,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793951032_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:43:52',3,NULL),(11,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1793951807_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-06 14:56:47',3,NULL),(12,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794039381_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 15:16:21',3,NULL),(13,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794041490_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 15:51:30',3,NULL),(14,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043270_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:21:10',3,NULL),(15,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043367_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:22:47',3,NULL),(16,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794043631_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:27:11',3,NULL),(17,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794044672_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:44:32',3,NULL),(18,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794045166_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 16:52:46',3,NULL),(19,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794046136_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:08:56',3,NULL),(20,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794047774_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:36:14',3,NULL),(21,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794048374_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 17:46:14',3,NULL),(22,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794049868_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 18:11:08',3,NULL),(23,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794052325_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-07 18:52:05',3,NULL),(25,'to_trinh_thi_nghiem.pdf','Tờ trình đính kèm','/storage/documents/submissions/1794291808_to_trinh_thi_nghiem.pdf','pdf',1048576,'2026-11-10 13:23:28',3,NULL),(26,'19-NQ-DSG-HDT- Nghi quyet ve viec thong qua tach phong HCQT de thanh lap 02 phong chuc nang thuoc STU.pdf','Văn bản Nghị quyết chính thức','/storage/documents/resolutions/NQ_7_1795855969_1_19-NQ-DSG-HDT-_Nghi_quyet_ve_viec_thong_qua_tach_phong_HCQT_de_thanh_lap_02_phong_chuc_nang_thuoc_STU.pdf','pdf',894618,'2026-11-28 15:52:49',2,'2026-11-28 08:53:07'),(27,'19-NQ-DSG-HDT- Nghi quyet ve viec thong qua tach phong HCQT de thanh lap 02 phong chuc nang thuoc STU.pdf','Văn bản Nghị quyết chính thức','/storage/documents/resolutions/NQ_7_1795855996_1_19-NQ-DSG-HDT-_Nghi_quyet_ve_viec_thong_qua_tach_phong_HCQT_de_thanh_lap_02_phong_chuc_nang_thuoc_STU.pdf','pdf',894618,'2026-11-28 15:53:16',2,NULL),(28,'19-NQ-DSG-HDT- Nghi quyet ve viec thong qua tach phong HCQT de thanh lap 02 phong chuc nang thuoc STU.pdf','Văn bản Nghị quyết chính thức','/storage/documents/resolutions/NQ_8_1795857802_1_19-NQ-DSG-HDT-_Nghi_quyet_ve_viec_thong_qua_tach_phong_HCQT_de_thanh_lap_02_phong_chuc_nang_thuoc_STU.pdf','pdf',894618,'2026-11-28 16:23:22',2,NULL);
 /*!40000 ALTER TABLE `tai_lieu` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -623,7 +622,7 @@ CREATE TABLE `tai_lieu_bao_cao` (
   KEY `fk_tlbc_bao_cao` (`MaBaoCao`),
   CONSTRAINT `fk_tlbc_bao_cao` FOREIGN KEY (`MaBaoCao`) REFERENCES `bao_cao` (`MaBaoCao`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tlbc_tai_lieu` FOREIGN KEY (`MaTaiLieu`) REFERENCES `tai_lieu` (`MaTaiLieu`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -649,7 +648,7 @@ CREATE TABLE `tai_lieu_ho_so` (
   KEY `fk_tlhs_ho_so` (`MaHoSo`),
   CONSTRAINT `fk_tlhs_ho_so` FOREIGN KEY (`MaHoSo`) REFERENCES `ho_so_trinh` (`MaHoSo`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tlhs_tai_lieu` FOREIGN KEY (`MaTaiLieu`) REFERENCES `tai_lieu` (`MaTaiLieu`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -658,7 +657,7 @@ CREATE TABLE `tai_lieu_ho_so` (
 
 LOCK TABLES `tai_lieu_ho_so` WRITE;
 /*!40000 ALTER TABLE `tai_lieu_ho_so` DISABLE KEYS */;
-INSERT INTO `tai_lieu_ho_so` VALUES (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(7,7),(8,8),(9,9);
+INSERT INTO `tai_lieu_ho_so` VALUES (1,1),(2,2),(3,3),(4,4),(5,5),(6,6),(9,9);
 /*!40000 ALTER TABLE `tai_lieu_ho_so` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -676,7 +675,7 @@ CREATE TABLE `tai_lieu_nghi_quyet` (
   KEY `fk_tlnq_nghi_quyet` (`MaNghiQuyet`),
   CONSTRAINT `fk_tlnq_nghi_quyet` FOREIGN KEY (`MaNghiQuyet`) REFERENCES `nghi_quyet` (`MaNghiQuyet`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tlnq_tai_lieu` FOREIGN KEY (`MaTaiLieu`) REFERENCES `tai_lieu` (`MaTaiLieu`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -685,7 +684,7 @@ CREATE TABLE `tai_lieu_nghi_quyet` (
 
 LOCK TABLES `tai_lieu_nghi_quyet` WRITE;
 /*!40000 ALTER TABLE `tai_lieu_nghi_quyet` DISABLE KEYS */;
-INSERT INTO `tai_lieu_nghi_quyet` VALUES (1,1);
+INSERT INTO `tai_lieu_nghi_quyet` VALUES (1,1),(27,7),(28,8);
 /*!40000 ALTER TABLE `tai_lieu_nghi_quyet` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -703,7 +702,7 @@ CREATE TABLE `tai_lieu_phien_hop` (
   KEY `fk_tlph_phien_hop` (`MaPhienHop`),
   CONSTRAINT `fk_tlph_phien_hop` FOREIGN KEY (`MaPhienHop`) REFERENCES `phien_hop` (`MaPhienHop`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tlph_tai_lieu` FOREIGN KEY (`MaTaiLieu`) REFERENCES `tai_lieu` (`MaTaiLieu`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -736,7 +735,7 @@ CREATE TABLE `tham_du` (
   KEY `fk_tham_du_thanh_vien` (`MaThanhVien`),
   CONSTRAINT `fk_tham_du_phien_hop` FOREIGN KEY (`MaPhienHop`) REFERENCES `phien_hop` (`MaPhienHop`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tham_du_thanh_vien` FOREIGN KEY (`MaThanhVien`) REFERENCES `thanh_vien_hdt` (`MaThanhVien`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=160 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=507 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -745,7 +744,7 @@ CREATE TABLE `tham_du` (
 
 LOCK TABLES `tham_du` WRITE;
 /*!40000 ALTER TABLE `tham_du` DISABLE KEYS */;
-INSERT INTO `tham_du` VALUES (1,'Có mặt','2026-11-15 08:15:00','Có mặt đúng giờ',1,1,NULL),(2,'Có mặt','2026-10-26 13:22:02','Có mặt đúng giờ',1,2,NULL),(4,'Có mặt',NULL,NULL,2,1,NULL),(5,'Có mặt',NULL,NULL,2,2,NULL),(159,'Có mặt','2026-11-15 08:15:00','Có mặt đúng giờ',1,6,NULL);
+INSERT INTO `tham_du` VALUES (1,'Có mặt','2026-11-24 15:46:08','Có mặt đúng giờ',1,1,NULL),(2,'Có mặt','2026-11-24 15:46:09','Có mặt đúng giờ',1,2,NULL),(4,'Có mặt',NULL,NULL,2,1,NULL),(5,'Có mặt',NULL,NULL,2,2,NULL),(159,'Có mặt','2026-11-24 15:46:09','Có mặt đúng giờ',1,6,NULL),(201,'Có mặt','2026-11-24 15:46:09','Có mặt đúng giờ',1,12,NULL),(378,'Có mặt','2026-11-24 15:46:09',NULL,1,11,NULL);
 /*!40000 ALTER TABLE `tham_du` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -770,7 +769,7 @@ CREATE TABLE `thanh_vien_hdt` (
   PRIMARY KEY (`MaThanhVien`),
   KEY `fk_thanh_vien_nguoi_dung` (`MaNguoiDung`),
   CONSTRAINT `fk_thanh_vien_nguoi_dung` FOREIGN KEY (`MaNguoiDung`) REFERENCES `nguoi_dung` (`MaNguoiDung`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -779,7 +778,7 @@ CREATE TABLE `thanh_vien_hdt` (
 
 LOCK TABLES `thanh_vien_hdt` WRITE;
 /*!40000 ALTER TABLE `thanh_vien_hdt` DISABLE KEYS */;
-INSERT INTO `thanh_vien_hdt` VALUES (1,'Chủ tịch Hội đồng trường','Chủ tịch Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,2,NULL),(2,'Thư ký Hội đồng trường','Thư ký Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,3,NULL),(6,'Thành viên Hội đồng trường','Thành viên Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,4,NULL);
+INSERT INTO `thanh_vien_hdt` VALUES (1,'Chủ tịch Hội đồng trường','Chủ tịch Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,2,NULL),(2,'Thư ký Hội đồng trường','Thư ký Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,3,NULL),(6,'Thành viên Hội đồng trường','Thành viên Hội đồng trường','2020-2025','2020-09-01','2020-09-01','2025-08-31',1,4,NULL),(11,'Thành viên đương nhiên (Hiệu trưởng)','Thành viên đương nhiên (Hiệu trưởng)','2020-2025','2020-09-01',NULL,NULL,1,65,NULL),(12,'Thành viên HĐT (Đại diện Đoàn thể)','Thành viên HĐT (Đại diện Đoàn thể)','2020-2025','2020-09-01',NULL,NULL,1,66,NULL);
 /*!40000 ALTER TABLE `thanh_vien_hdt` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -808,7 +807,7 @@ CREATE TABLE `uy_quyen_bieu_quyet` (
   CONSTRAINT `fk_uq_tv_nhan_uy_quyen` FOREIGN KEY (`MaThanhVienNhanUyQuyen`) REFERENCES `thanh_vien_hdt` (`MaThanhVien`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_uq_tv_uy_quyen` FOREIGN KEY (`MaThanhVienUyQuyen`) REFERENCES `thanh_vien_hdt` (`MaThanhVien`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_thanh_vien_khac_nhau` CHECK ((`MaThanhVienUyQuyen` <> `MaThanhVienNhanUyQuyen`))
-) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -835,7 +834,7 @@ CREATE TABLE `vai_tro` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`MaVaiTro`),
   UNIQUE KEY `vai_tro_tenvaitro_unique` (`TenVaiTro`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -847,6 +846,10 @@ LOCK TABLES `vai_tro` WRITE;
 INSERT INTO `vai_tro` VALUES (1,'ADMIN','Quản trị viên hệ thống',NULL),(2,'CHAIR','Chủ tịch Hội đồng trường',NULL),(3,'SECRETARY','Thư ký Hội đồng trường',NULL),(4,'MEMBER','Thành viên Hội đồng trường',NULL),(5,'RECTOR_OFFICE','Văn phòng Hiệu trưởng',NULL),(6,'UNIT_REP','Đại diện đơn vị trình hồ sơ',NULL),(7,'EXECUTING_UNIT','Đơn vị thực hiện nghị quyết',NULL);
 /*!40000 ALTER TABLE `vai_tro` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping routines for database 'hoi_dong_truong_stu'
+--
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -857,4 +860,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-16 13:35:13
+-- Dump completed on 2026-11-30 19:01:35
