@@ -24,10 +24,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Phiên họp Hội đồng trường (Routes `/meetings/*` & `/lich-su-phien-hop`).
+ *
+ * Công dụng:
+ * - Điều phối toàn bộ vòng đời phiên họp qua 7 tab chi tiết: Thông tin chung, Thành viên & Điểm danh (BR-02),
+ *   Khách mời (BR-03), Chương trình họp & Chống trùng lịch (BR-08), Tài liệu (BR-05), Biểu quyết (BR-09), Nghị quyết.
+ */
 class PhienHopWebController extends Controller
 {
     /**
-     * Danh sách phiên họp (Bộ lọc, Tìm kiếm, Phân trang)
+     * Danh sách phiên họp kèm bộ lọc năm, trạng thái, hình thức và tìm kiếm mã #PH- (GET /meetings).
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -231,7 +238,10 @@ class PhienHopWebController extends Controller
     }
 
     /**
-     * Lưu phiên họp mới (kiểm tra BR-02, ràng buộc thời gian & người tham gia)
+     * Lưu phiên họp mới (POST /meetings — kiểm tra BR-02, BR-03, BR-05, BR-08).
+     * Luồng xử lý: Kiểm tra lỗi upload PHP -> Validate thông tin & danh sách thành viên (member_ids >= 1)
+     * -> Chống trùng TenPhienHop -> Chặn thời gian trong quá khứ -> Phát hiện xung đột giao khoảng thời gian
+     * -> Trong DB::transaction: tạo `phien_hop`, thêm `tham_du` mặc định Có mặt, thêm khách mời và tài liệu đính kèm.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -718,7 +728,9 @@ class PhienHopWebController extends Controller
     }
 
     /**
-     * Bớt thành viên khỏi danh sách tham dự phiên họp
+     * Bớt thành viên khỏi danh sách tham dự phiên họp (DELETE /meetings/{id}/members/{attendeeId}).
+     * Bảo toàn dữ liệu (BR-09, BR-04): Chặn không cho bớt nếu thành viên đã bỏ phiếu trong `ket_qua_bieu_quyet`
+     * hoặc đang đứng tên trong văn bản ủy quyền `uy_quyen_bieu_quyet` của phiên họp này.
      */
     public function removeMember(int|string $id, int|string $attendeeId): RedirectResponse
     {
@@ -888,7 +900,9 @@ class PhienHopWebController extends Controller
     }
 
     /**
-     * [BR-08] Thêm hồ sơ trình vào chương trình họp
+     * [BR-08] Thêm hồ sơ trình vào chương trình họp (POST /meetings/{id}/agenda).
+     * Công dụng: Chặn thêm trùng hồ sơ trong cùng phiên họp; kiểm tra trùng số Thứ tự (ThuTu),
+     * nếu bỏ trống thì tự động tăng `max(ThuTu) + 1`.
      */
     public function addAgendaItem(Request $request, int|string $id): RedirectResponse
     {
@@ -945,7 +959,9 @@ class PhienHopWebController extends Controller
     }
 
     /**
-     * [BR-05] Tải lên tài liệu phiên họp (độc lập với hồ sơ trình)
+     * [BR-05] Tải lên tài liệu phiên họp độc lập với hồ sơ trình (POST /meetings/{id}/documents).
+     * Công dụng: Validate định dạng/20MB, chống trùng TenTaiLieu trong cùng phiên họp,
+     * lưu tệp vào `storage/app/public/documents/meetings` và gắn liên kết vào `tai_lieu_phien_hop`.
      */
     public function uploadDocument(Request $request, int|string $id): RedirectResponse
     {

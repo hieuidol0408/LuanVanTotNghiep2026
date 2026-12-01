@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * API Controller Kho Tài liệu số (`/api/v1/documents/*` - BR-05, BR-06).
+ * Công dụng: Tra cứu, tải lên, tải xuống tệp đính kèm có kiểm soát quyền tài liệu nội bộ (`INTERNAL`) qua API.
+ */
 class TaiLieuController extends Controller
 {
     /**

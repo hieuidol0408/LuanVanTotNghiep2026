@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Ủy quyền biểu quyết — Đại diện cho bảng `uy_quyen_bieu_quyet` (khóa chính: MaUyQuyen).
+ * Lưu giấy ủy quyền hợp lệ của thành viên vắng mặt cho thành viên khác bỏ phiếu thay trong phiên họp (BR-04, BR-11).
+ */
 class UyQuyenBieuQuyet extends Model
 {
     use SoftDeletes;

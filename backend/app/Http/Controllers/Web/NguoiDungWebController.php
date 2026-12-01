@@ -16,10 +16,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản trị Người dùng & Phân quyền RBAC (Routes `/users` - Chỉ dành cho ADMIN và CHAIR).
+ * Công dụng: Tạo, sửa, ẩn (Soft Delete) tài khoản, gán vai trò/đơn vị và tự động cấp hồ sơ Thành viên HĐT tương ứng.
+ */
 class NguoiDungWebController extends Controller
 {
     /**
-     * Danh sách tài khoản người dùng và phân quyền RBAC
+     * Danh sách tài khoản người dùng & bộ lọc theo từ khóa (#ND-), vai trò, đơn vị (GET /users).
      */
     public function index(Request $request): View|RedirectResponse
     {

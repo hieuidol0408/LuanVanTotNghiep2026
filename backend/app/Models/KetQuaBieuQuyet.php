@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Model Kết quả biểu quyết — Đại diện cho bảng `ket_qua_bieu_quyet` (khóa chính: MaKetQua).
+ * Lưu từng lá phiếu (LuaChon, ThoiDiem) gắn với lượt điểm danh `MaThamDu`, nội dung `MaNoiDung`, và `MaUyQuyen` (NULL nếu bỏ trực tiếp theo BR-09, BR-11).
+ */
 class KetQuaBieuQuyet extends Model
 {
     use SoftDeletes;

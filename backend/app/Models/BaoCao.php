@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Model Báo cáo tiến độ — Đại diện cho bảng `bao_cao` (khóa chính: MaBaoCao).
+ * Lưu tỷ lệ hoàn thành (0-100%), nội dung công việc, khó khăn vướng mắc và kết quả phê duyệt của từng đợt báo cáo (BR-10).
+ */
 class BaoCao extends Model
 {
     use SoftDeletes;

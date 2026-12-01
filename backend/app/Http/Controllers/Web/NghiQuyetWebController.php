@@ -18,10 +18,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Nghị quyết Hội đồng trường (Routes `/resolutions/*`).
+ *
+ * Công dụng:
+ * - Soạn thảo dự thảo (`store`), gắn liên kết đa chiều N-N với Hồ sơ trình & Nội dung biểu quyết (`syncResolutionLinks`),
+ *   đính kèm văn bản scan, Ký ban hành (đặc quyền CHAIR) và Công bố hiệu lực toàn trường (`publish`).
+ */
 class NghiQuyetWebController extends Controller
 {
     /**
-     * Danh sách Nghị quyết Hội đồng trường STU
+     * Danh sách Nghị quyết kèm bộ lọc khoảng ngày, trạng thái, phiên họp, năm và tìm kiếm mã #NQ- (GET /resolutions).
      */
     public function index(Request $request): View
     {
@@ -474,7 +481,9 @@ class NghiQuyetWebController extends Controller
     }
 
     /**
-     * Giải phóng số hiệu nghị quyết nếu đang bị giữ bởi bản ghi đã ẩn / xóa mềm
+     * Giải phóng số hiệu nghị quyết nếu đang bị giữ bởi bản ghi đã ẩn / xóa mềm.
+     * Công dụng: Do cột `SoNghiQuyet` trong MySQL có ràng buộc UNIQUE, khi Nghị quyết cũ đã bị ẩn (Soft Delete),
+     * hàm nối thêm hậu tố ` (Đã ẩn #ID)` vào bản ghi cũ để tái sử dụng lại đúng số hiệu đó cho Nghị quyết mới.
      */
     private function releaseArchivedResolutionNumber(string $soNghiQuyet, ?int $excludeId = null): void
     {

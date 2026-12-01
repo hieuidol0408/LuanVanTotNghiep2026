@@ -1,3 +1,8 @@
+{{--
+  Thành phần Header trên cùng (Breadcrumb, Nút thu gọn Sidebar, Đổi chế độ Sáng/Tối, Chuông thông báo, Menu Tài khoản).
+  Công dụng: Hiển thị tên và nhãn vai trò của người đang đăng nhập (`RolePermissions::label($headerRole)`),
+  lọc chuông thông báo theo quyền phân hệ và cung cấp form POST `/logout` kèm `@csrf`.
+--}}
 <header class="stu-header">
     <div class="stu-header-left">
         <!-- Nút thu gọn / mở rộng Sidebar -->

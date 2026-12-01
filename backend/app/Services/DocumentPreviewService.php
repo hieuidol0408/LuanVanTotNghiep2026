@@ -6,10 +6,20 @@ use DOMDocument;
 use Exception;
 use ZipArchive;
 
+/**
+ * Service chuyển đổi các tệp Office (.docx, .xlsx, .pptx) sang HTML để xem trước trực tiếp trên web.
+ *
+ * Công dụng:
+ * - Vì trình duyệt không thể tự render file Word/Excel/PowerPoint gốc mà thường ép tải về,
+ *   lớp này dùng PHP thuần (ZipArchive + DOMDocument) đọc cấu trúc OpenXML bên trong file để dựng lại HTML,
+ *   không cần cài đặt thêm Microsoft Office hay LibreOffice trên máy chủ.
+ */
 class DocumentPreviewService
 {
     /**
-     * Chuyển đổi tệp DOCX sang định dạng HTML hiển thị trực tiếp trên trình duyệt với hiệu năng cao.
+     * Chuyển đổi tệp DOCX sang định dạng HTML hiển thị trực tiếp trên trình duyệt.
+     * Cách hoạt động: Mở file .docx dưới dạng gói ZIP, đọc tệp `word/document.xml`,
+     * rồi duyệt từng thẻ đoạn văn (<w:p>) và bảng biểu (<w:tbl>) để xuất ra HTML.
      */
     public function convertDocxToHtml(string $filePath): string
     {

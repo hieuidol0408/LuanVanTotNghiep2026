@@ -25,6 +25,11 @@ import {
   FileCheck2
 } from "lucide-react";
 
+/**
+ * DossierListPage (`/dossiers`) - Trang Quản lý Hồ sơ trình.
+ * Công dụng: Hiển thị danh sách tờ trình/đề án theo đơn vị (UNIT_REP chỉ thấy hồ sơ đơn vị mình),
+ * cho phép nộp hồ sơ mới, gửi trình lên HĐT và thẩm tra hồ sơ (SECRETARY/CHAIR).
+ */
 export default function DossierListPage() {
   const toast = useToast();
   const { user } = useAuth();

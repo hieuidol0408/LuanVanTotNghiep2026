@@ -31,6 +31,11 @@ import { xuatPdf } from "../../../tien-ich/xuatPdf";
 import MauVanBanNghiQuyet from "../../../thanh-phan/pdf/MauVanBanNghiQuyet";
 import Pagination from "../../../thanh-phan/giao-dien/PhanTrang";
 
+/**
+ * ResolutionListPage (`/resolutions`) - Trang Quản lý Nghị quyết Hội đồng trường.
+ * Công dụng: Hiển thị danh sách Nghị quyết, soạn thảo dự thảo, Chủ tịch ký ban hành, công bố toàn trường
+ * và xuất file văn bản PDF chuẩn Nghị định 30/2020/NĐ-CP thông qua component `MauVanBanNghiQuyet` + `xuatPdf()`.
+ */
 export default function ResolutionListPage() {
   const { user } = useAuth();
   const toast = useToast();

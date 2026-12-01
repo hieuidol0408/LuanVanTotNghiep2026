@@ -13,6 +13,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * API Controller Nhiệm vụ phân rã & Tiến độ (`/api/v1/tasks/*`).
+ * Công dụng: Tạo nhiệm vụ (bắt buộc có đơn vị chủ trì - BR-10), nộp log tiến độ (`submitProgressLog`) và phê duyệt tiến độ (`reviewProgressLog`).
+ */
 class NhiemVuController extends Controller
 {
     /**

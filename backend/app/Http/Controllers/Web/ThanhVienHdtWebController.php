@@ -11,10 +11,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
+/**
+ * Controller Danh sách Thành viên Hội đồng trường (Routes `/members`).
+ * Công dụng: Tra cứu thành viên HĐT Khóa IV, xem chức danh và cờ quyền biểu quyết `CoQuyenBieuQuyet` (BR-07).
+ */
 class ThanhVienHdtWebController extends Controller
 {
     /**
-     * Danh sách Thành viên Hội đồng trường STU (Khóa IV)
+     * Hiển thị danh sách Thành viên HĐT kèm bộ lọc tìm kiếm theo tên/email/mã #TV- (GET /members).
      */
     public function index(Request $request): View|RedirectResponse
     {

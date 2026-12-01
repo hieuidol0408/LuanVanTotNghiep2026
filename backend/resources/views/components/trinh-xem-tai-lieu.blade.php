@@ -1,4 +1,10 @@
-{{-- Modal Trình Xem Tài Liệu Trực Tuyến Toàn Hệ Thống --}}
+{{--
+  Modal Trình Xem Tài Liệu Trực Tuyến Toàn Hệ Thống (gọi khi bấm nút Xem tài liệu có class `.btn-view-doc` hoặc `data-doc-viewer`).
+  Luồng hoạt động JS:
+  - Với PDF: nhúng thẳng `<iframe>` trỏ tới `/documents/{id}/view` để trình duyệt render gốc.
+  - Với Word/Excel/PowerPoint/Ảnh: gọi `fetch('/documents/' + docId + '/content')` lấy HTML/sheets/slides đã parse từ Backend (`DocumentPreviewService`),
+    hỗ trợ phóng to/thu nhỏ (`applyZoom`), in văn bản (`docViewerPrintBtn`) và chuyển tab sheet Excel.
+--}}
 <div class="stu-modal-backdrop" id="stuDocViewerModal" role="dialog" aria-modal="true" style="z-index: 9999;">
     <div class="stu-modal" style="width: 95vw; max-width: 1200px; height: 92vh; max-height: 92vh; display: flex; flex-direction: column; background: #f8fafc;">
         <!-- Header -->

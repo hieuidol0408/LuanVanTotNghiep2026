@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Controller Quản lý Chương trình họp Hội đồng trường (BR-08)
- * Tên file: ChuongTrinhHopWebController.php (Quy chuẩn Tiếng Việt không dấu không cách)
+ * Controller Quản lý Chương trình họp Hội đồng trường (BR-08 - Routes `/agendas/*`).
+ * Công dụng: Gắn hồ sơ trình vào phiên họp theo thứ tự xem xét (ThuTu), chống trùng hồ sơ và chống trùng thứ tự trong cùng phiên.
  */
 class ChuongTrinhHopWebController extends Controller
 {
     /**
-     * Danh sách chương trình nghị sự tổng hợp qua các phiên họp
+     * Hiển thị danh sách chương trình nghị sự qua các phiên họp kèm KPI thống kê (GET /agendas).
      */
     public function index(Request $request): View|RedirectResponse
     {

@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Phiên họp — Đại diện cho bảng `phien_hop` (khóa chính: MaPhienHop).
+ *
+ * Công dụng:
+ * - Lưu thông tin kỳ họp Hội đồng trường (tên, ngày họp, thời gian bắt đầu/kết thúc, địa điểm, hình thức, trạng thái).
+ * - Gắn Global Scope `not_hidden` để tự động ẩn các phiên họp có TrangThai = 'Đã ẩn' (Soft Delete).
+ */
 class PhienHop extends Model
 {
     use SoftDeletes;

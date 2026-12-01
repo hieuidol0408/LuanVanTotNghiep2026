@@ -10,6 +10,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * API Controller Biên bản & Nghị quyết HĐT (`/api/v1/meetings/{id}/minutes/*`, `/api/v1/resolutions/*`).
+ * Công dụng: Quản lý biên bản họp, tạo/cập nhật nghị quyết, Chủ tịch ký ban hành (`sign`) và công bố (`publish`) dưới dạng JSON API.
+ */
 class NghiQuyetController extends Controller
 {
     /**

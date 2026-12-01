@@ -19,10 +19,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Biểu quyết & Bỏ phiếu điện tử (Routes `/votes/*` - BR-04, BR-07, BR-09, BR-11).
+ *
+ * Công dụng:
+ * - Điều phối vòng đời biểu quyết: Khởi tạo (`store`) -> Mở cổng (`open`) -> Thành viên bỏ phiếu (`vote`) -> Đóng & Kiểm phiếu (`close`) -> Xử lý hòa phiếu (`decideTie`).
+ * - Bảo vệ tuyệt đối: Chỉ Thành viên HĐT có quyền biểu quyết (`CoQuyenBieuQuyet`) và điểm danh Có mặt mới được bỏ phiếu, mỗi người chỉ bỏ 1 phiếu trực tiếp.
+ */
 class BieuQuyetWebController extends Controller
 {
     /**
-     * Danh sách các nội dung biểu quyết (Lọc theo phiên họp, trạng thái, tìm kiếm)
+     * Danh sách các nội dung biểu quyết kèm tìm kiếm theo mã #BQ-, lọc phiên họp/trạng thái và thống kê nhanh (GET /votes).
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -252,7 +259,9 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Mở cổng biểu quyết (Dành cho Thư ký, Chủ tịch, Quản trị viên)
+     * Mở cổng biểu quyết (POST /votes/{id}/open — Dành cho Thư ký, Chủ tịch, Quản trị viên).
+     * Công dụng: Đổi trạng thái sang 'Đang mở biểu quyết', ghi nhận ThoiGianMo và lưu JSON người mở cổng
+     * (`opened_by_user_id`, `opened_by_name`) vào cột GhiChu để phân quyền người chốt hòa phiếu nếu có.
      */
     public function open(int|string $id): RedirectResponse
     {
@@ -284,8 +293,10 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Đóng cổng biểu quyết và tính toán kết quả tự động (BR-09)
-     * Nếu hòa phiếu (Tán thành == Không tán thành > 0), chuyển sang chờ người mở cổng quyết định.
+     * Đóng cổng biểu quyết và tính toán kết quả tự động (POST /votes/{id}/close - BR-09).
+     * Công dụng: Gọi `calculateStats()` tính % tán thành trên số đại biểu có mặt.
+     * Nếu hòa phiếu (Tán thành == Không tán thành > 0), chuyển trạng thái KetQua sang 'Chờ quyết định'
+     * để người đã mở cổng biểu quyết trực tiếp phân định.
      */
     public function close(int|string $id): RedirectResponse
     {
@@ -403,7 +414,11 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Gửi phiếu biểu quyết (Hỗ trợ bỏ phiếu trực tiếp và bỏ phiếu theo ủy quyền BR-04, BR-09, BR-11)
+     * Gửi phiếu biểu quyết (POST /votes/{id}/vote - Hỗ trợ bỏ phiếu trực tiếp & ủy quyền BR-04, BR-09, BR-11).
+     * Các chốt chặn bảo mật:
+     * 1) Cổng biểu quyết phải đang mở; 2) User thuộc `thanh_vien_hdt` và `CoQuyenBieuQuyet = true` (BR-07);
+     * 3) Đã điểm danh Có mặt (`ThamDu`) tại đúng phiên họp; 4) Chống bỏ trùng bằng `whereNull('MaUyQuyen')` (phiếu trực tiếp)
+     * hoặc kiểm tra giấy ủy quyền hợp lệ chưa sử dụng (phiếu thay).
      */
     public function vote(Request $request, int|string $id): RedirectResponse
     {

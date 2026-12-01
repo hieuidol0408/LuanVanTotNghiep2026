@@ -15,6 +15,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * API Controller Biểu quyết & Ủy quyền (`/api/v1/meetings/{id}/votings`, `/api/v1/votings/*`).
+ * Công dụng: Phục vụ bỏ phiếu kín (BR-09), kiểm tra điểm danh có mặt + quyền biểu quyết (BR-07), và giấy ủy quyền (BR-04, BR-11) qua JSON API.
+ */
 class BieuQuyetController extends Controller
 {
     /**

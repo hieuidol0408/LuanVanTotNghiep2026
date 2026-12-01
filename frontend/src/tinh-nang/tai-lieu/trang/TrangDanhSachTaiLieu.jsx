@@ -25,6 +25,11 @@ import { useToast } from "../../../thanh-phan/giao-dien/ThongBaoNhanh";
 import documentService from "../dich-vu/dichVuTaiLieu";
 import meetingService from "../../phien-hop/dich-vu/dichVuPhienHop";
 
+/**
+ * DocumentListPage (`/documents`) - Trang Kho Văn bản & Tài liệu số.
+ * Công dụng: Tra cứu, tải lên và tải xuống văn bản an toàn qua API (`/api/v1/documents/*`),
+ * phân loại mức độ truy cập (công khai vs nội bộ `INTERNAL`).
+ */
 export default function DocumentListPage() {
   const { user } = useAuth();
   const toast = useToast();

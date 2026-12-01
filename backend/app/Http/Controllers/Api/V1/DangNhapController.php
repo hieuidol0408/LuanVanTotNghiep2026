@@ -9,6 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * API Controller Xác thực Bearer Token via Laravel Sanctum (`/api/v1/auth/*`).
+ * Công dụng: Cấp token đăng nhập (`login`), lấy hồ sơ kèm quyền (`me`) và thu hồi token (`logout`) cho React SPA / Client API.
+ */
 class DangNhapController extends Controller
 {
     /**

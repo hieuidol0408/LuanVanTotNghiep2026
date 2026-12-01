@@ -61,7 +61,9 @@ function getAuthToken() {
 }
 
 /**
- * Hàm gọi API trung tâm
+ * Hàm gọi API trung tâm (`request`) dùng `fetch()` của trình duyệt.
+ * Công dụng: Tự động ghép `API_BASE_URL` (`/api/v1`), đính kèm Bearer Token từ Storage,
+ * tự đặt header JSON (trừ khi gửi FormData upload file) và chuẩn hóa mã lỗi 401/403/422 trả từ Laravel.
  */
 async function request(endpoint, options = {}) {
   const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;

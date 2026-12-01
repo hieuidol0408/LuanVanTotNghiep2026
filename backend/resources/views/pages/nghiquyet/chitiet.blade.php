@@ -1,3 +1,8 @@
+{{--
+  Trang Chi tiết Toàn văn Nghị quyết (`/resolutions/{id}` — NghiQuyetWebController@show).
+  Công dụng: Hiển thị toàn văn Nghị quyết, tiến độ hoàn thành các nhiệm vụ phân rã (`$overallProgress`),
+  cây liên kết Hồ sơ trình & Biểu quyết (kèm nút Gắn/Gỡ liên kết 2 chiều), văn bản đính kèm và nút Ký ban hành / Công bố hiệu lực.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Nghị quyết: ' . $resolution->SoNghiQuyet)

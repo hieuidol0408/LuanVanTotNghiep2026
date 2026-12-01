@@ -5,10 +5,18 @@ namespace App\Support;
 use App\Models\HoSoTrinh;
 use Carbon\Carbon;
 
+/**
+ * Lớp hỗ trợ tìm kiếm thông minh theo mã hiển thị của từng phân hệ.
+ *
+ * Công dụng:
+ * - Giúp người dùng tìm kiếm bằng mã quen thuộc trên giao diện (VD: #BQ-001, #NQ-008, #NV-03, #HS-112601)
+ *   thay vì chỉ tìm theo tên hoặc nội dung văn bản.
+ */
 class SearchCodeHelper
 {
     /**
-     * Trích xuất ID số từ chuỗi tìm kiếm dạng mã (VD: "#1", "1", "BQ-001", "#HS-12", "mã 5").
+     * Trích xuất ID số gốc trong DB từ chuỗi tìm kiếm dạng mã (VD: "#1", "1", "BQ-001", "#HS-12", "mã 5").
+     * Hỗ trợ cắt bỏ tiền tố ($prefixes), dấu #, dấu - và các số 0 đứng đầu.
      *
      * @param  array<int, string>  $prefixes
      */

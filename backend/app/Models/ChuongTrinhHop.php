@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Chương trình họp — Đại diện cho bảng `chuong_trinh_hop` (khóa chính: MaChuongTrinh).
+ * Gắn Hồ sơ trình (`MaHoSo`) vào Phiên họp (`MaPhienHop`) theo thứ tự xem xét (`ThuTu`) không trùng lặp (BR-08), có Global Scope `not_hidden`.
+ */
 class ChuongTrinhHop extends Model
 {
     use SoftDeletes;

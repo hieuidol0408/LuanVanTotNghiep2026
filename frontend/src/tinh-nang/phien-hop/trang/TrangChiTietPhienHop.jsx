@@ -30,6 +30,11 @@ import MeetingAttendeesTab from "../thanh-phan/TabThanhPhanThamDu";
 import MeetingDocumentsTab from "../thanh-phan/TabTaiLieuPhienHop";
 import MeetingVotingTab from "../thanh-phan/TabBieuQuyetPhienHop";
 
+/**
+ * ChiTietPhienHopPage (`/meetings/:id`) - Trang Chi tiết Phiên họp đa tab.
+ * Công dụng: Tải chi tiết phiên họp từ API và điều phối 5 tab con:
+ * Thông tin chung, Chương trình họp (BR-08), Thành phần tham dự & Điểm danh (BR-02), Tài liệu (BR-05) và Biểu quyết.
+ */
 export default function ChiTietPhienHopPage() {
   const { id } = useParams();
   const navigate = useNavigate();

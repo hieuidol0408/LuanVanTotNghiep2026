@@ -14,11 +14,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
+/**
+ * Controller Bảng điều hành Tổng quan (Dashboard - Route `/` và `/dashboard`).
+ * Công dụng: Tổng hợp các chỉ số KPI thời gian thực từ CSDL và lọc danh sách hiển thị theo từng vai trò (RBAC).
+ */
 class BangDieuHanhWebController extends Controller
 {
     /**
-     * Hiển thị Dashboard Tổng quan hoạt động Hội đồng trường STU
-     * Dữ liệu thật từ 24 bảng CSDL và phân quyền theo 7 vai trò.
+     * Hiển thị Dashboard Tổng quan hoạt động Hội đồng trường STU.
+     * Quy trình: Xác định vai trò + MaDonVi -> tính KPI phiên họp, nghị quyết, hồ sơ (lọc theo đơn vị nếu là UNIT_REP),
+     * nhiệm vụ (lọc theo đơn vị nếu là EXECUTING_UNIT) -> nạp 5 bản ghi mới nhất mỗi bảng -> truyền sang view `tongquan`.
      */
     public function index(Request $request): View
     {

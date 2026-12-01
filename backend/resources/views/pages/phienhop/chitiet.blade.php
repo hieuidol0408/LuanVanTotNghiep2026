@@ -1,3 +1,9 @@
+{{--
+  Trang Chi tiết Phiên họp Hội đồng trường 7 Tab (`/meetings/{id}` — PhienHopWebController@show).
+  Công dụng: Quản lý toàn bộ nghiệp vụ trong 1 phiên họp qua 7 tab:
+  (1) Thông tin chung, (2) Thành viên & Điểm danh (BR-02), (3) Khách mời (BR-03), (4) Chương trình họp (BR-08),
+  (5) Tài liệu phiên họp (BR-05), (6) Biểu quyết & Kết quả (BR-09), (7) Nghị quyết ban hành. Chuyển tab lưu vào `?tab=` qua `stu-enterprise.js`.
+--}}
 @extends('layouts.chinh')
 
 @section('title', $meeting->TenPhienHop . ' - Hội đồng trường STU')

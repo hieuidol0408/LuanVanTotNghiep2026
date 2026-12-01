@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Tham dự & Điểm danh — Đại diện cho bảng `tham_du` (khóa chính: MaThamDu).
+ * Lưu danh sách thành viên HĐT tham dự phiên họp và trạng thái điểm danh (Có mặt / Vắng / Có xin phép - BR-02).
+ */
 class ThamDu extends Model
 {
     use SoftDeletes;

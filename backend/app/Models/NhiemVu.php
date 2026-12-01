@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Nhiệm vụ phân công — Đại diện cho bảng `nhiem_vu` (khóa chính: MaNhiemVu).
+ *
+ * Công dụng:
+ * - Lưu các nhiệm vụ được phân rã từ Nghị quyết (`MaNghiQuyet`) để giao cho các đơn vị chủ trì/phối hợp thực hiện (BR-10).
+ * - Có sự kiện `saving` trong `booted()` giúp tự đồng bộ 2 cặp cột ngày (`NgayGiao` <-> `NgayGiaoNhiemVu` và `NgayHoanThanh` <-> `NgayHoanThanhNhiemVu`).
+ */
 class NhiemVu extends Model
 {
     use SoftDeletes;

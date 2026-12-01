@@ -15,6 +15,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * API Controller Quản lý Phiên họp (`/api/v1/meetings/*`).
+ * Công dụng: Cung cấp API CRUD phiên họp, chương trình nghị sự (`addAgenda`), điểm danh (`checkin`), khách mời (`addGuest`), tài liệu (`attachDocument` - BR-05).
+ */
 class PhienHopController extends Controller
 {
     /**

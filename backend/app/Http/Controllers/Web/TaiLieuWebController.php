@@ -14,8 +14,18 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Controller Kho Văn bản & Tài liệu số (Routes `/documents/*` - BR-05, BR-06).
+ *
+ * Công dụng:
+ * - Tập trung tra cứu, tải về, stream trực tiếp hoặc xem trước (preview) các tệp PDF, Word, Excel, PowerPoint.
+ * - Kiểm soát quyền truy cập nghiêm ngặt: chặn `UNIT_REP`, `EXECUTING_UNIT`, `RECTOR_OFFICE` xem/tải tài liệu `INTERNAL`.
+ */
 class TaiLieuWebController extends Controller
 {
+    /**
+     * Inject DocumentPreviewService qua Constructor (Dependency Injection của Laravel) để parse file Office sang HTML.
+     */
     public function __construct(
         protected DocumentPreviewService $previewService
     ) {}

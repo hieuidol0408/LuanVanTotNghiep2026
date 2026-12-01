@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Hồ sơ trình — Đại diện cho bảng `ho_so_trinh` (khóa chính: MaHoSo).
+ *
+ * Công dụng:
+ * - Lưu tờ trình, đề án do các đơn vị gửi lên Hội đồng trường xem xét (kèm đơn vị trình, người tạo, tài liệu đính kèm).
+ * - Hỗ trợ tự động sinh mã hiển thị `#HS-[Tháng][Năm][STT]` qua Accessor `ma_ho_so_hien_thi` và ẩn mềm qua Global Scope `not_hidden`.
+ */
 class HoSoTrinh extends Model
 {
     use SoftDeletes;

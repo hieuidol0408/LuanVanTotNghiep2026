@@ -6,6 +6,10 @@ import { useToast } from "../../../thanh-phan/giao-dien/ThongBaoNhanh";
 import { Save, ArrowLeft, Calendar, MapPin, Users } from "lucide-react";
 import { meetingService } from "../dich-vu/dichVuPhienHop";
 
+/**
+ * MeetingFormPage (`/meetings/create` và `/meetings/:id/edit`) - Biểu mẫu tạo/cập nhật Phiên họp.
+ * Công dụng: Quản lý state biểu mẫu phiên họp, kiểm tra lỗi đầu vào, gọi `createMeeting` hoặc `updateMeeting` lên API V1.
+ */
 export default function MeetingFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();

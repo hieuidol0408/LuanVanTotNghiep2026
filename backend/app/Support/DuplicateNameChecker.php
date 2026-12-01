@@ -8,8 +8,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Chuẩn hóa chuỗi tên/tiêu đề (bỏ khoảng trắng thừa, không phân biệt hoa thường)
- * và kiểm tra trùng lặp trước khi thêm mới bản ghi.
+ * Lớp hỗ trợ chống trùng lặp tên/tiêu đề khi thêm mới dữ liệu (dùng chung cho Web & API).
+ *
+ * Công dụng:
+ * - Chuẩn hóa chuỗi (cắt khoảng trắng 2 đầu, gom khoảng trắng thừa ở giữa, chuyển về chữ thường UTF-8)
+ *   để phát hiện trùng kể cả khi người dùng gõ khác hoa/thường hoặc dư dấu cách.
  */
 class DuplicateNameChecker
 {
@@ -24,7 +27,8 @@ class DuplicateNameChecker
     }
 
     /**
-     * Kiểm tra giá trị tên/tiêu đề có bị trùng trong phạm vi truy vấn hay không.
+     * Kiểm tra giá trị tên/tiêu đề có bị trùng trong phạm vi truy vấn ($query) hay không.
+     * Dùng cursor() để duyệt tiết kiệm bộ nhớ RAM thay vì tải toàn bộ collection.
      */
     public static function exists(Builder|Relation $query, string $column, ?string $value): bool
     {

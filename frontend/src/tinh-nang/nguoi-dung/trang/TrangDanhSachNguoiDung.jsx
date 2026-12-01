@@ -25,6 +25,10 @@ import { userService } from "../dich-vu/dichVuNguoiDung";
 import councilService from "../../hoi-dong/dich-vu/dichVuHoiDong";
 import { useAuth } from "../../xac-thuc/ngu-canh/NguCanhXacThuc";
 
+/**
+ * UserListPage (`/users`) - Trang Quản trị Người dùng & Phân quyền RBAC (UC6).
+ * Công dụng: Cho phép ADMIN/CHAIR tạo mới, sửa thông tin, khóa/mở khóa (`toggleStatus`) và cấp lại mật khẩu tài khoản.
+ */
 export default function UserListPage() {
   const toast = useToast();
   const { user: currentUser } = useAuth();

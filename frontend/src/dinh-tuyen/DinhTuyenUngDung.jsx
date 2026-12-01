@@ -74,6 +74,11 @@ function AuthenticatedLayout() {
   );
 }
 
+/**
+ * Khai báo toàn bộ sơ đồ định tuyến (Routing) của ứng dụng React.
+ * - Tuyến công khai: `/login`.
+ * - Tuyến bảo vệ: bọc trong `AuthenticatedLayout` (`ProtectedRoute` kiểm tra token + quyền role -> `AppShell` khung Sidebar/Header).
+ */
 export default function AppRoutes() {
   return (
     <Routes>

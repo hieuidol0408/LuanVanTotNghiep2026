@@ -1,3 +1,8 @@
+{{--
+  Trang Bảng Điều Hành Tổng Quan (`/` và `/dashboard` — Render từ BangDieuHanhWebController@index).
+  Công dụng: Hiển thị Banner chào mừng + nút tác vụ nhanh theo vai trò, 4 thẻ KPI tổng quan,
+  cùng các bảng Phiên họp sắp tới, Nghị quyết ban hành, Hồ sơ trình, Nhiệm vụ và Báo cáo chờ duyệt (tự ẩn khối không thuộc quyền role).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Bảng Điều Hành Hoạt Động Hội Đồng Trường STU')

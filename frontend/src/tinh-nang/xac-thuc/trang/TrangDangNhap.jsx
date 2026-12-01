@@ -22,6 +22,11 @@ import { useTheme } from "../../../ngu-canh/NguCanhGiaoDien";
 import { PROTOTYPE_ROLES } from "../../../du-lieu-mau/duLieuMau";
 import Alert from "../../../thanh-phan/giao-dien/CanhBao";
 
+/**
+ * LoginPage (`/login`) - Màn hình Đăng nhập hệ thống React SPA.
+ * Công dụng: Kiểm tra dữ liệu form, gọi `useAuth().login(email, password)` lấy Sanctum Token từ Backend,
+ * điều hướng về trang trước đó (hoặc `/`) và hỗ trợ chuyển đổi giao diện Sáng/Tối.
+ */
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();

@@ -17,10 +17,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Báo cáo & Theo dõi Tiến độ Nhiệm vụ (Routes `/task-reports/*`, `/reports`).
+ *
+ * Công dụng:
+ * - Cho phép đơn vị thực hiện (`EXECUTING_UNIT`) nộp báo cáo tiến độ (0-100%) kèm khó khăn và file minh chứng.
+ * - Thư ký/Chủ tịch/Admin kiểm tra phê duyệt (`review`): nếu duyệt báo cáo đạt 100%, hệ thống tự động hoàn tất nhiệm vụ.
+ */
 class BaoCaoWebController extends Controller
 {
     /**
-     * Danh sách báo cáo tiến độ nhiệm vụ
+     * Danh sách báo cáo tiến độ nhiệm vụ kèm tìm kiếm mã #BC-/#NV- và phân quyền theo đơn vị (GET /task-reports).
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -273,7 +280,10 @@ class BaoCaoWebController extends Controller
     }
 
     /**
-     * Thư ký / Chủ tịch kiểm tra và phê duyệt báo cáo tiến độ (BR-10)
+     * Thư ký / Chủ tịch kiểm tra và phê duyệt báo cáo tiến độ (POST /task-reports/{id}/review - BR-10).
+     * Công dụng: Cập nhật trạng thái xác nhận (`APPROVED` / `REJECTED`).
+     * Đặc biệt: Nếu báo cáo được duyệt và đạt `TienDo >= 100%`, hệ thống tự động chuyển phân công sang `'Hoàn tất'`
+     * và chốt nhiệm vụ cha sang `'COMPLETED'` trong cùng DB Transaction.
      */
     public function review(Request $request, int $id): RedirectResponse
     {

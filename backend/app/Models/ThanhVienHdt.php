@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Thành viên Hội đồng trường — Đại diện cho bảng `thanh_vien_hdt` (khóa chính: MaThanhVien).
+ * Lưu nhiệm kỳ, chức danh HĐT và cờ quyền biểu quyết (`CoQuyenBieuQuyet`) cho người dùng thuộc HĐT (BR-07).
+ */
 class ThanhVienHdt extends Model
 {
     use SoftDeletes;

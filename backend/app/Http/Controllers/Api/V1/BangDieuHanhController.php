@@ -10,6 +10,10 @@ use App\Models\PhienHop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * API Controller Bảng điều hành Tổng quan (`/api/v1/dashboard/summary`).
+ * Công dụng: Trả về dữ liệu JSON tổng hợp KPI phiên họp, hồ sơ, nghị quyết, nhiệm vụ theo thời gian thực cho Frontend SPA.
+ */
 class BangDieuHanhController extends Controller
 {
     /**

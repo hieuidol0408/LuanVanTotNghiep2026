@@ -31,6 +31,11 @@ import resolutionService from "../../nghi-quyet/dich-vu/dichVuNghiQuyet";
 import apiClient from "../../../dich-vu/khachApi";
 import Pagination from "../../../thanh-phan/giao-dien/PhanTrang";
 
+/**
+ * TaskListPage (`/tasks`) - Trang Phân rã Nhiệm vụ & Theo dõi Báo cáo tiến độ.
+ * Công dụng: Giao nhiệm vụ từ Nghị quyết (đơn vị chủ trì/phối hợp - BR-10),
+ * cho phép `EXECUTING_UNIT` nộp log tiến độ 0-100% và Thư ký/Chủ tịch phê duyệt tiến độ.
+ */
 export default function TaskListPage() {
   const { user } = useAuth();
   const toast = useToast();

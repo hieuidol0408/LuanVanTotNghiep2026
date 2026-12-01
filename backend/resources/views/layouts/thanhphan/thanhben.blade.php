@@ -1,3 +1,8 @@
+{{--
+  Thành phần Sidebar điều hướng trái (Laravel Blade SSR).
+  Công dụng: Đọc vai trò hiện tại qua `RolePermissions::currentRole()` và gọi `canAccessModule()` cho từng phân hệ.
+  Chỉ hiển thị nhóm menu & mục con mà vai trò đang đăng nhập có quyền truy cập (ẩn hoàn toàn mục không đủ quyền).
+--}}
 @php
     $navRole = \App\Support\RolePermissions::currentRole();
     $canDashboard = \App\Support\RolePermissions::canAccessModule($navRole, 'dashboard');

@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Nội dung biểu quyết — Đại diện cho bảng `noi_dung_bieu_quyet` (khóa chính: MaNoiDung).
+ *
+ * Công dụng:
+ * - Quản lý các vấn đề được đưa ra bỏ phiếu trong từng mục của Chương trình họp (`MaChuongTrinh`).
+ * - Cung cấp hàm `calculateStats()` tính toán thống nhất tỷ lệ phiếu (BR-07, BR-09) và xử lý trường hợp hòa phiếu (tie_decision).
+ */
 class NoiDungBieuQuyet extends Model
 {
     use SoftDeletes;

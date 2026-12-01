@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Phân công nhiệm vụ — Đại diện cho bảng `phan_cong_nhiem_vu` (khóa chính: MaPhanCong).
+ * Gắn một Nhiệm vụ (`MaNhiemVu`) cho Đơn vị thực hiện (`MaDonVi`) với vai trò CHỦ TRÌ hoặc PHỐI HỢP (BR-10).
+ */
 class PhanCongNhiemVu extends Model
 {
     use SoftDeletes;

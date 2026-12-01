@@ -31,6 +31,11 @@ import votingService from "../dich-vu/dichVuBieuQuyet";
 import meetingService from "../../phien-hop/dich-vu/dichVuPhienHop";
 import councilService from "../../hoi-dong/dich-vu/dichVuHoiDong";
 
+/**
+ * VotingRoomPage (`/voting`) - Phòng Biểu quyết điện tử & Kiểm phiếu theo thời gian thực.
+ * Công dụng: Chọn phiên họp, hiển thị danh sách nội dung biểu quyết, cho phép Thư ký/Chủ tịch mở/đóng cổng,
+ * thành viên HĐT có mặt gửi phiếu kín (trực tiếp hoặc theo giấy ủy quyền hợp lệ BR-04/BR-09).
+ */
 export default function VotingRoomPage() {
   const { user } = useAuth();
   const toast = useToast();

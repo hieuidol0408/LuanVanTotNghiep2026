@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Nghị quyết HĐT — Đại diện cho bảng `nghi_quyet` (khóa chính: MaNghiQuyet).
+ *
+ * Công dụng:
+ * - Lưu toàn văn Nghị quyết được ban hành từ phiên họp (SoNghiQuyet, TrichYeu, NoiDung, TrangThai: Dự thảo -> Đã ký ban hành -> Đã công bố hiệu lực).
+ * - Liên kết N-N với Hồ sơ trình (`nghi_quyet_ho_so`), Nội dung biểu quyết (`nghi_quyet_bieu_quyet`), Tài liệu (`tai_lieu_nghi_quyet`) và phân rã ra nhiều Nhiệm vụ (`nhiemVu`).
+ */
 class NghiQuyet extends Model
 {
     use SoftDeletes;

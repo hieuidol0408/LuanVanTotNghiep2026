@@ -3,6 +3,11 @@ import authService, { ROLE_PERMISSIONS } from "../dich-vu/dichVuXacThuc";
 
 const AuthContext = createContext(null);
 
+/**
+ * AuthProvider (React Context) - Quản lý trạng thái đăng nhập & phân quyền dùng chung toàn app.
+ * Công dụng: Khôi phục token từ Storage khi tải trang, xác thực nền với `/api/v1/auth/me`,
+ * lắng nghe sự kiện `stu:unauthorized` khi API trả 401 để tự đăng xuất, và cung cấp `login`, `logout`, `canAccessRoute`, `hasRole`.
+ */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);

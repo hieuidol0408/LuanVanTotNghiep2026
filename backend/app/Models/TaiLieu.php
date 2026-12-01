@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Model Tài liệu số — Đại diện cho bảng `tai_lieu` (khóa chính: MaTaiLieu).
+ * Lưu metadata tập tin đính kèm và liên kết N-N với Phiên họp, Hồ sơ trình, Nghị quyết, Báo cáo (BR-05, BR-06).
+ */
 class TaiLieu extends Model
 {
     use SoftDeletes;

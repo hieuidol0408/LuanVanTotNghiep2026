@@ -16,10 +16,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Phân rã & Giao Nhiệm vụ (Routes `/tasks/*` - BR-10).
+ *
+ * Công dụng:
+ * - Từ Nghị quyết đã công bố hiệu lực, phân công cho đúng 1 Đơn vị Chủ trì (bắt buộc) và nhiều Đơn vị Phối hợp.
+ * - Giới hạn hiển thị (Row-level RBAC): `EXECUTING_UNIT` chỉ xem được nhiệm vụ đơn vị mình được giao.
+ */
 class NhiemVuWebController extends Controller
 {
     /**
-     * Danh sách nhiệm vụ phân rã từ Nghị quyết
+     * Danh sách nhiệm vụ phân rã từ Nghị quyết kèm thống kê KPI và bộ lọc (GET /tasks).
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -141,7 +148,9 @@ class NhiemVuWebController extends Controller
     }
 
     /**
-     * Lưu nhiệm vụ mới và phân công đơn vị chủ trì, phối hợp (BR-10)
+     * Lưu nhiệm vụ mới và phân công đơn vị chủ trì, phối hợp (POST /tasks - BR-10).
+     * Công dụng: Validate hạn hoàn thành >= ngày giao, chống trùng `TenNhiemVu`,
+     * mở DB Transaction tạo đồng thời bản ghi `nhiem_vu` + 1 đơn vị `CHỦ TRÌ` (bắt buộc) + nhiều đơn vị `PHỐI HỢP`.
      */
     public function store(Request $request): RedirectResponse
     {

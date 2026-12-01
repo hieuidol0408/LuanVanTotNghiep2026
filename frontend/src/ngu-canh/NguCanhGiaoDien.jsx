@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 
 const ThemeContext = createContext();
 
+/**
+ * ThemeProvider (React Context) - Quản lý chế độ giao diện Sáng / Tối (Light / Dark Mode).
+ * Lưu lựa chọn vào `localStorage("stu_theme")` và gắn `data-theme` lên thẻ `<html>` để đổi biến CSS.
+ */
 export function ThemeProvider({ children }) {
   // Đọc chế độ đã lưu từ LocalStorage, mặc định là "light" (giao diện sáng)
   const [theme, setTheme] = useState(() => {

@@ -12,6 +12,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * Model Người dùng — Đại diện cho bảng `nguoi_dung` (khóa chính: MaNguoiDung).
+ *
+ * Công dụng:
+ * - Kế thừa Authenticatable và tích hợp HasApiTokens (Sanctum) để dùng làm tài khoản đăng nhập cho cả Web Session và API Token.
+ * - Dùng `SoftDeletes` để khi ẩn/xóa tài khoản thì vẫn giữ nguyên lịch sử người tạo hồ sơ, phiên họp, báo cáo.
+ */
 class NguoiDung extends Authenticatable
 {
     use SoftDeletes;

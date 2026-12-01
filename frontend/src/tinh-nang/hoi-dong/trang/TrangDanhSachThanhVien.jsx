@@ -19,6 +19,10 @@ import Pagination from "../../../thanh-phan/giao-dien/PhanTrang";
 import { useToast } from "../../../thanh-phan/giao-dien/ThongBaoNhanh";
 import councilService from "../dich-vu/dichVuHoiDong";
 
+/**
+ * CouncilMemberListPage (`/councils`) - Trang Danh sách Thành viên Hội đồng trường.
+ * Công dụng: Tra cứu thành viên HĐT theo nhiệm kỳ Khóa IV, xem chức danh và quyền biểu quyết (`CoQuyenBieuQuyet` - BR-07).
+ */
 export default function CouncilMemberListPage() {
   const toast = useToast();
 

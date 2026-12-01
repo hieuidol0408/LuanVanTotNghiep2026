@@ -8,6 +8,10 @@ use App\Support\SearchCodeHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * API Controller Hồ sơ trình (`/api/v1/dossiers/*`).
+ * Công dụng: Cung cấp CRUD hồ sơ trình, nộp (`submit`), thẩm tra (`review`) trả JSON, tự động lọc theo MaDonVi với UNIT_REP.
+ */
 class HoSoTrinhController extends Controller
 {
     /**

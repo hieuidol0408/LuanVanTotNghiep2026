@@ -1,3 +1,11 @@
+{{--
+  Layout Chính (Master Blade Template) dùng chung cho toàn bộ trang nghiệp vụ Web MVC.
+  Công dụng:
+  - Nhúng CSS hệ thống (`stu-enterprise.css`), icon local (`bootstrap-icons`), meta CSRF token.
+  - Ghép 3 vùng cố định: Sidebar (`thanhben`), Header (`dautrang`) và Footer (`chantrang`).
+  - Tự động hiển thị thông báo Flash (`session('success'|'warning'|'error'|'info')` & lỗi `$errors`).
+  - Nhúng JS tương tác (`stu-enterprise.js`) và Modal trình xem tài liệu dùng chung (`<x-trinh-xem-tai-lieu />`).
+--}}
 <!DOCTYPE html>
 <html lang="vi">
 <head>

@@ -10,6 +10,10 @@ use App\Support\SearchCodeHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * API Controller Thành viên Hội đồng trường & Đơn vị (`/api/v1/departments`, `/api/v1/councils/*`).
+ * Công dụng: Trả danh sách đơn vị trực thuộc, danh sách thành viên HĐT (`CoQuyenBieuQuyet`) và nhiệm kỳ HĐT dạng JSON.
+ */
 class ThanhVienHdtController extends Controller
 {
     /**

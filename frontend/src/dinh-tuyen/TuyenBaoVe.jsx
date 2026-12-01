@@ -4,6 +4,12 @@ import { useAuth } from "../tinh-nang/xac-thuc/ngu-canh/NguCanhXacThuc";
 import LoadingSkeleton from "../thanh-phan/giao-dien/KhungTaiDuLieu";
 import UnauthorizedPage from "../trang/TrangKhongCoQuyen";
 
+/**
+ * TuyenBaoVe (ProtectedRoute) - Component chặn đường dẫn (Route Guard) phía Frontend.
+ * Công dụng:
+ * 1) Hiện skeleton nếu đang nạp lại phiên đăng nhập; 2) Đá về `/login` nếu chưa có token;
+ * 3) Kiểm tra vai trò (`allowedRoles`) và ma trận URL (`canAccessRoute`), nếu sai quyền trả trang 403 Unauthorized.
+ */
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { isAuthenticated, isLoading, role, canAccessRoute } = useAuth();
   const location = useLocation();

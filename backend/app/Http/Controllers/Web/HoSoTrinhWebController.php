@@ -16,10 +16,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Controller Quản lý Hồ sơ trình (Routes `/submissions/*`).
+ *
+ * Công dụng:
+ * - Tiếp nhận tờ trình/đề án từ các Khoa/Phòng (`UNIT_REP`) và thẩm tra bởi Thư ký/Chủ tịch/Admin.
+ * - Áp dụng phân quyền cấp dòng: `UNIT_REP` chỉ được xem, sửa, ẩn hồ sơ thuộc `MaDonVi` của chính mình.
+ */
 class HoSoTrinhWebController extends Controller
 {
     /**
-     * Danh sách hồ sơ trình (Phân quyền đơn vị, Lọc, Tìm kiếm, Phân trang)
+     * Danh sách hồ sơ trình (GET /submissions).
+     * Hỗ trợ phân quyền theo đơn vị, tìm kiếm theo từ khóa/mã hiển thị (#HS-MMYYNN), lọc trạng thái/đơn vị/lĩnh vực.
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -103,7 +111,9 @@ class HoSoTrinhWebController extends Controller
     }
 
     /**
-     * Lưu hồ sơ trình mới kèm tài liệu đính kèm (Lưu trữ Laravel Storage)
+     * Lưu hồ sơ trình mới kèm tài liệu đính kèm (POST /submissions).
+     * Các bước: Validate text + file (tối đa 20MB) -> ép `MaDonVi` nếu là UNIT_REP -> kiểm tra trùng TieuDe
+     * -> thực thi DB::transaction tạo bản ghi `ho_so_trinh`, lưu file vào `documents/submissions` và gắn vào `tai_lieu_ho_so`.
      */
     public function store(Request $request): RedirectResponse
     {

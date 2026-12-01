@@ -1,7 +1,11 @@
 /**
- * STU ENTERPRISE DASHBOARD JAVASCRIPT
+ * STU ENTERPRISE DASHBOARD JAVASCRIPT (Giao diện Web Blade SSR)
  * Trường Đại học Công nghệ Sài Gòn (STU)
- * Quản lý tương tác: Theme Switcher, Collapsible Sidebar, Tabs, Modals, Dropdowns
+ * Công dụng: Điều khiển các tương tác UI không cần thư viện ngoài (Vanilla JS IIFE):
+ * 1) Theme Switcher Sáng/Tối lưu vào localStorage;
+ * 2) Thu gọn/mở rộng Sidebar responsive trên Desktop/Mobile;
+ * 3) Chuyển Tab mượt mà kèm đồng bộ tham số `?tab=` trên URL (`history.replaceState`);
+ * 4) Đóng/mở Modal chuẩn hóa (`window.STUModal.open` / `close`, bấm nền tối hoặc phím Escape).
  */
 
 (function () {

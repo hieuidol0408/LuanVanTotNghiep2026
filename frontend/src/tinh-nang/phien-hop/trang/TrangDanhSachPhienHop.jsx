@@ -12,6 +12,11 @@ import { useToast } from "../../../thanh-phan/giao-dien/ThongBaoNhanh";
 import { Plus, Eye, Edit, Trash2, Calendar, MapPin, Clock, Video } from "lucide-react";
 import { meetingService } from "../dich-vu/dichVuPhienHop";
 
+/**
+ * MeetingListPage (`/meetings`) - Trang danh sách Phiên họp Hội đồng trường.
+ * Công dụng: Gọi `meetingService.getMeetings()` tìm kiếm, lọc theo trạng thái/loại/hình thức,
+ * phân trang dữ liệu và mở hộp thoại xác nhận trước khi ẩn phiên họp.
+ */
 export default function MeetingListPage() {
   const navigate = useNavigate();
   const toast = useToast();

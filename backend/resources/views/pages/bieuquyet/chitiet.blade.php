@@ -1,3 +1,8 @@
+{{--
+  Trang Chi tiết Nội dung Biểu quyết & Phòng bỏ phiếu kín (`/votes/{id}` — BieuQuyetWebController@show).
+  Công dụng: Hiển thị kết quả kiểm phiếu real-time theo `$voteStats` (từ `calculateStats()`), buồng bỏ phiếu trực tiếp/ủy quyền
+  (kiểm tra `$canVoteDirect`, `$hasVotedDirect`), khung quyết định hòa phiếu (`$canDecideTie`), và danh sách đại biểu đủ điều kiện (BR-07).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Nội dung biểu quyết: #BQ-' . str_pad($vote->MaNoiDung, 3, '0', STR_PAD_LEFT))

@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Đơn vị trực thuộc — Đại diện cho bảng `don_vi` (khóa chính: MaDonVi).
+ * Lưu danh sách Khoa, Phòng, Trung tâm của STU; dùng để phân quyền dữ liệu cho `UNIT_REP` và `EXECUTING_UNIT`.
+ */
 class DonVi extends Model
 {
     use SoftDeletes;

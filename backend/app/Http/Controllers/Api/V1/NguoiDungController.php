@@ -12,6 +12,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
+/**
+ * API Controller Quản trị Người dùng & Vai trò (`/api/v1/roles`, `/api/v1/users/*` - UC6).
+ * Công dụng: CRUD tài khoản, bật/tắt trạng thái (`toggleStatus`), đặt lại mật khẩu (`resetPassword`) trả JSON cho ADMIN/CHAIR.
+ */
 class NguoiDungController extends Controller
 {
     /**

@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model Khách mời — Đại diện cho bảng `khach_moi` (khóa chính: MaKhachMoi).
+ * Lưu danh bạ chuyên gia, đại diện đơn vị ngoài Hội đồng trường được mời dự thính/tham vấn (BR-03).
+ */
 class KhachMoi extends Model
 {
     use SoftDeletes;

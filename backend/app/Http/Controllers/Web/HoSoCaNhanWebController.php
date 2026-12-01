@@ -13,10 +13,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
+/**
+ * Controller Hồ sơ Cá nhân (Routes `/profile`, `/ho-so-ca-nhan`).
+ * Công dụng: Cho phép người dùng xem chức danh HĐT, thống kê hoạt động cá nhân và tự đổi họ tên / mật khẩu.
+ */
 class HoSoCaNhanWebController extends Controller
 {
     /**
-     * Hiển thị thông tin Hồ sơ cá nhân của người dùng đang đăng nhập
+     * Hiển thị thông tin Hồ sơ cá nhân của người dùng đang đăng nhập (GET /profile).
      */
     public function show(Request $request): View
     {

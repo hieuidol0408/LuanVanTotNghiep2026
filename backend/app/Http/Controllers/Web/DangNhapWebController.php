@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
+/**
+ * Controller Xác thực Web (Đăng nhập / Đăng xuất qua Session - Routes `/login`, `/logout`).
+ * Công dụng: Kiểm tra email/mật khẩu đối chiếu với `nguoi_dung`, tái tạo session (chống Session Fixation) và gắn role vào phiên làm việc.
+ */
 class DangNhapWebController extends Controller
 {
     /**
-     * Hiển thị biểu mẫu Đăng nhập hệ thống
+     * Hiển thị biểu mẫu Đăng nhập hệ thống (GET /login). Nếu đã đăng nhập rồi thì chuyển thẳng về Dashboard.
      */
     public function showLoginForm(): View|RedirectResponse
     {
