@@ -532,15 +532,23 @@ export default function ResolutionListPage() {
                           <ExternalLink size={10} />
                         </button>
                         {nq.total_tasks > 0 && (
-                          <div style={{ height: "6px", backgroundColor: "var(--color-bg-muted)", borderRadius: "var(--radius-full)", overflow: "hidden" }}>
-                            <div
-                              style={{
-                                height: "100%",
-                                width: `${nq.progress_percentage}%`,
-                                backgroundColor: nq.progress_percentage === 100 ? "var(--color-success)" : "var(--color-primary)"
-                              }}
-                            />
-                          </div>
+                          <>
+                            <div style={{ height: "6px", backgroundColor: "var(--color-bg-muted)", borderRadius: "var(--radius-full)", overflow: "hidden" }}>
+                              <div
+                                style={{
+                                  height: "100%",
+                                  width: `${nq.progress_percentage}%`,
+                                  backgroundColor: nq.progress_percentage === 100 ? "var(--color-success)" : "var(--color-primary)"
+                                }}
+                              />
+                            </div>
+                            {(nq.overdue_tasks > 0 || nq.due_soon_tasks > 0) && (
+                              <div style={{ fontSize: "10px", marginTop: "3px", display: "flex", justifyContent: "center", gap: "6px" }}>
+                                {nq.overdue_tasks > 0 && <span style={{ color: "var(--color-danger)", fontWeight: 600 }}>{nq.overdue_tasks} quá hạn</span>}
+                                {nq.due_soon_tasks > 0 && <span style={{ color: "var(--color-warning-text)", fontWeight: 600 }}>{nq.due_soon_tasks} sắp đến hạn</span>}
+                              </div>
+                            )}
+                          </>
                         )}
                       </td>
                       <td style={{ padding: "var(--space-3) var(--space-4)", textAlign: "right", whiteSpace: "nowrap", width: "200px", minWidth: "200px" }}>

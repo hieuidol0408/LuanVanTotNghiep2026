@@ -244,11 +244,11 @@ class NghiQuyetWebController extends Controller
 
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
 
-        // Tính tiến độ tổng thể thực hiện nghị quyết dựa trên các nhiệm vụ
-        $tasks = $resolution->nhiemVu;
-        $totalTasks = $tasks->count();
-        $completedTasks = $tasks->filter(fn ($t) => in_array($t->TrangThai, ['COMPLETED', 'Hoàn thành']))->count();
-        $overallProgress = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100, 1) : 0;
+        // Tổng hợp tình hình thực hiện nghị quyết dựa trên các nhiệm vụ phân rã (dùng helper thống nhất)
+        $executionSummary = $resolution->executionSummary();
+        $totalTasks = $executionSummary['total_tasks'];
+        $completedTasks = $executionSummary['completed_tasks'];
+        $overallProgress = $executionSummary['overall_progress'];
 
         $linkable = $this->loadLinkableEntities();
         $meetings = $linkable['meetings'];
@@ -261,6 +261,7 @@ class NghiQuyetWebController extends Controller
             'totalTasks',
             'completedTasks',
             'overallProgress',
+            'executionSummary',
             'meetings',
             'dossiers',
             'votings'

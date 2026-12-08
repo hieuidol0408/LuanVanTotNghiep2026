@@ -8,6 +8,7 @@ use App\Models\DonVi;
 use App\Models\NghiQuyet;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
+use App\Models\TaiLieu;
 use App\Support\SearchCodeHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,11 +26,16 @@ class NhiemVuController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
         $query = NhiemVu::with([
             'nghiQuyet',
             'phanCongNhiemVu.donVi',
             'phanCongNhiemVu.baoCao',
         ]);
+
+        if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
+            $query->whereHas('phanCongNhiemVu', fn ($q) => $q->where('MaDonVi', $user->MaDonVi));
+        }
 
         // Tìm kiếm theo mã (#NV-...), tên, nội dung nhiệm vụ hoặc số nghị quyết
         if ($search = trim((string) $request->query('search'))) {
@@ -70,13 +76,30 @@ class NhiemVuController extends Controller
             }
         }
 
-        // Lọc theo trạng thái
+        $today = now()->toDateString();
+        $soonLimit = now()->addDays(NhiemVu::DUE_SOON_DAYS)->toDateString();
+
+        // Lọc theo trạng thái (bao gồm Sắp đến hạn SOON_DUE & Quá hạn OVERDUE)
         if ($status = $request->query('status')) {
-            if ($status !== 'ALL') {
-                if ($status === 'OVERDUE') {
-                    $today = now()->toDateString();
-                    $query->where('TrangThai', '!=', 'COMPLETED')
-                        ->where('NgayHoanThanh', '<', $today);
+            $statusUpper = strtoupper(trim((string) $status));
+            if ($statusUpper !== 'ALL') {
+                if ($statusUpper === 'COMPLETED') {
+                    $query->whereIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
+                } elseif ($statusUpper === 'OVERDUE') {
+                    $query->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES)
+                        ->where(function ($q) use ($today) {
+                            $q->whereIn('TrangThai', NhiemVu::OVERDUE_STATUSES)
+                                ->orWhereDate('NgayHoanThanh', '<', $today);
+                        });
+                } elseif ($statusUpper === 'SOON_DUE') {
+                    $query->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES)
+                        ->whereNotNull('NgayHoanThanh')
+                        ->whereDate('NgayHoanThanh', '>=', $today)
+                        ->whereDate('NgayHoanThanh', '<=', $soonLimit);
+                } elseif ($statusUpper === 'IN_PROGRESS') {
+                    $query->whereIn('TrangThai', NhiemVu::IN_PROGRESS_STATUSES);
+                } elseif ($statusUpper === 'ASSIGNED') {
+                    $query->whereIn('TrangThai', NhiemVu::ASSIGNED_STATUSES);
                 } else {
                     $query->where('TrangThai', $status);
                 }
@@ -85,9 +108,8 @@ class NhiemVuController extends Controller
 
         // Lọc theo quá hạn
         if ($request->boolean('is_overdue')) {
-            $today = now()->toDateString();
-            $query->where('TrangThai', '!=', 'COMPLETED')
-                ->where('NgayHoanThanh', '<', $today);
+            $query->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES)
+                ->whereDate('NgayHoanThanh', '<', $today);
         }
 
         $perPage = (int) $request->query('perPage', 10);
@@ -99,6 +121,20 @@ class NhiemVuController extends Controller
 
         $items = collect($paginator->items())->map(fn (NhiemVu $nv) => $this->formatTaskSummary($nv));
 
+        // Thống kê KPI chính xác theo phạm vi user
+        $kpiQuery = NhiemVu::with('phanCongNhiemVu.baoCao');
+        if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
+            $kpiQuery->whereHas('phanCongNhiemVu', fn ($q) => $q->where('MaDonVi', $user->MaDonVi));
+        }
+        $allScoped = $kpiQuery->get();
+        $kpiSummary = [
+            'total' => $allScoped->count(),
+            'completed' => $allScoped->filter(fn ($t) => $t->isCompleted())->count(),
+            'overdue' => $allScoped->filter(fn ($t) => $t->isOverdue())->count(),
+            'due_soon' => $allScoped->filter(fn ($t) => $t->isDueSoon())->count(),
+            'in_progress' => $allScoped->filter(fn ($t) => in_array($t->normalizedStatusKey(), ['IN_PROGRESS', 'ASSIGNED'], true))->count(),
+        ];
+
         return response()->json([
             'success' => true,
             'message' => 'Lấy danh sách Nhiệm vụ thành công.',
@@ -108,6 +144,7 @@ class NhiemVuController extends Controller
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'total_pages' => $paginator->lastPage(),
+                'kpi' => $kpiSummary,
             ],
             'errors' => null,
         ]);
@@ -129,6 +166,10 @@ class NhiemVuController extends Controller
             ], 403);
         }
 
+        if (! $request->filled('start_date')) {
+            $request->merge(['start_date' => now()->toDateString()]);
+        }
+
         $validated = $request->validate([
             'resolution_id' => ['required', 'integer', 'exists:nghi_quyet,MaNghiQuyet'],
             'title' => ['required', 'string', 'min:5', 'max:255'],
@@ -136,7 +177,7 @@ class NhiemVuController extends Controller
             'lead_department_id' => ['required', 'integer', 'exists:don_vi,MaDonVi'],
             'coordinating_department_ids' => ['nullable', 'array'],
             'coordinating_department_ids.*' => ['integer', 'exists:don_vi,MaDonVi'],
-            'start_date' => ['nullable', 'date'],
+            'start_date' => ['required', 'date'],
             'due_date' => ['required', 'date', 'after_or_equal:start_date'],
             'person_in_charge' => ['nullable', 'string', 'max:255'],
         ], [
@@ -265,27 +306,115 @@ class NhiemVuController extends Controller
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'min:5', 'max:255'],
             'content' => ['sometimes', 'required', 'string'],
+            'start_date' => ['sometimes', 'required', 'date'],
             'due_date' => ['sometimes', 'required', 'date'],
+            'status' => ['sometimes', 'required', 'string', 'in:ASSIGNED,IN_PROGRESS,COMPLETED,OVERDUE'],
+            'progress_percentage' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
+            'progress_note' => ['nullable', 'string', 'max:1000'],
             'lead_department_id' => ['sometimes', 'required', 'integer', 'exists:don_vi,MaDonVi'],
+            'person_in_charge' => ['nullable', 'string', 'max:255'],
             'coordinating_department_ids' => ['nullable', 'array'],
+            'coordinating_department_ids.*' => ['integer', 'exists:don_vi,MaDonVi'],
         ]);
 
-        DB::transaction(function () use ($task, $validated) {
+        $oldProgress = $task->currentProgress();
+        $wasCompleted = $task->isCompleted();
+        $hasRequestedProgress = array_key_exists('progress_percentage', $validated) && $validated['progress_percentage'] !== null;
+        $requestedProgress = $hasRequestedProgress ? max(0, min(100, (int) $validated['progress_percentage'])) : null;
+
+        DB::transaction(function () use ($task, $validated, $user, $oldProgress, $wasCompleted, $requestedProgress) {
             $taskData = [];
             if (isset($validated['title'])) $taskData['TenNhiemVu'] = $validated['title'];
             if (isset($validated['content'])) $taskData['NoiDung'] = $validated['content'];
-            if (isset($validated['due_date'])) $taskData['NgayHoanThanh'] = $validated['due_date'];
+            if (isset($validated['start_date'])) {
+                $taskData['NgayGiao'] = $validated['start_date'];
+                $taskData['NgayGiaoNhiemVu'] = $validated['start_date'];
+            }
+            if (isset($validated['due_date'])) {
+                $taskData['NgayHoanThanh'] = $validated['due_date'];
+                $taskData['NgayHoanThanhNhiemVu'] = $validated['due_date'];
+            }
+
+            $targetStatus = $validated['status'] ?? null;
+            if ($requestedProgress !== null) {
+                if ($requestedProgress === 100) {
+                    $targetStatus = 'COMPLETED';
+                } elseif ($wasCompleted && $requestedProgress < 100 && ($targetStatus === null || $targetStatus === 'COMPLETED')) {
+                    $targetStatus = $requestedProgress > 0 ? 'IN_PROGRESS' : 'ASSIGNED';
+                } elseif ($requestedProgress > 0 && ($targetStatus === 'ASSIGNED' || ($targetStatus === null && $task->normalizedStatusKey() === 'ASSIGNED'))) {
+                    $targetStatus = 'IN_PROGRESS';
+                }
+            }
+
+            if ($targetStatus !== null) {
+                $taskData['TrangThai'] = $targetStatus;
+                $taskData['NgayXacNhanHoanThanh'] = $targetStatus === 'COMPLETED'
+                    ? ($task->NgayXacNhanHoanThanh ?? now()->toDateString())
+                    : null;
+            }
 
             if (! empty($taskData)) {
                 $task->update($taskData);
             }
 
-            if (isset($validated['lead_department_id'])) {
-                // Cập nhật đơn vị chủ trì
-                $leadAssignment = $task->phanCongNhiemVu()->where('VaiTroThucHien', 'CHỦ TRÌ')->first();
-                if ($leadAssignment) {
-                    $leadAssignment->update(['MaDonVi' => $validated['lead_department_id']]);
+            $leadAssignment = $task->phanCongNhiemVu()->where('VaiTroThucHien', 'CHỦ TRÌ')->first();
+            $leadDeptId = $validated['lead_department_id'] ?? $leadAssignment?->MaDonVi;
+
+            if ($leadAssignment && (isset($validated['lead_department_id']) || array_key_exists('person_in_charge', $validated))) {
+                $leadUpdate = [];
+                if (isset($validated['lead_department_id'])) {
+                    $leadUpdate['MaDonVi'] = $validated['lead_department_id'];
                 }
+                if (! empty($validated['person_in_charge'])) {
+                    $leadUpdate['TenNguoiPhuTrach'] = trim((string) $validated['person_in_charge']);
+                }
+                if (! empty($leadUpdate)) {
+                    $leadAssignment->update($leadUpdate);
+                }
+            }
+
+            if (array_key_exists('coordinating_department_ids', $validated)) {
+                $newCoopIds = collect($validated['coordinating_department_ids'] ?? [])
+                    ->map(fn ($v) => (int) $v)
+                    ->filter(fn ($v) => $v > 0 && $v !== (int) $leadDeptId)
+                    ->unique()
+                    ->values();
+
+                $existingCoops = $task->phanCongNhiemVu()->where('VaiTroThucHien', 'PHỐI HỢP')->get();
+                foreach ($existingCoops as $coop) {
+                    if (! $newCoopIds->contains((int) $coop->MaDonVi) && $coop->baoCao()->count() === 0) {
+                        $coop->delete();
+                    }
+                }
+
+                $keptIds = $task->phanCongNhiemVu()->where('VaiTroThucHien', 'PHỐI HỢP')->pluck('MaDonVi')->map(fn ($v) => (int) $v);
+                foreach ($newCoopIds as $coopId) {
+                    if (! $keptIds->contains($coopId)) {
+                        PhanCongNhiemVu::create([
+                            'VaiTroThucHien' => 'PHỐI HỢP',
+                            'TrangThaiThucHien' => 'Chưa thực hiện',
+                            'TenNguoiPhuTrach' => 'Đại diện phối hợp',
+                            'MaNhiemVu' => $task->MaNhiemVu,
+                            'MaDonVi' => $coopId,
+                        ]);
+                    }
+                }
+            }
+
+            $freshTask = $task->fresh(['phanCongNhiemVu']);
+            $isCompletedNow = $freshTask->isCompleted();
+            $effectiveProgress = $isCompletedNow
+                ? 100
+                : ($requestedProgress ?? (($validated['status'] ?? null) === 'ASSIGNED' && $wasCompleted ? 0 : null));
+
+            if ($isCompletedNow || ($effectiveProgress !== null && ($effectiveProgress !== $oldProgress || ! empty($validated['progress_note'])))) {
+                $freshTask->syncProgressWithReports(
+                    $effectiveProgress ?? 100,
+                    $user?->MaNguoiDung,
+                    $validated['progress_note'] ?? null,
+                    null,
+                    $effectiveProgress !== $oldProgress
+                );
             }
         });
 
@@ -375,19 +504,27 @@ class NhiemVuController extends Controller
             ], 403);
         }
 
-        // [BR-10] Ràng buộc tiến độ: 0 <= TienDo <= 100
+        if (! $request->hasFile('file_minh_chung') && $request->hasFile('file')) {
+            $request->files->set('file_minh_chung', $request->file('file'));
+        }
+
+        // [BR-10] Ràng buộc tiến độ: 0 <= TienDo <= 100 & hỗ trợ đính kèm tệp minh chứng
         $validated = $request->validate([
             'progress_percentage' => ['required', 'integer', 'min:0', 'max:100'], // [BR-10]
             'report_content' => ['required', 'string', 'min:5'],
             'challenges' => ['nullable', 'string'],
+            'file_minh_chung' => ['nullable', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg'],
         ], [
             'progress_percentage.required' => 'Vui lòng nhập tỷ lệ phần trăm tiến độ (0-100).',
             'progress_percentage.min' => 'Tiến độ không thể nhỏ hơn 0% (BR-10).',
             'progress_percentage.max' => 'Tiến độ không thể vượt quá 100% (BR-10).',
             'report_content.required' => 'Vui lòng nhập nội dung chi tiết báo cáo tiến độ.',
+            'file_minh_chung.max' => 'Dung lượng tệp minh chứng không vượt quá 20MB.',
         ]);
 
-        $report = DB::transaction(function () use ($validated, $assignment, $user, $task) {
+        $uploadedFile = $request->file('file_minh_chung');
+
+        $report = DB::transaction(function () use ($validated, $assignment, $user, $task, $uploadedFile) {
             $progress = $validated['progress_percentage'];
 
             // [BR-10] Tạo báo cáo với TienDo hợp lệ và trạng thái xác nhận
@@ -405,13 +542,47 @@ class NhiemVuController extends Controller
                 'MaNguoiDung' => $user->MaNguoiDung,
             ]);
 
-            // Cập nhật trạng thái nhiệm vụ sang IN_PROGRESS nếu đang là ASSIGNED
-            if ($task->TrangThai === 'ASSIGNED') {
+            if ($uploadedFile) {
+                $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $uploadedFile->getClientOriginalName());
+                $filename = time() . '_' . $safeName;
+                $path = $uploadedFile->storeAs('reports', $filename, 'public');
+
+                $taiLieu = TaiLieu::create([
+                    'TenTaiLieu' => $uploadedFile->getClientOriginalName(),
+                    'LoaiTaiLieu' => 'Minh chứng báo cáo',
+                    'DuongDan' => '/storage/' . $path,
+                    'DinhDang' => $uploadedFile->getClientOriginalExtension(),
+                    'DungLuong' => $uploadedFile->getSize(),
+                    'NgayTaiLen' => now(),
+                    'MaNguoiDung' => $user->MaNguoiDung,
+                ]);
+
+                DB::table('tai_lieu_bao_cao')->insert([
+                    'MaTaiLieu' => $taiLieu->MaTaiLieu,
+                    'MaBaoCao' => $baoCao->MaBaoCao,
+                ]);
+            }
+
+            if (in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
+                $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
+            }
+
+            // Cập nhật trạng thái nhiệm vụ sang IN_PROGRESS nếu chưa hoàn thành
+            if (! $task->isCompleted()) {
                 $task->update(['TrangThai' => 'IN_PROGRESS']);
             }
 
-            return $baoCao;
+            return $baoCao->load('taiLieu');
         });
+
+        $docs = $report->taiLieu->map(fn ($d) => [
+            'id' => (string) $d->MaTaiLieu,
+            'file_name' => $d->TenTaiLieu,
+            'file_size' => (int) $d->DungLuong,
+            'file_type' => $d->DinhDang,
+            'download_url' => url("/documents/{$d->MaTaiLieu}/download"),
+            'preview_url' => url("/documents/{$d->MaTaiLieu}/preview"),
+        ])->values()->toArray();
 
         return response()->json([
             'success' => true,
@@ -423,6 +594,7 @@ class NhiemVuController extends Controller
                 'content' => $report->NoiDungTienDo,
                 'challenges' => $report->NoiDungKhoKhan,
                 'status' => $report->TrangThaiXacNhan,
+                'documents' => $docs,
             ],
             'errors' => null,
         ], 201);
@@ -466,12 +638,21 @@ class NhiemVuController extends Controller
                 'GhiChu' => $validated['notes'] ?? null,
             ]);
 
-            $task = $report->phanCongNhiemVu?->nhiemVu;
+            $assignment = $report->phanCongNhiemVu;
+            $task = $assignment?->nhiemVu;
             if ($task && $validated['status'] === 'APPROVED' && $report->TienDo >= 100) {
                 $task->update([
                     'TrangThai' => 'COMPLETED',
                     'NgayXacNhanHoanThanh' => now()->toDateString(),
                 ]);
+                $task->phanCongNhiemVu()->update(['TrangThaiThucHien' => 'Hoàn tất']);
+            } elseif ($task && $validated['status'] === 'APPROVED' && $report->TienDo > 0) {
+                if ($assignment && in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
+                    $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
+                }
+                if (! $task->isCompleted() && $task->normalizedStatusKey() === 'ASSIGNED') {
+                    $task->update(['TrangThai' => 'IN_PROGRESS']);
+                }
             }
         });
 
@@ -491,7 +672,59 @@ class NhiemVuController extends Controller
     }
 
     /**
-     * Format tóm tắt Nhiệm vụ
+     * Xác nhận hoàn thành nhiệm vụ trực tiếp
+     * POST /api/v1/tasks/{id}/complete
+     */
+    public function complete(Request $request, int|string $id): JsonResponse
+    {
+        $user = $request->user();
+        if (! in_array($user?->role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn không có quyền xác nhận hoàn thành nhiệm vụ.',
+                'data' => null,
+                'errors' => null,
+            ], 403);
+        }
+
+        $task = NhiemVu::find($id);
+        if (! $task) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không tìm thấy Nhiệm vụ.',
+                'data' => null,
+                'errors' => null,
+            ], 404);
+        }
+
+        DB::transaction(function () use ($task, $user) {
+            $task->update([
+                'TrangThai' => 'COMPLETED',
+                'NgayXacNhanHoanThanh' => now()->toDateString(),
+            ]);
+            $task->fresh(['phanCongNhiemVu'])->syncProgressWithReports(
+                100,
+                $user?->MaNguoiDung,
+                null,
+                'Xác nhận hoàn thành 100% nhiệm vụ.'
+            );
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã xác nhận hoàn thành nhiệm vụ thành công.',
+            'data' => $this->formatTaskDetail($task->fresh([
+                'nghiQuyet.phienHop',
+                'phanCongNhiemVu.donVi',
+                'phanCongNhiemVu.baoCao.nguoiDung',
+                'phanCongNhiemVu.baoCao.taiLieu',
+            ])),
+            'errors' => null,
+        ]);
+    }
+
+    /**
+     * Format tóm tắt Nhiệm vụ (thống nhất qua helper của NhiemVu)
      */
     private function formatTaskSummary(NhiemVu $nv): array
     {
@@ -500,9 +733,9 @@ class NhiemVuController extends Controller
         $leadDeptId = $leadAssignment?->MaDonVi;
 
         $coordinatingAssignments = $nv->phanCongNhiemVu?->where('VaiTroThucHien', 'PHỐI HỢP') ?? collect([]);
-        $coordinatingDepts = $coordinatingAssignments->map(fn ($ca) => $ca->donVi?->TenDonVi)->values()->toArray();
+        $coordinatingDepts = $coordinatingAssignments->map(fn ($ca) => $ca->donVi?->TenDonVi)->filter()->values()->toArray();
+        $coordinatingDeptIds = $coordinatingAssignments->pluck('MaDonVi')->map(fn ($id) => (int) $id)->values()->toArray();
 
-        // Tính tiến độ từ báo cáo mới nhất đã được nộp
         $allReports = collect();
         if ($nv->phanCongNhiemVu) {
             foreach ($nv->phanCongNhiemVu as $pc) {
@@ -512,22 +745,12 @@ class NhiemVuController extends Controller
             }
         }
 
-        $latestReport = $allReports->sortByDesc('MaBaoCao')->first();
-        $progress = $latestReport ? (int) $latestReport->TienDo : 0;
-        if ($nv->TrangThai === 'COMPLETED') {
-            $progress = 100;
-        }
-
-        // Kiểm tra quá hạn
-        $isOverdue = false;
-        $status = $nv->TrangThai;
-        if ($nv->NgayHoanThanh && $status !== 'COMPLETED') {
-            $today = now()->toDateString();
-            if ($today > $nv->NgayHoanThanh->toDateString()) {
-                $isOverdue = true;
-                $status = 'OVERDUE';
-            }
-        }
+        $progress = $nv->currentProgress();
+        $isOverdue = $nv->isOverdue();
+        $isDueSoon = $nv->isDueSoon();
+        $daysUntilDue = $nv->daysUntilDue();
+        $deadlineAlert = $nv->deadlineAlertInfo();
+        $status = $nv->normalizedStatusKey();
 
         $statusLabels = [
             'ASSIGNED' => 'Đã giao việc',
@@ -546,6 +769,7 @@ class NhiemVuController extends Controller
             'lead_department' => $leadDept,
             'lead_department_id' => $leadDeptId,
             'coordinating_departments' => $coordinatingDepts,
+            'coordinating_department_ids' => $coordinatingDeptIds,
             'person_in_charge' => $leadAssignment?->TenNguoiPhuTrach,
             'start_date' => $nv->NgayGiao ? date('Y-m-d', strtotime($nv->NgayGiao)) : null,
             'due_date' => $nv->NgayHoanThanh ? date('Y-m-d', strtotime($nv->NgayHoanThanh)) : null,
@@ -554,6 +778,9 @@ class NhiemVuController extends Controller
             'status_label' => $statusLabels[$status] ?? $status,
             'progress_percentage' => $progress,
             'is_overdue' => $isOverdue,
+            'is_due_soon' => $isDueSoon,
+            'days_until_due' => $daysUntilDue,
+            'deadline_alert' => $deadlineAlert,
             'reports_count' => $allReports->count(),
         ];
     }
@@ -575,6 +802,8 @@ class NhiemVuController extends Controller
                             'file_name' => $d->TenTaiLieu,
                             'file_size' => (int) $d->DungLuong,
                             'file_type' => $d->DinhDang,
+                            'download_url' => url("/documents/{$d->MaTaiLieu}/download"),
+                            'preview_url' => url("/documents/{$d->MaTaiLieu}/preview"),
                         ])->values()->toArray() : [];
 
                         $reports[] = [
@@ -586,6 +815,7 @@ class NhiemVuController extends Controller
                             'status' => $bc->TrangThaiXacNhan,
                             'status_label' => match ($bc->TrangThaiXacNhan) {
                                 'APPROVED' => 'Đã nghiệm thu',
+                                'REJECTED' => 'Yêu cầu bổ sung',
                                 'REVISION_REQUIRED' => 'Yêu cầu sửa đổi',
                                 default => 'Chờ nghiệm thu',
                             },

@@ -58,10 +58,20 @@ export const votingService = {
     }
   },
 
-  // Thư ký / Chủ tịch đóng biểu quyết và tự động tổng hợp kết quả (PASSED / REJECTED)
+  // Thư ký / Chủ tịch đóng biểu quyết và tự động tổng hợp kết quả (PASSED / REJECTED / TIE_PENDING)
   closeVoting: async (id) => {
     try {
       const res = await apiClient.post(`/votings/${id}/close`);
+      return res;
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  },
+
+  // Người tạo/mở cổng biểu quyết chốt kết quả khi hòa phiếu (PASSED / REJECTED; Admin bị chặn)
+  decideTie: async (id, decision) => {
+    try {
+      const res = await apiClient.post(`/votings/${id}/decide-tie`, { decision });
       return res;
     } catch (err) {
       return { success: false, message: err.message };

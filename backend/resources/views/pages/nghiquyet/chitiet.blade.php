@@ -287,9 +287,17 @@
                 <div style="height: 8px; background: var(--color-bg-muted); border-radius: var(--radius-full); overflow: hidden; margin: 8px 0 12px 0;">
                     <div style="height: 100%; width: {{ $overallProgress }}%; background: {{ $overallProgress == 100 ? 'var(--color-success)' : 'var(--color-primary)' }}; border-radius: var(--radius-full);"></div>
                 </div>
-                <div style="font-size: 12px; color: var(--color-text-muted);">
+                <div style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 10px;">
                     Đã hoàn thành <strong>{{ $completedTasks }}</strong> trên tổng số <strong>{{ $totalTasks }}</strong> nhiệm vụ được phân công.
                 </div>
+                @if(isset($executionSummary) && $totalTasks > 0)
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--color-border); font-size: 11.5px;">
+                        <div>✓ Hoàn thành: <strong style="color: var(--color-success);">{{ $executionSummary['completed_tasks'] }}</strong></div>
+                        <div>↻ Đang làm: <strong style="color: var(--color-primary);">{{ $executionSummary['in_progress_tasks'] + $executionSummary['assigned_tasks'] }}</strong></div>
+                        <div>⏳ Sắp đến hạn: <strong style="color: #d97706;">{{ $executionSummary['due_soon_tasks'] }}</strong></div>
+                        <div>⚠ Quá hạn: <strong style="color: var(--color-danger);">{{ $executionSummary['overdue_tasks'] }}</strong></div>
+                    </div>
+                @endif
             </div>
 
             {{-- Căn cứ Hồ sơ tờ trình xem xét --}}

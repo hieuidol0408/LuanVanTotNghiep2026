@@ -116,13 +116,29 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Khởi tạo nội dung biểu quyết mới (Dành cho Thư ký, Chủ tịch, Quản trị viên)
+     * Chặn thao tác điều hành biểu quyết nếu không phải CHAIR hoặc SECRETARY (luôn chặn ADMIN).
+     */
+    private function denyIfNotModerator(string $actionLabel): ?RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (NoiDungBieuQuyet::isModeratorRole($role)) {
+            return null;
+        }
+
+        if ($role === 'ADMIN') {
+            return back()->with('error', "Tài khoản Quản trị hệ thống (ADMIN) không có quyền {$actionLabel}. Quyền này thuộc về Chủ tịch hoặc Thư ký Hội đồng trường.");
+        }
+
+        return back()->with('error', "Bạn không có thẩm quyền {$actionLabel}.");
+    }
+
+    /**
+     * Khởi tạo nội dung biểu quyết mới (Chỉ dành cho Chủ tịch và Thư ký HĐT; chặn ADMIN)
      */
     public function store(Request $request): RedirectResponse
     {
-        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return back()->with('error', 'Bạn không có thẩm quyền tạo nội dung biểu quyết.');
+        if ($deny = $this->denyIfNotModerator('tạo nội dung biểu quyết')) {
+            return $deny;
         }
 
         $validated = $request->validate([
@@ -144,11 +160,20 @@ class BieuQuyetWebController extends Controller
             );
         }
 
+        $user = Auth::user();
+        $meta = [
+            'voting_type' => 'SECRET',
+            'pass_threshold' => 50,
+            'created_by_user_id' => $user?->MaNguoiDung,
+            'created_by_name' => $user?->HoTen ?? 'Người tạo biểu quyết',
+        ];
+
         $vote = NoiDungBieuQuyet::create([
             'NoiDung' => $trimmedContent,
             'ThoiGianMo' => null,
             'ThoiGianDong' => now()->addMinutes(30),
             'TrangThai' => 'Chưa mở',
+            'GhiChu' => json_encode($meta, JSON_UNESCAPED_UNICODE),
             'MaChuongTrinh' => $validated['MaChuongTrinh'],
         ]);
 
@@ -235,12 +260,8 @@ class BieuQuyetWebController extends Controller
         // Danh sách thành viên phục vụ Modal tạo ủy quyền mới (BR-04)
         $officialMembers = $meeting ? ThanhVienHdt::with('nguoiDung')->get() : collect([]);
 
-        // Kiểm tra quyền quyết định khi hòa phiếu: chỉ người đã mở cổng biểu quyết (hoặc người điều hành nếu dữ liệu cũ chưa lưu người mở)
-        $openedByUserId = $voteStats['opened_by_user_id'] ?? null;
-        $canDecideTie = $user && (
-            ($openedByUserId && (int) $user->MaNguoiDung === (int) $openedByUserId)
-            || (! $openedByUserId && in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
-        );
+        // Kiểm tra quyền quyết định khi hòa phiếu: thuộc về người tạo/mở cổng biểu quyết (CHAIR/SECRETARY), tuyệt đối chặn ADMIN
+        $canDecideTie = $vote->canUserDecideTie($user);
 
         return view('pages.bieuquyet.chitiet', compact(
             'vote',
@@ -259,15 +280,14 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Mở cổng biểu quyết (POST /votes/{id}/open — Dành cho Thư ký, Chủ tịch, Quản trị viên).
+     * Mở cổng biểu quyết (POST /votes/{id}/open — Chỉ dành cho Chủ tịch và Thư ký HĐT; chặn ADMIN).
      * Công dụng: Đổi trạng thái sang 'Đang mở biểu quyết', ghi nhận ThoiGianMo và lưu JSON người mở cổng
      * (`opened_by_user_id`, `opened_by_name`) vào cột GhiChu để phân quyền người chốt hòa phiếu nếu có.
      */
     public function open(int|string $id): RedirectResponse
     {
-        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return back()->with('error', 'Bạn không có thẩm quyền mở biểu quyết.');
+        if ($deny = $this->denyIfNotModerator('mở cổng biểu quyết')) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::with('chuongTrinhHop')->findOrFail($id);
@@ -300,9 +320,8 @@ class BieuQuyetWebController extends Controller
      */
     public function close(int|string $id): RedirectResponse
     {
-        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return back()->with('error', 'Bạn không có thẩm quyền đóng biểu quyết.');
+        if ($deny = $this->denyIfNotModerator('đóng cổng biểu quyết')) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::with(['chuongTrinhHop.phienHop.thamDu.thanhVienHdt', 'ketQuaBieuQuyet'])->findOrFail($id);
@@ -367,16 +386,15 @@ class BieuQuyetWebController extends Controller
         }
 
         $user = Auth::user();
-        $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
-        $openedByUserId = $stats['opened_by_user_id'] ?? null;
+        $role = RolePermissions::currentRole();
 
-        if ($openedByUserId && (int) $user?->MaNguoiDung !== (int) $openedByUserId) {
-            $openerName = $stats['opened_by_name'] ?? 'người mở cổng biểu quyết';
-            return back()->with('error', "Chỉ người đã mở cổng biểu quyết ({$openerName}) mới có quyền quyết định kết quả khi tỷ lệ phiếu bằng nhau.");
+        if ($role === 'ADMIN') {
+            return back()->with('error', 'Tài khoản Quản trị hệ thống (ADMIN) không được phép quyết định thông qua hay không thông qua khi hòa phiếu. Quyền này thuộc về người tạo/mở cổng biểu quyết (Chủ tịch hoặc Thư ký HĐT).');
         }
 
-        if (! $openedByUserId && ! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return back()->with('error', 'Bạn không có thẩm quyền quyết định kết quả biểu quyết.');
+        if (! $vote->canUserDecideTie($user)) {
+            $openerName = $stats['opened_by_name'] ?? ($stats['created_by_name'] ?? 'người tạo/mở cổng biểu quyết');
+            return back()->with('error', "Chỉ người đã tạo/mở cổng biểu quyết ({$openerName}) mới có quyền quyết định kết quả thông qua hay không thông qua khi tỷ lệ phiếu bằng nhau.");
         }
 
         $meta = $vote->decodeMeta();
@@ -400,9 +418,8 @@ class BieuQuyetWebController extends Controller
      */
     public function destroy(int|string $id): RedirectResponse
     {
-        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return back()->with('error', 'Bạn không có thẩm quyền ẩn nội dung biểu quyết.');
+        if ($deny = $this->denyIfNotModerator('ẩn nội dung biểu quyết')) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::findOrFail($id);
@@ -530,9 +547,9 @@ class BieuQuyetWebController extends Controller
      */
     public function storeDelegation(Request $request): RedirectResponse
     {
-        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'MEMBER'])) {
-            return back()->with('error', 'Bạn không có quyền thực hiện ủy quyền biểu quyết.');
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'MEMBER'], true)) {
+            return back()->with('error', 'Chỉ Thành viên, Thư ký hoặc Chủ tịch Hội đồng trường mới có quyền lập văn bản ủy quyền biểu quyết.');
         }
 
         $validated = $request->validate([

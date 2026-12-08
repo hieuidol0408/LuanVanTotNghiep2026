@@ -245,4 +245,98 @@ class VotingApiTest extends TestCase
         $this->assertEquals('SECRET', $ballots[0]['choice']);
         $this->assertStringContainsString('Phiếu biểu quyết ẩn danh', $ballots[0]['voter_name']);
     }
+
+    /**
+     * Admin bị chặn điều hành & chốt hòa phiếu (403); chỉ đúng người tạo/mở cổng (CHAIR/SECRETARY) mới có quyền chốt hòa phiếu qua API.
+     */
+    public function test_admin_blocked_from_voting_moderation_and_only_opener_can_decide_tie_via_api(): void
+    {
+        $admin = User::where('email', 'admin@stu.edu.vn')->firstOrFail();
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->firstOrFail();
+        $agenda = ChuongTrinhHop::firstOrFail();
+
+        // 1. Admin bị chặn tạo nội dung biểu quyết (403)
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/meetings/{$agenda->MaPhienHop}/votings", [
+                'agenda_id' => $agenda->MaChuongTrinh,
+                'title' => 'Admin thu tao API ' . uniqid(),
+            ])
+            ->assertStatus(403);
+
+        // 2. Thư ký tạo và mở cổng biểu quyết
+        $createRes = $this->actingAs($secretary, 'sanctum')
+            ->postJson("/api/v1/meetings/{$agenda->MaPhienHop}/votings", [
+                'agenda_id' => $agenda->MaChuongTrinh,
+                'title' => 'Test hòa phiếu API ' . uniqid(),
+            ])
+            ->assertStatus(201);
+
+        $votingId = $createRes->json('data.id');
+
+        // Admin bị chặn mở cổng (403)
+        $this->actingAs($admin, 'sanctum')->postJson("/api/v1/votings/{$votingId}/open")->assertStatus(403);
+
+        // Thư ký mở cổng
+        $this->actingAs($secretary, 'sanctum')->postJson("/api/v1/votings/{$votingId}/open")->assertStatus(200);
+
+        // Admin bị chặn đóng cổng (403)
+        $this->actingAs($admin, 'sanctum')->postJson("/api/v1/votings/{$votingId}/close")->assertStatus(403);
+
+        // Giả lập 1 phiếu Tán thành - 1 phiếu Không tán thành (Hòa phiếu)
+        $attendances = ThamDu::where('MaPhienHop', $agenda->MaPhienHop)->take(2)->get();
+        $this->assertCount(2, $attendances);
+
+        \App\Models\KetQuaBieuQuyet::create([
+            'LuaChon' => 'VOTE_FOR',
+            'ThoiDiem' => now(),
+            'MaNoiDung' => $votingId,
+            'MaThamDu' => $attendances[0]->MaThamDu,
+            'MaUyQuyen' => null,
+        ]);
+        \App\Models\KetQuaBieuQuyet::create([
+            'LuaChon' => 'VOTE_AGAINST',
+            'ThoiDiem' => now(),
+            'MaNoiDung' => $votingId,
+            'MaThamDu' => $attendances[1]->MaThamDu,
+            'MaUyQuyen' => null,
+        ]);
+
+        // Thư ký đóng biểu quyết -> TIE_PENDING, can_decide_tie = true
+        $this->actingAs($secretary, 'sanctum')
+            ->postJson("/api/v1/votings/{$votingId}/close")
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'CLOSED')
+            ->assertJsonPath('data.result', 'TIE_PENDING')
+            ->assertJsonPath('data.needs_tie_decision', true)
+            ->assertJsonPath('data.can_decide_tie', true);
+
+        // Admin xem chi tiết -> can_decide_tie = false và gọi decide-tie -> 403
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/votings/{$votingId}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.can_decide_tie', false);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/votings/{$votingId}/decide-tie", ['decision' => 'PASSED'])
+            ->assertStatus(403);
+
+        // Chủ tịch không phải người mở cổng -> can_decide_tie = false và gọi decide-tie -> 403
+        $this->actingAs($chair, 'sanctum')
+            ->getJson("/api/v1/votings/{$votingId}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.can_decide_tie', false);
+
+        $this->actingAs($chair, 'sanctum')
+            ->postJson("/api/v1/votings/{$votingId}/decide-tie", ['decision' => 'REJECTED'])
+            ->assertStatus(403);
+
+        // Đúng người tạo/mở cổng (Thư ký) quyết định thành công -> 200
+        $this->actingAs($secretary, 'sanctum')
+            ->postJson("/api/v1/votings/{$votingId}/decide-tie", ['decision' => 'PASSED'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.result', 'PASSED')
+            ->assertJsonPath('data.tie_decision', 'PASSED')
+            ->assertJsonPath('data.needs_tie_decision', false);
+    }
 }

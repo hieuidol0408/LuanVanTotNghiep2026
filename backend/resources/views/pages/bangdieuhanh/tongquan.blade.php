@@ -310,25 +310,30 @@
                         <tbody>
                             @foreach($trackedTasks as $task)
                                 @php
-                                    $assignee = $task->phanCongNhiemVu->first();
+                                    $assignee = $task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ') ?: $task->phanCongNhiemVu->first();
                                     $unitName = $assignee?->donVi?->TenDonVi ?: 'Đang cập nhật';
-                                    $rawStatus = strtoupper($task->TrangThai ?: 'IN_PROGRESS');
-                                    $isCompleted = in_array($rawStatus, ['COMPLETED', 'ĐÃ HOÀN THÀNH', 'HOÀN THÀNH']);
-                                    $isOverdue = $task->NgayHoanThanh && $task->NgayHoanThanh->toDateString() < now()->toDateString() && !$isCompleted;
-                                    $progressVal = $isCompleted ? 100 : ($isOverdue ? 40 : 70);
+                                    $isCompleted = $task->isCompleted();
+                                    $isOverdue = $task->isOverdue();
+                                    $isDueSoon = $task->isDueSoon();
+                                    $normStatus = $task->normalizedStatusKey();
+                                    $progressVal = $task->currentProgress();
+                                    $alertInfo = $task->deadlineAlertInfo();
 
                                     if ($isCompleted) {
                                         $displayStatus = 'Đã hoàn thành';
                                         $badgeType = 'success';
                                     } elseif ($isOverdue) {
-                                        $displayStatus = 'Quá hạn';
+                                        $displayStatus = $alertInfo['label'];
                                         $badgeType = 'danger';
-                                    } elseif ($rawStatus === 'PENDING' || $rawStatus === 'ASSIGNED') {
+                                    } elseif ($isDueSoon) {
+                                        $displayStatus = $alertInfo['label'];
+                                        $badgeType = 'warning';
+                                    } elseif ($normStatus === 'ASSIGNED') {
                                         $displayStatus = 'Chờ tiếp nhận';
                                         $badgeType = 'warning';
                                     } else {
                                         $displayStatus = 'Đang thực hiện';
-                                        $badgeType = 'warning';
+                                        $badgeType = 'info';
                                     }
                                 @endphp
                                 <tr>

@@ -68,13 +68,34 @@ export const taskService = {
     }
   },
 
-  // Đơn vị nộp báo cáo tiến độ (%) và minh chứng
+  // Đơn vị nộp báo cáo tiến độ (%) và đính kèm tệp minh chứng
   submitProgressLog: async (taskId, reportData) => {
     try {
-      const res = await apiClient.post(`/tasks/${taskId}/progress-logs`, reportData);
+      let payload = reportData;
+      if (reportData?.file) {
+        const fd = new FormData();
+        fd.append("progress_percentage", String(reportData.progress_percentage ?? 0));
+        fd.append("report_content", reportData.report_content || "");
+        if (reportData.challenges) {
+          fd.append("challenges", reportData.challenges);
+        }
+        fd.append("file_minh_chung", reportData.file);
+        payload = fd;
+      }
+      const res = await apiClient.post(`/tasks/${taskId}/progress-logs`, payload);
       return res;
     } catch (err) {
       return { success: false, message: err.message, errors: err.errors };
+    }
+  },
+
+  // Xác nhận hoàn thành nhiệm vụ trực tiếp
+  completeTask: async (taskId) => {
+    try {
+      const res = await apiClient.post(`/tasks/${taskId}/complete`);
+      return res;
+    } catch (err) {
+      return { success: false, message: err.message };
     }
   },
 

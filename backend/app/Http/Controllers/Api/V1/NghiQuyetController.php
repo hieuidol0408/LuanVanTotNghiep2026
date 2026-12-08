@@ -22,7 +22,7 @@ class NghiQuyetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = NghiQuyet::with(['phienHop', 'hoSoTrinh', 'noiDungBieuQuyet', 'nhiemVu']);
+        $query = NghiQuyet::with(['phienHop', 'hoSoTrinh', 'noiDungBieuQuyet', 'nhiemVu.phanCongNhiemVu.baoCao']);
 
         // Tìm kiếm theo mã, số nghị quyết hoặc trích yếu
         if ($search = trim((string) $request->query('search'))) {
@@ -228,7 +228,7 @@ class NghiQuyetController extends Controller
             ], 404);
         }
 
-        if ($resolution->TrangThai === 'PUBLISHED') {
+        if ($resolution->rawStatusCode() === 'PUBLISHED') {
             return response()->json([
                 'success' => false,
                 'message' => 'Nghị quyết đã công bố hiệu lực, không được phép sửa đổi trực tiếp.',
@@ -551,16 +551,8 @@ class NghiQuyetController extends Controller
      */
     private function formatResolutionSummary(NghiQuyet $nq): array
     {
-        $tasks = $nq->nhiemVu ?? collect([]);
-        $totalTasks = $tasks->count();
-        $completedTasks = $tasks->where('TrangThai', 'COMPLETED')->count();
-
-        $avgProgress = $totalTasks > 0
-            ? round($tasks->avg(function ($t) {
-                // If progress is recorded
-                return $t->TrangThai === 'COMPLETED' ? 100 : ($t->TrangThai === 'IN_PROGRESS' ? 50 : 0);
-            }))
-            : 0;
+        $summary = $nq->executionSummary();
+        $statusCode = $nq->rawStatusCode();
 
         $statusLabels = [
             'DRAFT' => 'Dự thảo',
@@ -573,13 +565,16 @@ class NghiQuyetController extends Controller
             'resolution_number' => $nq->SoNghiQuyet,
             'title' => $nq->TrichYeu,
             'issued_date' => $nq->NgayBanHanh ? date('Y-m-d', strtotime($nq->NgayBanHanh)) : null,
-            'status' => $nq->TrangThai,
-            'status_label' => $statusLabels[$nq->TrangThai] ?? $nq->TrangThai,
+            'status' => $statusCode,
+            'status_label' => $statusLabels[$statusCode] ?? $nq->TrangThai,
             'meeting_id' => (string) $nq->MaPhienHop,
             'meeting_title' => $nq->phienHop?->TenPhienHop ?? 'Phiên họp HĐT',
-            'total_tasks' => $totalTasks,
-            'completed_tasks' => $completedTasks,
-            'progress_percentage' => $avgProgress,
+            'total_tasks' => $summary['total_tasks'],
+            'completed_tasks' => $summary['completed_tasks'],
+            'in_progress_tasks' => $summary['in_progress_tasks'],
+            'overdue_tasks' => $summary['overdue_tasks'],
+            'due_soon_tasks' => $summary['due_soon_tasks'],
+            'progress_percentage' => $summary['overall_progress'],
         ];
     }
 

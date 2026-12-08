@@ -62,15 +62,18 @@
                     <span><strong>Mục chương trình:</strong> Mục số {{ $vote->chuongTrinhHop->ThuTu }}</span>
                 @endif
                 <span><strong>Ngưỡng thông qua:</strong> {{ $passThreshold }}% tổng số đại biểu có mặt</span>
+                @if(! empty($voteStats['created_by_name']))
+                    <span><strong>Người tạo BQ:</strong> {{ $voteStats['created_by_name'] }}</span>
+                @endif
                 @if(! empty($voteStats['opened_by_name']))
                     <span><strong>Người mở cổng BQ:</strong> {{ $voteStats['opened_by_name'] }}</span>
                 @endif
             </div>
         </div>
 
-        {{-- Các nút điều hành biểu quyết (Dành cho Chủ tịch, Thư ký, Quản trị viên) --}}
+        {{-- Các nút điều hành biểu quyết (Chỉ dành cho Chủ tịch & Thư ký HĐT; tuyệt đối không cấp cho ADMIN) --}}
         <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap; flex-shrink: 0;">
-            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                 @if(! $isOpening && ! $isClosed)
                     <form method="POST" action="{{ route('votes.open', $vote->MaNoiDung) }}">
                         @csrf
@@ -88,13 +91,13 @@
                         </button>
                     </form>
                 @endif
+            @endif
 
-                @if(! $isClosed)
-                    <button type="button" class="stu-btn stu-btn-outline" style="height: 38px;" data-modal-open="delegationModal">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                        <span>Ủy quyền biểu quyết (BR-04)</span>
-                    </button>
-                @endif
+            @if(! $isClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY', 'MEMBER']))
+                <button type="button" class="stu-btn stu-btn-outline" style="height: 38px;" data-modal-open="delegationModal">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    <span>Ủy quyền biểu quyết (BR-04)</span>
+                </button>
             @endif
 
             <a href="{{ route('votes.index') }}" class="stu-btn stu-btn-ghost" style="height: 38px;">
@@ -303,7 +306,11 @@
                                     </div>
                                 @else
                                     <div style="margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.7); border: 1px dashed #f59e0b; border-radius: 6px; font-size: 12.5px; color: #92400e; font-weight: 600;">
-                                        ⏳ Đang chờ <strong>{{ $voteStats['opened_by_name'] ?? 'người mở cổng biểu quyết' }}</strong> xác nhận quyết định cuối cùng.
+                                        @if(strtoupper((string) $role) === 'ADMIN')
+                                            🔒 Tài khoản <strong>Quản trị hệ thống (ADMIN)</strong> không có quyền quyết định thông qua hay không thông qua. Quyền này thuộc về <strong>{{ $voteStats['opened_by_name'] ?? ($voteStats['created_by_name'] ?? 'Chủ tịch / Thư ký HĐT đã tạo/mở cổng biểu quyết') }}</strong>.
+                                        @else
+                                            ⏳ Đang chờ <strong>{{ $voteStats['opened_by_name'] ?? ($voteStats['created_by_name'] ?? 'người tạo/mở cổng biểu quyết') }}</strong> xác nhận quyết định cuối cùng.
+                                        @endif
                                     </div>
                                 @endif
                             </div>

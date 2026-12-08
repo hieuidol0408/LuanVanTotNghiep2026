@@ -118,6 +118,10 @@ export default function MeetingVotingTab({ votings = [], meetingId }) {
                     size="sm"
                   />
 
+                  {vote.result === "TIE_PENDING" && (
+                    <StatusBadge status="warning" label="Hòa phiếu · Chờ QĐ" size="sm" />
+                  )}
+
                   {vote.result === "PASSED" && (
                     <button
                       type="button"

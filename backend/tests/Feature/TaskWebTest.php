@@ -7,12 +7,14 @@ use App\Models\NghiQuyet;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class TaskWebTest extends TestCase
 {
+    use DatabaseTransactions;
     /**
-     * 1. Danh sách nhiệm vụ hiển thị thành công với các KPI cards và bộ lọc.
+     * 1. Danh sách nhiệm vụ hiển thị thành công với biểu đồ tổng hợp Nghị quyết và bộ lọc.
      */
     public function test_tasks_index_renders_successfully(): void
     {
@@ -23,10 +25,8 @@ class TaskWebTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Theo dõi &amp; Phân công Nhiệm vụ', false);
-        $response->assertSee('Tổng số nhiệm vụ');
-        $response->assertSee('Đang thực hiện');
-        $response->assertSee('Đã hoàn thành');
-        $response->assertSee('Quá hạn thực hiện');
+        $response->assertSee('Tổng hợp tình hình thực hiện Nghị quyết Hội đồng trường');
+        $response->assertSee('Cơ cấu trạng thái nhiệm vụ');
         $response->assertSee('Giao nhiệm vụ mới');
     }
 
@@ -133,5 +133,239 @@ class TaskWebTest extends TestCase
         } else {
             $this->assertTrue(true);
         }
+    }
+
+    /**
+     * 6. Lọc nhiệm vụ sắp đến hạn (SOON_DUE) và hiển thị bảng tổng hợp thực hiện Nghị quyết.
+     */
+    public function test_tasks_due_soon_filter_and_resolution_summary(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $resolution = NghiQuyet::first();
+        $dept = DonVi::first();
+        $this->actingAs($secretary);
+
+        $dueSoonTitle = 'Nhiệm vụ sắp đến hạn web ' . uniqid();
+        $dueSoonTask = NhiemVu::create([
+            'TenNhiemVu' => $dueSoonTitle,
+            'NoiDung' => 'Kiểm tra lọc sắp đến hạn',
+            'NgayGiao' => now()->subDays(5)->toDateString(),
+            'NgayHoanThanh' => now()->addDays(2)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+            'MaNghiQuyet' => $resolution->MaNghiQuyet,
+        ]);
+
+        PhanCongNhiemVu::create([
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'MaNhiemVu' => $dueSoonTask->MaNhiemVu,
+            'MaDonVi' => $dept->MaDonVi,
+        ]);
+
+        $response = $this->get(route('tasks.index', ['status' => 'SOON_DUE']));
+
+        $response->assertStatus(200);
+        $response->assertSee($dueSoonTitle);
+        $response->assertSee('Tổng hợp tình hình thực hiện Nghị quyết');
+    }
+
+    /**
+     * 7. Cập nhật phân công đơn vị / người phụ trách, thời hạn và xác nhận hoàn thành nhiệm vụ.
+     */
+    public function test_tasks_update_reassignment_and_complete(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $depts = DonVi::take(2)->get();
+        $resolution = NghiQuyet::first();
+        $this->actingAs($secretary);
+
+        $task = NhiemVu::create([
+            'TenNhiemVu' => 'Nhiệm vụ cần điều chỉnh phân công ' . uniqid(),
+            'NoiDung' => 'Nội dung ban đầu',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->subDay()->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+            'MaNghiQuyet' => $resolution->MaNghiQuyet,
+        ]);
+
+        PhanCongNhiemVu::create([
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[0]->MaDonVi,
+        ]);
+
+        $updateRes = $this->put(route('tasks.update', $task->MaNhiemVu), [
+            'TenNhiemVu' => 'Nhiệm vụ đã điều chỉnh đơn vị',
+            'NoiDung' => 'Nội dung sau cập nhật',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'chu_tri_don_vi_id' => $depts[1]->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'TS. Trần Thị B',
+            'sync_cooperating_units' => '1',
+            'phoi_hop_don_vi_ids' => [$depts[0]->MaDonVi],
+        ]);
+        $updateRes->assertSessionHasNoErrors();
+        $updateRes->assertRedirect();
+
+        $this->assertDatabaseHas('phan_cong_nhiem_vu', [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[1]->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TenNguoiPhuTrach' => 'TS. Trần Thị B',
+        ]);
+        $this->assertDatabaseHas('phan_cong_nhiem_vu', [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[0]->MaDonVi,
+            'VaiTroThucHien' => 'PHỐI HỢP',
+        ]);
+
+        $completeRes = $this->post(route('tasks.complete', $task->MaNhiemVu));
+        $completeRes->assertRedirect();
+
+        $fresh = $task->fresh();
+        $this->assertEquals('COMPLETED', $fresh->TrangThai);
+        $this->assertTrue($fresh->isCompleted());
+        $this->assertFalse($fresh->isOverdue());
+        $this->assertEquals(100, $fresh->currentProgress());
+
+        // Xác nhận hoàn thành phải đồng bộ bản ghi 100% APPROVED sang Báo cáo tiến độ
+        $this->assertDatabaseHas('bao_cao', [
+            'MaPhanCong' => $fresh->phanCongNhiemVu()->first()->MaPhanCong,
+            'TienDo' => 100,
+            'TrangThaiXacNhan' => 'APPROVED',
+        ]);
+    }
+
+    /**
+     * 8. Cập nhật % tiến độ bên Nhiệm vụ phân công tự động đồng bộ sang Báo cáo tiến độ.
+     */
+    public function test_tasks_update_progress_percentage_syncs_to_task_reports(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $dept = DonVi::first();
+        $resolution = NghiQuyet::first();
+        $this->actingAs($secretary);
+
+        $task = NhiemVu::create([
+            'TenNhiemVu' => 'Nhiệm vụ đồng bộ tiến độ web ' . uniqid(),
+            'NoiDung' => 'Kiểm tra đồng bộ % sang báo cáo tiến độ',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+            'TrangThai' => 'ASSIGNED',
+            'MaNghiQuyet' => $resolution->MaNghiQuyet,
+        ]);
+
+        $assignment = PhanCongNhiemVu::create([
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $dept->MaDonVi,
+        ]);
+
+        // Cập nhật % tiến độ lên 75% từ form chỉnh sửa nhiệm vụ
+        $updateRes = $this->put(route('tasks.update', $task->MaNhiemVu), [
+            'TenNhiemVu' => $task->TenNhiemVu,
+            'NoiDung' => $task->NoiDung,
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+            'TienDo' => 75,
+        ]);
+        $updateRes->assertSessionHasNoErrors();
+        $updateRes->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        $this->assertEquals(75, $task->fresh()->currentProgress());
+        $this->assertEquals('IN_PROGRESS', $task->fresh()->TrangThai);
+        $this->assertEquals('Đang thực hiện', $assignment->fresh()->TrangThaiThucHien);
+        $this->assertDatabaseHas('bao_cao', [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 75,
+            'TrangThaiXacNhan' => 'APPROVED',
+        ]);
+
+        // Trang Báo cáo tiến độ hiển thị đúng báo cáo 75% vừa đồng bộ
+        $reportsPage = $this->get(route('task-reports.index', ['task_id' => $task->MaNhiemVu]));
+        $reportsPage->assertStatus(200);
+        $reportsPage->assertSee('75%');
+        $reportsPage->assertSee($task->TenNhiemVu);
+
+        // Chốt hoàn thành 100% -> đồng bộ 100% sang Báo cáo tiến độ
+        $completeRes = $this->post(route('tasks.complete', $task->MaNhiemVu));
+        $completeRes->assertRedirect();
+
+        $this->assertDatabaseHas('bao_cao', [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 100,
+            'TrangThaiXacNhan' => 'APPROVED',
+        ]);
+    }
+
+    /**
+     * 9. Khi thêm mới nhiệm vụ, Mã (MaNhiemVu) tự động tăng tuần tự (MAX + 1) và hiển thị theo thứ tự từ nhỏ đến lớn.
+     */
+    public function test_newly_created_tasks_get_sequential_ascending_ids(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $res = NghiQuyet::first();
+        $dept = DonVi::first();
+        $this->actingAs($secretary);
+
+        $expectedNext = (int) NhiemVu::withoutGlobalScopes()->max('MaNhiemVu') + 1;
+
+        $this->post(route('tasks.store'), [
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ tuần tự thứ nhất ' . uniqid(),
+            'NoiDung' => 'Kiểm tra cấp mã tuần tự',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'chu_tri_don_vi_id' => $dept->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'Nguyễn Văn A',
+        ])->assertRedirect();
+
+        $this->post(route('tasks.store'), [
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ tuần tự thứ hai ' . uniqid(),
+            'NoiDung' => 'Kiểm tra cấp mã tuần tự kế tiếp',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(12)->toDateString(),
+            'chu_tri_don_vi_id' => $dept->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'Trần Thị B',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('nhiem_vu', ['MaNhiemVu' => $expectedNext]);
+        $this->assertDatabaseHas('nhiem_vu', ['MaNhiemVu' => $expectedNext + 1]);
+
+        $indexRes = $this->get(route('tasks.index', ['per_page' => 50]));
+        $indexRes->assertStatus(200);
+        $indexRes->assertSeeInOrder(["#{$expectedNext}", '#' . ($expectedNext + 1)]);
+
+        // Đồng bộ tiến độ 2 lần để kiểm tra Mã BC (#BC-...) tăng tuần tự và sắp xếp từ nhỏ đến lớn
+        $expectedNextBc = (int) \App\Models\BaoCao::withoutGlobalScopes()->max('MaBaoCao') + 1;
+
+        $this->put(route('tasks.update', $expectedNext), [
+            'TenNhiemVu' => 'Nhiệm vụ tuần tự thứ nhất (cập nhật 40%)',
+            'NoiDung' => 'Kiểm tra cấp mã tuần tự (40%)',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+            'TienDo' => 40,
+        ])->assertRedirect();
+
+        $this->put(route('tasks.update', $expectedNext + 1), [
+            'TenNhiemVu' => 'Nhiệm vụ tuần tự thứ hai (cập nhật 60%)',
+            'NoiDung' => 'Kiểm tra cấp mã tuần tự (60%)',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(12)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+            'TienDo' => 60,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('bao_cao', ['MaBaoCao' => $expectedNextBc]);
+        $this->assertDatabaseHas('bao_cao', ['MaBaoCao' => $expectedNextBc + 1]);
+
+        $reportsRes = $this->get(route('task-reports.index', ['per_page' => 50]));
+        $reportsRes->assertStatus(200);
+        $reportsRes->assertSeeInOrder(["#BC-{$expectedNextBc}", '#BC-' . ($expectedNextBc + 1)]);
     }
 }

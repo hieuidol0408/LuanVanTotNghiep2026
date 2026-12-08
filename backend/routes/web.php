@@ -115,6 +115,7 @@ Route::prefix('tasks')->name('tasks.')->group(function () {
     Route::get('/{id}', [NhiemVuWebController::class, 'show'])->name('show');
     Route::get('/{id}/edit', [NhiemVuWebController::class, 'edit'])->name('edit');
     Route::put('/{id}', [NhiemVuWebController::class, 'update'])->name('update');
+    Route::post('/{id}/complete', [NhiemVuWebController::class, 'complete'])->name('complete');
     Route::delete('/{id}', [NhiemVuWebController::class, 'destroy'])->name('destroy');
 });
 

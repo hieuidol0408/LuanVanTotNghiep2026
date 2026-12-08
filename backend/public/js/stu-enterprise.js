@@ -196,6 +196,62 @@
     });
   }
 
+  // --- 6. CUSTOM SELECT DROPDOWN CONTROLLER ---
+  function initCustomSelects() {
+    const closeAll = (except = null) => {
+      document.querySelectorAll('[data-custom-select].is-open').forEach(el => {
+        if (el !== except) {
+          el.classList.remove('is-open');
+          const tr = el.querySelector('[data-custom-select-trigger]');
+          if (tr) tr.setAttribute('aria-expanded', 'false');
+        }
+      });
+    };
+
+    document.addEventListener('click', function (e) {
+      const optionBtn = e.target.closest('.stu-custom-select-option');
+      if (optionBtn) {
+        const wrapper = optionBtn.closest('[data-custom-select]');
+        if (wrapper) {
+          const input = wrapper.querySelector('[data-custom-select-input]');
+          const label = wrapper.querySelector('[data-custom-select-label]');
+          const val = optionBtn.getAttribute('data-value') ?? '';
+          const text = optionBtn.getAttribute('data-label') ?? optionBtn.textContent.trim();
+
+          if (input) input.value = val;
+          if (label) label.textContent = text;
+          wrapper.querySelectorAll('.stu-custom-select-option').forEach(opt => {
+            opt.classList.toggle('is-selected', opt === optionBtn);
+          });
+          closeAll();
+        }
+        return;
+      }
+
+      const trigger = e.target.closest('[data-custom-select-trigger]');
+      if (trigger) {
+        const wrapper = trigger.closest('[data-custom-select]');
+        if (wrapper) {
+          const willOpen = !wrapper.classList.contains('is-open');
+          closeAll(wrapper);
+          wrapper.classList.toggle('is-open', willOpen);
+          trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+        return;
+      }
+
+      if (!e.target.closest('[data-custom-select]')) {
+        closeAll();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeAll();
+      }
+    });
+  }
+
   // --- INITIALIZATION ---
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
@@ -203,6 +259,7 @@
     initTabs();
     initModals();
     initDropdowns();
+    initCustomSelects();
 
     // Attach theme toggle buttons
     document.querySelectorAll('[data-stu-theme-toggle]').forEach(btn => {

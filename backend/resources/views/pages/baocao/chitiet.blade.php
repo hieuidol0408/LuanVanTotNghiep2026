@@ -98,12 +98,17 @@
                                         <i class="bi bi-file-earmark-arrow-down fs-4 text-primary me-3"></i>
                                         <div>
                                             <div class="fw-semibold text-dark">{{ $doc->TenTaiLieu }}</div>
-                                            <div class="small text-muted">{{ $doc->DungLuong ? $doc->DungLuong . ' KB' : 'Tài liệu' }} • {{ $doc->NgayTaiLen ? \Carbon\Carbon::parse($doc->NgayTaiLen)->format('d/m/Y H:i') : '' }}</div>
+                                            <div class="small text-muted">{{ $doc->DungLuong ? ($doc->DungLuong > 1024 ? number_format($doc->DungLuong / 1024, 1) : $doc->DungLuong) . ' KB' : 'Tài liệu' }} • {{ $doc->NgayTaiLen ? \Carbon\Carbon::parse($doc->NgayTaiLen)->format('d/m/Y H:i') : '' }}</div>
                                         </div>
                                     </div>
-                                    <a href="{{ asset($doc->DuongDan) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-download me-1"></i> Tải về
-                                    </a>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-eye me-1"></i> Xem
+                                        </a>
+                                        <a href="{{ route('documents.download', $doc->MaTaiLieu) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-download me-1"></i> Tải về
+                                        </a>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

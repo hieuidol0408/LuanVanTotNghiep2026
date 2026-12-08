@@ -40,21 +40,17 @@ class BangDieuHanhController extends Controller
         $reviewingDossiers = HoSoTrinh::whereIn('TrangThai', ['PENDING', 'Đang thẩm tra', 'SUBMITTED'])->count();
         $revisionDossiers = HoSoTrinh::whereIn('TrangThai', ['REVISION_REQUESTED', 'Yêu cầu chỉnh sửa'])->count();
 
-        $issuedResolutions = NghiQuyet::whereIn('TrangThai', ['PUBLISHED', 'Đã ban hành'])->count();
+        $issuedResolutions = NghiQuyet::whereIn('TrangThai', ['PUBLISHED', 'Đã ban hành', 'Đã công bố hiệu lực', 'Đã công bố'])->count();
 
-        $tasksCompleted = NhiemVu::where('TrangThai', 'COMPLETED')->count();
-        $tasksOverdue = NhiemVu::where('TrangThai', '!=', 'COMPLETED')
-            ->whereNotNull('NgayHoanThanh')
-            ->where('NgayHoanThanh', '<', $today)
-            ->count();
-        $tasksInProgress = NhiemVu::where('TrangThai', '!=', 'COMPLETED')
-            ->where(function ($q) use ($today) {
-                $q->whereNull('NgayHoanThanh')->orWhere('NgayHoanThanh', '>=', $today);
-            })
-            ->count();
+        $allTasks = NhiemVu::with('phanCongNhiemVu.baoCao')->get();
+        $tasksCompleted = $allTasks->filter(fn ($t) => $t->isCompleted())->count();
+        $tasksOverdue = $allTasks->filter(fn ($t) => $t->isOverdue())->count();
+        $tasksDueSoon = $allTasks->filter(fn ($t) => $t->isDueSoon())->count();
+        $tasksInProgress = $allTasks->filter(fn ($t) => in_array($t->normalizedStatusKey(), ['IN_PROGRESS', 'ASSIGNED'], true))->count();
 
-        $totalTasks = $tasksCompleted + $tasksInProgress + $tasksOverdue;
+        $totalTasks = $allTasks->count();
         $completionRate = $totalTasks > 0 ? round(($tasksCompleted / $totalTasks) * 100, 1) : 0;
+        $avgTaskProgress = $totalTasks > 0 ? round($allTasks->avg(fn ($t) => $t->currentProgress())) : 0;
 
         $stats = [
             [
@@ -94,10 +90,10 @@ class BangDieuHanhController extends Controller
                 'id' => 'tasks_in_progress',
                 'title' => 'Nhiệm vụ đang thực hiện',
                 'value' => str_pad((string) $tasksInProgress, 2, '0', STR_PAD_LEFT),
-                'description' => 'Thuộc các phòng ban và khoa',
-                'trend' => 'Tiến độ bình quân: 68%',
-                'trendType' => 'neutral',
-                'statusColor' => 'info',
+                'description' => $tasksDueSoon > 0 ? "{$tasksDueSoon} nhiệm vụ sắp đến hạn (≤ 3 ngày)" : 'Thuộc các phòng ban và khoa',
+                'trend' => "Tiến độ bình quân: {$avgTaskProgress}%",
+                'trendType' => $tasksDueSoon > 0 ? 'negative' : 'neutral',
+                'statusColor' => $tasksDueSoon > 0 ? 'warning' : 'info',
                 'iconName' => 'Clock',
                 'path' => '/tasks',
             ],
@@ -162,14 +158,15 @@ class BangDieuHanhController extends Controller
             });
 
         // 4. Nhiệm vụ cần chú ý / quá hạn (Tối đa 5 nhiệm vụ)
-        $urgentTasks = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi'])
+        $urgentTasks = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
             ->orderBy('NgayHoanThanh', 'asc')
             ->take(5)
             ->get()
-            ->map(function (NhiemVu $nv) use ($today) {
-                $leadAssignment = $nv->phanCongNhiemVu->firstWhere('VaiTroDonVi', 'PRIMARY') 
+            ->map(function (NhiemVu $nv) {
+                $leadAssignment = $nv->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ')
                     ?: $nv->phanCongNhiemVu->first();
-                $isOverdue = $nv->TrangThai !== 'COMPLETED' && $nv->NgayHoanThanh && $nv->NgayHoanThanh->toDateString() < $today;
+                $isOverdue = $nv->isOverdue();
+                $isDueSoon = $nv->isDueSoon();
 
                 return [
                     'id' => (string) $nv->MaNhiemVu,
@@ -178,9 +175,11 @@ class BangDieuHanhController extends Controller
                     'resolution_id' => $nv->MaNghiQuyet,
                     'assigned_to' => $leadAssignment?->donVi?->TenDonVi ?: 'Đơn vị thực hiện',
                     'deadline' => $nv->NgayHoanThanh ? $nv->NgayHoanThanh->format('Y-m-d') : null,
-                    'progress' => $nv->TrangThai === 'COMPLETED' ? 100 : ($isOverdue ? 45 : 70),
-                    'status' => $isOverdue ? 'OVERDUE' : $nv->TrangThai,
+                    'progress' => $nv->currentProgress(),
+                    'status' => $nv->normalizedStatusKey(),
                     'is_overdue' => $isOverdue,
+                    'is_due_soon' => $isDueSoon,
+                    'deadline_alert' => $nv->deadlineAlertInfo(),
                 ];
             });
 

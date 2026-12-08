@@ -87,7 +87,8 @@ export default function VotingRoomPage() {
   });
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const isSecretaryOrChair = user && ["CHAIR", "SECRETARY", "ADMIN"].includes(user.role);
+  const isAdmin = user?.role === "ADMIN";
+  const isSecretaryOrChair = user && ["CHAIR", "SECRETARY"].includes(user.role);
   const isCouncilMember = user && ["CHAIR", "VICE_CHAIR", "SECRETARY", "MEMBER"].includes(user.role);
 
   // 1. Tải danh sách phiên họp
@@ -266,6 +267,32 @@ export default function VotingRoomPage() {
           }
         } catch (err) {
           toast.error("Lỗi khi đóng biểu quyết");
+        }
+      }
+    });
+  };
+
+  // Handler: Người tạo/mở cổng biểu quyết quyết định kết quả khi hòa phiếu (Admin bị chặn)
+  const handleDecideTie = (votingId, decision) => {
+    const label = decision === "PASSED" ? "ĐÃ THÔNG QUA" : "KHÔNG THÔNG QUA";
+    setConfirmDialog({
+      isOpen: true,
+      title: `Chốt kết quả hòa phiếu: ${label}`,
+      message: `Số phiếu Tán thành và Không tán thành đang bằng nhau. Xác nhận quyết định kết quả cuối cùng là ${label}?`,
+      confirmLabel: `Quyết định: ${label}`,
+      confirmVariant: decision === "PASSED" ? "primary" : "danger",
+      onConfirm: async () => {
+        try {
+          const res = await votingService.decideTie(votingId, decision);
+          if (res.success) {
+            toast.success(res.message);
+            fetchVotingDetail(votingId);
+            fetchVotings();
+          } else {
+            toast.error(res.message || "Không thể chốt kết quả hòa phiếu");
+          }
+        } catch (err) {
+          toast.error("Lỗi khi gửi quyết định hòa phiếu");
         }
       }
     });
@@ -488,7 +515,17 @@ export default function VotingRoomPage() {
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--color-text-muted)" }}>
                     <span>Đã nhận: <strong>{vote.stats?.total_votes || 0}</strong> phiếu</span>
                     {vote.result !== "PENDING" && (
-                      <span style={{ fontWeight: "700", color: vote.result === "PASSED" ? "var(--color-success, #059669)" : "var(--color-danger, #DC2626)" }}>
+                      <span
+                        style={{
+                          fontWeight: "700",
+                          color:
+                            vote.result === "PASSED"
+                              ? "var(--color-success, #059669)"
+                              : vote.result === "TIE_PENDING"
+                                ? "#D97706"
+                                : "var(--color-danger, #DC2626)"
+                        }}
+                      >
                         {vote.result_label}
                       </span>
                     )}
@@ -531,9 +568,20 @@ export default function VotingRoomPage() {
                   />
                 </div>
 
-                <h3 style={{ fontSize: "18px", fontWeight: "700", color: "var(--color-text-primary)", marginBottom: "var(--space-3)" }}>
+                <h3 style={{ fontSize: "18px", fontWeight: "700", color: "var(--color-text-primary)", marginBottom: "var(--space-2)" }}>
                   {selectedVoting.title}
                 </h3>
+
+                {(selectedVoting.created_by_name || selectedVoting.opened_by_name) && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", fontSize: "12px", color: "var(--color-text-muted)", marginBottom: "var(--space-2)" }}>
+                    {selectedVoting.created_by_name && (
+                      <span>Người tạo BQ: <strong>{selectedVoting.created_by_name}</strong></span>
+                    )}
+                    {selectedVoting.opened_by_name && (
+                      <span>Người mở cổng BQ: <strong>{selectedVoting.opened_by_name}</strong></span>
+                    )}
+                  </div>
+                )}
 
                 {/* Nút hành động dành cho Thư ký / Chủ tịch */}
                 {isSecretaryOrChair && (
@@ -738,8 +786,53 @@ export default function VotingRoomPage() {
                   Kết quả kiểm phiếu & Thống kê
                 </div>
 
-                {/* Kết quả chung */}
-                {selectedVoting.result !== "PENDING" && (
+                {/* Kết quả chung & Xử lý hòa phiếu */}
+                {(selectedVoting.status === "CLOSED" && (selectedVoting.result === "TIE_PENDING" || selectedVoting.needs_tie_decision)) ? (
+                  <div
+                    style={{
+                      padding: "16px",
+                      borderRadius: "8px",
+                      marginBottom: "var(--space-4)",
+                      backgroundColor: "#FFFBEB",
+                      border: "1px solid #FCD34D"
+                    }}
+                  >
+                    <div style={{ fontWeight: "700", color: "#B45309", marginBottom: "6px" }}>
+                      ⚖ HÒA PHIẾU ({selectedVoting.stats?.votes_for || 0} - {selectedVoting.stats?.votes_against || 0}) — CHỜ NGƯỜI TẠO/MỞ CỔNG QUYẾT ĐỊNH
+                    </div>
+                    <div style={{ fontSize: "13px", color: "#92400E", marginBottom: "12px" }}>
+                      Tỷ lệ phiếu Tán thành và Không tán thành đang bằng nhau. Quyền quyết định thông qua hoặc không thông qua thuộc về{" "}
+                      <strong>{selectedVoting.opened_by_name || selectedVoting.created_by_name || "Chủ tịch / Thư ký HĐT đã tạo/mở cổng biểu quyết"}</strong>.
+                    </div>
+
+                    {selectedVoting.can_decide_tie && !isAdmin ? (
+                      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          style={{ backgroundColor: "#059669", color: "#FFF" }}
+                          onClick={() => handleDecideTie(selectedVoting.id, "PASSED")}
+                        >
+                          ✓ Quyết định: ĐÃ THÔNG QUA
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          style={{ backgroundColor: "#DC2626", color: "#FFF" }}
+                          onClick={() => handleDecideTie(selectedVoting.id, "REJECTED")}
+                        >
+                          ✗ Quyết định: KHÔNG THÔNG QUA
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: "12px", color: "#92400E", fontWeight: "600", backgroundColor: "rgba(255,255,255,0.7)", padding: "8px 12px", borderRadius: "6px", border: "1px dashed #F59E0B" }}>
+                        {isAdmin
+                          ? `🔒 Tài khoản Quản trị hệ thống (ADMIN) không có quyền quyết định thông qua hay không thông qua. Đang chờ ${selectedVoting.opened_by_name || selectedVoting.created_by_name || "Chủ tịch / Thư ký HĐT"} xử lý.`
+                          : `⏳ Đang chờ ${selectedVoting.opened_by_name || selectedVoting.created_by_name || "người tạo/mở cổng biểu quyết"} xác nhận quyết định cuối cùng.`}
+                      </div>
+                    )}
+                  </div>
+                ) : selectedVoting.result !== "PENDING" && (
                   <div
                     style={{
                       padding: "12px 16px",
@@ -749,7 +842,9 @@ export default function VotingRoomPage() {
                       border: `1px solid ${selectedVoting.result === "PASSED" ? "#A7F3D0" : "#FECACA"}`,
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "space-between"
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "8px"
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -758,9 +853,17 @@ export default function VotingRoomPage() {
                       ) : (
                         <XCircle size={20} style={{ color: "#DC2626" }} />
                       )}
-                      <span style={{ fontWeight: "700", color: selectedVoting.result === "PASSED" ? "#065F46" : "#991B1B" }}>
-                        KẾT LUẬN: {selectedVoting.result === "PASSED" ? "ĐÃ ĐƯỢC HỘI ĐỒNG THÔNG QUA" : "KHÔNG ĐƯỢC HỘI ĐỒNG THÔNG QUA"}
-                      </span>
+                      <div>
+                        <span style={{ fontWeight: "700", color: selectedVoting.result === "PASSED" ? "#065F46" : "#991B1B" }}>
+                          KẾT LUẬN: {selectedVoting.result === "PASSED" ? "ĐÃ ĐƯỢC HỘI ĐỒNG THÔNG QUA" : "KHÔNG ĐƯỢC HỘI ĐỒNG THÔNG QUA"}
+                        </span>
+                        {selectedVoting.is_tied && selectedVoting.tie_decision && (
+                          <div style={{ fontSize: "12px", color: selectedVoting.result === "PASSED" ? "#047857" : "#B91C1C" }}>
+                            Đã chốt hòa phiếu bởi {selectedVoting.decided_by_name || selectedVoting.opened_by_name || "người điều hành"}
+                            {selectedVoting.decided_at ? ` lúc ${selectedVoting.decided_at}` : ""}.
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>

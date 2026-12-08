@@ -54,6 +54,20 @@ class NghiQuyet extends Model
         };
     }
 
+    /**
+     * Chuẩn hóa mã trạng thái gốc ('DRAFT' | 'SIGNED' | 'PUBLISHED') phục vụ API và kiểm tra quyền.
+     */
+    public function rawStatusCode(): string
+    {
+        $raw = strtoupper(trim((string) ($this->getRawOriginal('TrangThai') ?? '')));
+        return match ($raw) {
+            'DRAFT', 'DỰ THẢO' => 'DRAFT',
+            'SIGNED', 'ĐÃ KÝ', 'ĐÃ KÝ BAN HÀNH' => 'SIGNED',
+            'PUBLISHED', 'ĐÃ CÔNG BỐ', 'ĐÃ CÔNG BỐ HIỆU LỰC' => 'PUBLISHED',
+            default => $raw ?: 'DRAFT',
+        };
+    }
+
     public function phienHop(): BelongsTo
     {
         return $this->belongsTo(PhienHop::class, 'MaPhienHop', 'MaPhienHop');
@@ -77,5 +91,54 @@ class NghiQuyet extends Model
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_nghi_quyet', 'MaNghiQuyet', 'MaTaiLieu');
+    }
+
+    /**
+     * Tổng hợp tình hình thực hiện các nhiệm vụ phân rã từ Nghị quyết này.
+     */
+    public function executionSummary(): array
+    {
+        $tasks = $this->relationLoaded('nhiemVu')
+            ? $this->nhiemVu
+            : $this->nhiemVu()->with('phanCongNhiemVu.baoCao')->get();
+
+        $total = $tasks->count();
+        $completed = 0;
+        $inProgress = 0;
+        $assigned = 0;
+        $overdue = 0;
+        $dueSoon = 0;
+        $progressSum = 0;
+
+        foreach ($tasks as $task) {
+            $progressSum += $task->currentProgress();
+            $status = $task->normalizedStatusKey();
+
+            if ($status === 'COMPLETED') {
+                $completed++;
+            } elseif ($status === 'OVERDUE') {
+                $overdue++;
+            } elseif ($status === 'IN_PROGRESS') {
+                $inProgress++;
+            } else {
+                $assigned++;
+            }
+
+            if ($task->isDueSoon()) {
+                $dueSoon++;
+            }
+        }
+
+        $overallProgress = $total > 0 ? round($progressSum / $total, 1) : 0;
+
+        return [
+            'total_tasks' => $total,
+            'completed_tasks' => $completed,
+            'in_progress_tasks' => $inProgress,
+            'assigned_tasks' => $assigned,
+            'overdue_tasks' => $overdue,
+            'due_soon_tasks' => $dueSoon,
+            'overall_progress' => $overallProgress,
+        ];
     }
 }

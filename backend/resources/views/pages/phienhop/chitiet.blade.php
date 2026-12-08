@@ -484,7 +484,7 @@
                     Bảo vệ tuyệt đối <strong>nguyên tắc bỏ phiếu kín</strong>: Chỉ hiển thị tổng kết quả kiểm phiếu, tỷ lệ % tán thành; không lưu hoặc hiển thị bất kỳ mối liên hệ nào giữa danh tính người bỏ phiếu và lựa chọn cụ thể.
                 </p>
             </div>
-            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']) && $meeting->chuongTrinhHop->isNotEmpty())
+            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']) && $meeting->chuongTrinhHop->isNotEmpty())
                 <x-nut-bam variant="primary" size="sm" data-modal-open="addVotingModal">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Tạo nội dung biểu quyết</span>
@@ -594,7 +594,7 @@
                                 $isVoteOpening = in_array($vote->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở']);
                                 $isVoteClosed = in_array($vote->TrangThai, ['CLOSED', 'Đã đóng']);
                             @endphp
-                            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                                 @if(! $isVoteOpening && ! $isVoteClosed)
                                     <form method="POST" action="{{ route('votes.open', $vote->MaNoiDung) }}" style="display: inline; margin: 0;">
                                         @csrf

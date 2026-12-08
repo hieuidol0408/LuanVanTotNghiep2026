@@ -17,7 +17,7 @@
                 Hệ thống kiểm phiếu điện tử bảo mật tuyệt đối (BR-09), hỗ trợ biểu quyết trực tiếp và ủy quyền hợp lệ (BR-04).
             </p>
         </div>
-        @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+        @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
             <button type="button" class="stu-btn stu-btn-primary" data-modal-open="createVoteModal" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; box-shadow: 0 2px 4px rgba(0, 58, 140, 0.2);">
                 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 <span>Tạo nội dung biểu quyết</span>
@@ -186,7 +186,7 @@
                 </td>
                 <td class="col-actions">
                     <div class="stu-table-actions-group">
-                        @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                        @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                             @if(! $isOpening && ! in_array($v->TrangThai, ['CLOSED', 'Đã đóng']))
                                 <form method="POST" action="{{ route('votes.open', $v->MaNoiDung) }}" style="display: inline; margin: 0;">
                                     @csrf
@@ -207,7 +207,7 @@
                             <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>{{ $isOpening ? 'Bỏ phiếu' : 'Xem kết quả' }}</span>
                         </a>
-                        @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                        @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                             <form method="POST" action="{{ route('votes.destroy', $v->MaNoiDung) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn nội dung biểu quyết này khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
                                 @csrf
                                 @method('DELETE')
@@ -236,8 +236,8 @@
         {{ $votings->links() }}
     </div>
 
-    {{-- Modal Tạo Nội dung Biểu quyết mới --}}
-    @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+    {{-- Modal Tạo Nội dung Biểu quyết mới (Chỉ CHAIR & SECRETARY; không cấp cho ADMIN) --}}
+    @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
         <x-hop-thoai id="createVoteModal" title="Khởi Tạo Nội Dung Biểu Quyết Mới" size="lg">
             <form method="POST" action="{{ route('votes.store') }}" style="width: 100%; max-width: 100%; box-sizing: border-box;">
                 @csrf

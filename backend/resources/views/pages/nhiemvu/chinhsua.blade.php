@@ -76,12 +76,32 @@
 
                     <div class="stu-form-group">
                         <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Trạng thái nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
-                        <select name="TrangThai" class="stu-form-control" required>
+                        <select id="edit_page_status_select" name="TrangThai" class="stu-form-control" required>
                             <option value="ASSIGNED" {{ old('TrangThai', $task->TrangThai) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
                             <option value="IN_PROGRESS" {{ old('TrangThai', $task->TrangThai) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
                             <option value="COMPLETED" {{ old('TrangThai', $task->TrangThai) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
                             <option value="OVERDUE" {{ old('TrangThai', $task->TrangThai) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
                         </select>
+                    </div>
+                </div>
+
+                @php $currentEditProgress = $task->currentProgress(); @endphp
+                <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 10px; padding: 14px 16px; margin-top: 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <label for="edit_page_tiendo_input" class="stu-form-label" style="font-size: 13px; font-weight: 700; margin: 0;">
+                            Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
+                        </label>
+                        <span id="edit_page_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
+                            {{ old('TienDo', $currentEditProgress) }}%
+                        </span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <input type="number" id="edit_page_tiendo_input" name="TienDo" min="0" max="100"
+                               value="{{ old('TienDo', $currentEditProgress) }}"
+                               class="stu-form-control" style="width: 90px; font-weight: 700; text-align: center;">
+                        <input type="range" id="edit_page_tiendo_range" min="0" max="100"
+                               value="{{ old('TienDo', $currentEditProgress) }}"
+                               class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
                     </div>
                 </div>
 
@@ -93,4 +113,34 @@
         </div>
     </div>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('edit_page_tiendo_input');
+        const range = document.getElementById('edit_page_tiendo_range');
+        const badge = document.getElementById('edit_page_progress_badge');
+        const statusSelect = document.getElementById('edit_page_status_select');
+
+        function sync(val, syncStatus = true) {
+            val = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+            if (input) input.value = val;
+            if (range) range.value = val;
+            if (badge) badge.textContent = val + '%';
+            if (syncStatus && statusSelect) {
+                if (val === 100) statusSelect.value = 'COMPLETED';
+                else if (val > 0 && (statusSelect.value === 'ASSIGNED' || statusSelect.value === 'COMPLETED')) statusSelect.value = 'IN_PROGRESS';
+                else if (val === 0 && (statusSelect.value === 'IN_PROGRESS' || statusSelect.value === 'COMPLETED')) statusSelect.value = 'ASSIGNED';
+            }
+        }
+        if (input && range) {
+            input.addEventListener('input', function () { sync(this.value, true); });
+            range.addEventListener('input', function () { sync(this.value, true); });
+        }
+        if (statusSelect) {
+            statusSelect.addEventListener('change', function () {
+                if (this.value === 'COMPLETED') sync(100, false);
+                else if (this.value === 'ASSIGNED') sync(0, false);
+            });
+        }
+    });
+</script>
 @endsection

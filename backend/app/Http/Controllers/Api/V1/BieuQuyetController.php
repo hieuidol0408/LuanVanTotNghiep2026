@@ -22,6 +22,28 @@ use Illuminate\Support\Facades\DB;
 class BieuQuyetController extends Controller
 {
     /**
+     * Chặn thao tác điều hành biểu quyết nếu không phải CHAIR hoặc SECRETARY (luôn chặn ADMIN).
+     */
+    private function denyIfNotModerator(?object $user, string $actionLabel): ?JsonResponse
+    {
+        $role = strtoupper(trim((string) ($user?->role ?? '')));
+        if (NoiDungBieuQuyet::isModeratorRole($role)) {
+            return null;
+        }
+
+        $msg = $role === 'ADMIN'
+            ? "Tài khoản Quản trị hệ thống (ADMIN) không có quyền {$actionLabel}. Quyền này thuộc về Chủ tịch hoặc Thư ký Hội đồng trường."
+            : "Bạn không có thẩm quyền {$actionLabel}.";
+
+        return response()->json([
+            'success' => false,
+            'message' => $msg,
+            'data' => null,
+            'errors' => null,
+        ], 403);
+    }
+
+    /**
      * Danh sách các nội dung biểu quyết của phiên họp
      * GET /api/v1/meetings/{meetingId}/votings
      */
@@ -58,7 +80,8 @@ class BieuQuyetController extends Controller
             ->orderBy('MaNoiDung', 'asc')
             ->get();
 
-        $items = $votings->map(fn (NoiDungBieuQuyet $vote) => $this->formatVotingSummary($vote, $meetingId));
+        $currentUser = $request->user();
+        $items = $votings->map(fn (NoiDungBieuQuyet $vote) => $this->formatVotingSummary($vote, $meetingId, $currentUser));
 
         return response()->json([
             'success' => true,
@@ -75,13 +98,8 @@ class BieuQuyetController extends Controller
     public function store(Request $request, int|string $meetingId): JsonResponse
     {
         $user = $request->user();
-        if (! in_array($user?->role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Bạn không có thẩm quyền tạo nội dung biểu quyết.',
-                'data' => null,
-                'errors' => null,
-            ], 403);
+        if ($deny = $this->denyIfNotModerator($user, 'tạo nội dung biểu quyết')) {
+            return $deny;
         }
 
         $validated = $request->validate([
@@ -116,14 +134,16 @@ class BieuQuyetController extends Controller
                 'voting_type' => $votingType,
                 'pass_threshold' => $passThreshold,
                 'user_notes' => $validated['notes'] ?? null,
-            ]),
+                'created_by_user_id' => $user?->MaNguoiDung,
+                'created_by_name' => $user?->HoTen ?? 'Người tạo biểu quyết',
+            ], JSON_UNESCAPED_UNICODE),
             'MaChuongTrinh' => $validated['agenda_id'],
         ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Tạo nội dung biểu quyết thành công.',
-            'data' => $this->formatVotingSummary($vote, $meetingId),
+            'data' => $this->formatVotingSummary($vote, $meetingId, $user),
             'errors' => null,
         ], 201);
     }
@@ -225,13 +245,8 @@ class BieuQuyetController extends Controller
     public function open(Request $request, int|string $id): JsonResponse
     {
         $user = $request->user();
-        if (! in_array($user?->role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Bạn không có thẩm quyền mở biểu quyết.',
-                'data' => null,
-                'errors' => null,
-            ], 403);
+        if ($deny = $this->denyIfNotModerator($user, 'mở cổng biểu quyết')) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::find($id);
@@ -259,7 +274,7 @@ class BieuQuyetController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Đã mở cổng biểu quyết thành công. Các thành viên có thể tiến hành bỏ phiếu.',
-            'data' => $this->formatVotingSummary($vote->fresh()),
+            'data' => $this->formatVotingSummary($vote->fresh(['chuongTrinhHop.phienHop', 'ketQuaBieuQuyet']), null, $user),
             'errors' => null,
         ]);
     }
@@ -458,13 +473,8 @@ class BieuQuyetController extends Controller
     public function close(Request $request, int|string $id): JsonResponse
     {
         $user = $request->user();
-        if (! in_array($user?->role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Bạn không có thẩm quyền đóng biểu quyết.',
-                'data' => null,
-                'errors' => null,
-            ], 403);
+        if ($deny = $this->denyIfNotModerator($user, 'đóng cổng biểu quyết')) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::with(['chuongTrinhHop.phienHop', 'ketQuaBieuQuyet'])->find($id);
@@ -481,7 +491,7 @@ class BieuQuyetController extends Controller
         $stats = $vote->calculateStats();
         if ($stats['is_tied'] && $stats['tie_decision'] === null) {
             $finalResult = 'TIE_PENDING';
-            $resultMsg = 'HÒA PHIẾU - CHỜ NGƯỜI MỞ CỔNG QUYẾT ĐỊNH';
+            $resultMsg = 'HÒA PHIẾU - CHỜ NGƯỜI TẠO/MỞ CỔNG QUYẾT ĐỊNH';
         } else {
             $finalResult = $stats['is_passed'] ? 'PASSED' : 'REJECTED';
             $resultMsg = $finalResult === 'PASSED' ? 'THÔNG QUA' : 'KHÔNG THÔNG QUA';
@@ -496,7 +506,93 @@ class BieuQuyetController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Đã đóng biểu quyết. Kết quả: ' . $resultMsg,
-            'data' => $this->formatVotingSummary($vote->fresh(), $phienHop?->MaPhienHop ?? 1, $user),
+            'data' => $this->formatVotingSummary($vote->fresh(['chuongTrinhHop.phienHop', 'ketQuaBieuQuyet']), $phienHop?->MaPhienHop ?? 1, $user),
+            'errors' => null,
+        ]);
+    }
+
+    /**
+     * Chốt kết quả cuối cùng khi hòa phiếu (PASSED / REJECTED)
+     * POST /api/v1/votings/{id}/decide-tie
+     */
+    public function decideTie(Request $request, int|string $id): JsonResponse
+    {
+        $user = $request->user();
+        $role = strtoupper(trim((string) ($user?->role ?? '')));
+
+        if ($role === 'ADMIN') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản Quản trị hệ thống (ADMIN) không được phép quyết định thông qua hay không thông qua khi hòa phiếu. Quyền này thuộc về người tạo/mở cổng biểu quyết (Chủ tịch hoặc Thư ký HĐT).',
+                'data' => null,
+                'errors' => null,
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'string', 'in:PASSED,REJECTED'],
+        ]);
+
+        $vote = NoiDungBieuQuyet::with(['chuongTrinhHop.phienHop.thamDu.thanhVienHdt', 'ketQuaBieuQuyet'])->find($id);
+        if (! $vote) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không tìm thấy nội dung biểu quyết.',
+                'data' => null,
+                'errors' => null,
+            ], 404);
+        }
+
+        $rawStatus = strtoupper(trim((string) ($vote->getRawOriginal('TrangThai') ?: $vote->TrangThai)));
+        $isClosed = in_array($vote->TrangThai, ['CLOSED', 'Đã đóng']) || in_array($rawStatus, ['CLOSED', 'ĐÃ ĐÓNG']);
+        if (! $isClosed) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đóng cổng biểu quyết trước khi đưa ra quyết định hòa phiếu.',
+                'data' => null,
+                'errors' => null,
+            ], 422);
+        }
+
+        $stats = $vote->calculateStats();
+        if (! $stats['is_tied']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nội dung biểu quyết này không ở trạng thái hòa phiếu.',
+                'data' => null,
+                'errors' => null,
+            ], 422);
+        }
+
+        if (! $vote->canUserDecideTie($user)) {
+            $openerName = $stats['opened_by_name'] ?? ($stats['created_by_name'] ?? 'người tạo/mở cổng biểu quyết');
+
+            return response()->json([
+                'success' => false,
+                'message' => "Chỉ người đã tạo/mở cổng biểu quyết ({$openerName}) mới có quyền quyết định thông qua hay không thông qua khi hòa phiếu.",
+                'data' => null,
+                'errors' => null,
+            ], 403);
+        }
+
+        $meta = $vote->decodeMeta();
+        $meta['tie_decision'] = $validated['decision'];
+        $meta['decided_by_user_id'] = $user?->MaNguoiDung;
+        $meta['decided_by_name'] = $user?->HoTen ?? ($stats['opened_by_name'] ?? 'Người mở cổng biểu quyết');
+        $meta['decided_at'] = now()->format('H:i d/m/Y');
+
+        $vote->update([
+            'KetQua' => $validated['decision'],
+            'GhiChu' => json_encode($meta, JSON_UNESCAPED_UNICODE),
+        ]);
+
+        $phienHop = $vote->chuongTrinhHop?->phienHop;
+        $label = $validated['decision'] === 'PASSED' ? 'ĐÃ THÔNG QUA' : 'KHÔNG THÔNG QUA';
+
+        return response()->json([
+            'success' => true,
+            'message' => "Đã ghi nhận quyết định của người mở cổng biểu quyết: {$label}.",
+            'data' => $this->formatVotingSummary($vote->fresh(['chuongTrinhHop.phienHop', 'ketQuaBieuQuyet']), $phienHop?->MaPhienHop ?? 1, $user),
             'errors' => null,
         ]);
     }
@@ -630,14 +726,17 @@ class BieuQuyetController extends Controller
 
         $rawResult = strtoupper(trim((string) ($vote->getRawOriginal('KetQua') ?: $vote->KetQua)));
         $resultKey = match (true) {
+            str_contains($rawResult, 'TIE_PENDING') || str_contains($rawResult, 'CHỜ QUYẾT ĐỊNH') => 'TIE_PENDING',
             str_contains($rawResult, 'PASS') || (str_contains($rawResult, 'THÔNG QUA') && ! str_contains($rawResult, 'KHÔNG')) => 'PASSED',
             str_contains($rawResult, 'REJECT') || str_contains($rawResult, 'KHÔNG THÔNG QUA') => 'REJECTED',
+            ($statusKey === 'CLOSED' && ($stats['needs_tie_decision'] ?? false)) => 'TIE_PENDING',
             default => 'PENDING',
         };
 
         $resultLabels = [
             'PASSED' => 'Đã thông qua',
             'REJECTED' => 'Không thông qua',
+            'TIE_PENDING' => 'Hòa phiếu · Chờ quyết định',
             'PENDING' => 'Chưa có kết quả',
         ];
 
@@ -674,6 +773,16 @@ class BieuQuyetController extends Controller
             'result_label' => $resultLabels[$resultKey] ?? $vote->KetQua,
             'opened_at' => $vote->ThoiGianMo ? date('Y-m-d H:i', strtotime($vote->ThoiGianMo)) : null,
             'closed_at' => $vote->ThoiGianDong ? date('Y-m-d H:i', strtotime($vote->ThoiGianDong)) : null,
+            'is_tied' => $stats['is_tied'] ?? false,
+            'tie_decision' => $stats['tie_decision'] ?? null,
+            'needs_tie_decision' => $stats['needs_tie_decision'] ?? false,
+            'created_by_user_id' => $stats['created_by_user_id'] ?? null,
+            'created_by_name' => $stats['created_by_name'] ?? null,
+            'opened_by_user_id' => $stats['opened_by_user_id'] ?? null,
+            'opened_by_name' => $stats['opened_by_name'] ?? null,
+            'decided_by_name' => $stats['decided_by_name'] ?? null,
+            'decided_at' => $stats['decided_at'] ?? null,
+            'can_decide_tie' => $vote->canUserDecideTie($currentUser),
             'stats' => [
                 'total_votes' => $totalCast,
                 'votes_for' => $votesFor,
@@ -694,13 +803,8 @@ class BieuQuyetController extends Controller
     public function destroy(Request $request, int|string $id): JsonResponse
     {
         $user = $request->user();
-        if ($user && !in_array($user->role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Bạn không có quyền xóa nội dung biểu quyết.',
-                'data' => null,
-                'errors' => null,
-            ], 403);
+        if ($user && ($deny = $this->denyIfNotModerator($user, 'xóa nội dung biểu quyết'))) {
+            return $deny;
         }
 
         $vote = NoiDungBieuQuyet::find($id);

@@ -57,26 +57,21 @@ class BangDieuHanhWebController extends Controller
         }
         $pendingDossiersCount = $pendingDossiersQuery->count();
 
-        // Phân quyền dữ liệu Nhiệm vụ theo đơn vị thực hiện
-        $tasksQuery = NhiemVu::query();
+        // Phân quyền dữ liệu Nhiệm vụ theo đơn vị thực hiện (tính thống nhất qua NhiemVu helpers)
+        $tasksQuery = NhiemVu::with('phanCongNhiemVu.baoCao');
         if ($role === 'EXECUTING_UNIT' && $deptId) {
             $tasksQuery->whereHas('phanCongNhiemVu', function ($q) use ($deptId) {
                 $q->where('MaDonVi', $deptId);
             });
         }
 
-        $tasksCompletedCount = (clone $tasksQuery)->whereIn('TrangThai', ['COMPLETED', 'Đã hoàn thành'])->count();
-        $tasksOverdueCount = (clone $tasksQuery)->whereNotIn('TrangThai', ['COMPLETED', 'Đã hoàn thành'])
-            ->whereNotNull('NgayHoanThanh')
-            ->where('NgayHoanThanh', '<', $today)
-            ->count();
-        $tasksInProgressCount = (clone $tasksQuery)->whereNotIn('TrangThai', ['COMPLETED', 'Đã hoàn thành'])
-            ->where(function ($q) use ($today) {
-                $q->whereNull('NgayHoanThanh')->orWhere('NgayHoanThanh', '>=', $today);
-            })
-            ->count();
+        $allScopedTasks = $tasksQuery->get();
+        $tasksCompletedCount = $allScopedTasks->filter(fn ($t) => $t->isCompleted())->count();
+        $tasksOverdueCount = $allScopedTasks->filter(fn ($t) => $t->isOverdue())->count();
+        $tasksDueSoonCount = $allScopedTasks->filter(fn ($t) => $t->isDueSoon())->count();
+        $tasksInProgressCount = $allScopedTasks->filter(fn ($t) => in_array($t->normalizedStatusKey(), ['IN_PROGRESS', 'ASSIGNED'], true))->count();
 
-        $totalTasksCount = $tasksCompletedCount + $tasksInProgressCount + $tasksOverdueCount;
+        $totalTasksCount = $allScopedTasks->count();
         $completionRate = $totalTasksCount > 0 ? round(($tasksCompletedCount / $totalTasksCount) * 100, 1) : 0;
 
         // Báo cáo chờ duyệt (chỉ Thư ký, Chủ tịch, Admin và VP Hiệu trưởng)
@@ -102,7 +97,7 @@ class BangDieuHanhWebController extends Controller
             ->get();
 
         // 4. DANH SÁCH THEO DÕI NHIỆM VỤ (Tối đa 5 nhiệm vụ)
-        $trackedTasksQuery = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi'])
+        $trackedTasksQuery = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
             ->orderBy('NgayHoanThanh', 'asc');
         if ($role === 'EXECUTING_UNIT' && $deptId) {
             $trackedTasksQuery->whereHas('phanCongNhiemVu', function ($q) use ($deptId) {
@@ -134,6 +129,7 @@ class BangDieuHanhWebController extends Controller
             'tasks_in_progress' => $tasksInProgressCount,
             'tasks_completed' => $tasksCompletedCount,
             'tasks_overdue' => $tasksOverdueCount,
+            'tasks_due_soon' => $tasksDueSoonCount,
             'total_tasks' => $totalTasksCount,
             'completion_rate' => $completionRate,
             'pending_dossiers' => $pendingDossiersCount,

@@ -20,6 +20,12 @@ class NoiDungBieuQuyet extends Model
 {
     use SoftDeletes;
 
+    /**
+     * Chỉ Chủ tịch HĐT (CHAIR) và Thư ký HĐT (SECRETARY) được quyền tạo/mở/đóng cổng biểu quyết
+     * và chốt kết quả khi hòa phiếu. Tuyệt đối không cấp quyền này cho Quản trị hệ thống (ADMIN).
+     */
+    public const MODERATOR_ROLES = ['CHAIR', 'SECRETARY'];
+
     protected $table = 'noi_dung_bieu_quyet';
     protected $primaryKey = 'MaNoiDung';
     public $timestamps = false;
@@ -84,6 +90,47 @@ class NoiDungBieuQuyet extends Model
         $decoded = json_decode($raw, true);
 
         return is_array($decoded) ? $decoded : ['notes' => $raw];
+    }
+
+    /**
+     * Kiểm tra vai trò có thẩm quyền điều hành biểu quyết (Chỉ CHAIR hoặc SECRETARY; luôn từ chối ADMIN).
+     */
+    public static function isModeratorRole(?string $role): bool
+    {
+        $normalized = strtoupper(trim((string) $role));
+
+        return $normalized !== 'ADMIN' && in_array($normalized, self::MODERATOR_ROLES, true);
+    }
+
+    /**
+     * Kiểm tra người dùng có quyền quyết định thông qua / không thông qua khi hòa phiếu:
+     * - Bắt buộc là CHAIR hoặc SECRETARY (Admin tuyệt đối không có quyền).
+     * - Thuộc về chính người đã mở cổng hoặc người đã tạo nội dung biểu quyết.
+     */
+    public function canUserDecideTie(?object $user): bool
+    {
+        if (! $user || ! self::isModeratorRole($user->role)) {
+            return false;
+        }
+
+        $meta = $this->decodeMeta();
+        $ownerId = $meta['opened_by_user_id'] ?? ($meta['created_by_user_id'] ?? null);
+
+        if (! $ownerId) {
+            return true;
+        }
+
+        if ((int) $user->MaNguoiDung === (int) $ownerId) {
+            return true;
+        }
+
+        // Trường hợp dữ liệu cũ trước đây do ADMIN mở cổng: không cho ADMIN chốt, cho phép CHAIR/SECRETARY xử lý
+        $owner = NguoiDung::find($ownerId);
+        if ($owner && ! self::isModeratorRole($owner->role)) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -161,6 +208,8 @@ class NoiDungBieuQuyet extends Model
             'is_tied' => $isTied,
             'tie_decision' => $tieDecision,
             'needs_tie_decision' => $isTied && $tieDecision === null,
+            'created_by_user_id' => $meta['created_by_user_id'] ?? null,
+            'created_by_name' => $meta['created_by_name'] ?? null,
             'opened_by_user_id' => $meta['opened_by_user_id'] ?? null,
             'opened_by_name' => $meta['opened_by_name'] ?? null,
             'decided_by_name' => $meta['decided_by_name'] ?? null,

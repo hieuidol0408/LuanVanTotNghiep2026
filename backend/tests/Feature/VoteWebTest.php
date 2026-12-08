@@ -244,4 +244,113 @@ class VoteWebTest extends TestCase
             'TrangThai' => 'Chưa mở',
         ]);
     }
+
+    /**
+     * 8. Admin tuyệt đối không có quyền tạo, mở, đóng hay quyết định kết quả khi hòa phiếu;
+     * quyền quyết định hòa phiếu thuộc về đúng người tạo/mở cổng biểu quyết (Chủ tịch hoặc Thư ký HĐT).
+     */
+    public function test_admin_cannot_moderate_or_decide_tie_vote_and_only_opener_can_decide(): void
+    {
+        $admin = User::where('email', 'admin@stu.edu.vn')->firstOrFail();
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->firstOrFail();
+        $agenda = \App\Models\ChuongTrinhHop::firstOrFail();
+
+        // 1. Admin bị chặn tạo nội dung biểu quyết
+        $this->actingAs($admin);
+        $this->post(route('votes.store'), [
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Admin thu tao bieu quyet ' . uniqid(),
+        ])->assertSessionHas('error');
+
+        $this->get(route('votes.index'))
+            ->assertOk()
+            ->assertDontSee('Tạo nội dung biểu quyết');
+
+        // 2. Thư ký tạo & mở cổng biểu quyết tạm để test hòa phiếu
+        $this->actingAs($secretary);
+        $topicTitle = 'Kiểm thử phân quyền hòa phiếu ' . uniqid();
+        $this->post(route('votes.store'), [
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => $topicTitle,
+        ])->assertSessionHas('success');
+
+        $vote = NoiDungBieuQuyet::where('NoiDung', $topicTitle)->firstOrFail();
+
+        try {
+            // Admin bị chặn mở cổng
+            $this->actingAs($admin);
+            $this->post(route('votes.open', $vote->MaNoiDung))->assertSessionHas('error');
+            $vote->refresh();
+            $this->assertEquals('Chưa mở', $vote->TrangThai);
+
+            // Thư ký mở cổng biểu quyết
+            $this->actingAs($secretary);
+            $this->post(route('votes.open', $vote->MaNoiDung))->assertSessionHas('success');
+
+            // Admin bị chặn đóng cổng
+            $this->actingAs($admin);
+            $this->post(route('votes.close', $vote->MaNoiDung))->assertSessionHas('error');
+
+            // Giả lập hòa phiếu 1 Tán thành - 1 Không tán thành
+            $attendances = ThamDu::where('MaPhienHop', $agenda->MaPhienHop)->take(2)->get();
+            $this->assertCount(2, $attendances);
+
+            DB::table('ket_qua_bieu_quyet')->insert([
+                [
+                    'LuaChon' => 'Tán thành',
+                    'ThoiDiem' => now(),
+                    'MaNoiDung' => $vote->MaNoiDung,
+                    'MaThamDu' => $attendances[0]->MaThamDu,
+                    'MaUyQuyen' => null,
+                ],
+                [
+                    'LuaChon' => 'Không tán thành',
+                    'ThoiDiem' => now(),
+                    'MaNoiDung' => $vote->MaNoiDung,
+                    'MaThamDu' => $attendances[1]->MaThamDu,
+                    'MaUyQuyen' => null,
+                ],
+            ]);
+
+            // Thư ký đóng biểu quyết -> Chờ quyết định hòa phiếu
+            $this->actingAs($secretary);
+            $this->post(route('votes.close', $vote->MaNoiDung))->assertSessionHas('warning');
+
+            // Admin vào xem trang chi tiết KHÔNG thấy nút quyết định & bị chặn khi POST decide-tie
+            $this->actingAs($admin);
+            $this->get(route('votes.show', $vote->MaNoiDung))
+                ->assertOk()
+                ->assertDontSee('Quyết định: ĐÃ THÔNG QUA')
+                ->assertDontSee('Quyết định: KHÔNG THÔNG QUA')
+                ->assertSee('không có quyền quyết định thông qua hay không thông qua');
+
+            $this->post(route('votes.decide-tie', $vote->MaNoiDung), ['decision' => 'PASSED'])
+                ->assertSessionHas('error');
+
+            // Chủ tịch (không phải người tạo/mở cổng phiên biểu quyết này) cũng không được chốt thay Thư ký
+            $this->actingAs($chair);
+            $this->get(route('votes.show', $vote->MaNoiDung))
+                ->assertOk()
+                ->assertDontSee('Quyết định: ĐÃ THÔNG QUA');
+            $this->post(route('votes.decide-tie', $vote->MaNoiDung), ['decision' => 'PASSED'])
+                ->assertSessionHas('error');
+
+            // Đúng người tạo/mở cổng (Thư ký) chốt quyết định thành công
+            $this->actingAs($secretary);
+            $this->get(route('votes.show', $vote->MaNoiDung))
+                ->assertOk()
+                ->assertSee('Quyết định: ĐÃ THÔNG QUA')
+                ->assertSee('Quyết định: KHÔNG THÔNG QUA');
+
+            $this->post(route('votes.decide-tie', $vote->MaNoiDung), ['decision' => 'PASSED'])
+                ->assertSessionHas('success');
+
+            $vote->refresh();
+            $this->assertEquals('Đã thông qua', $vote->KetQua);
+        } finally {
+            DB::table('ket_qua_bieu_quyet')->where('MaNoiDung', $vote->MaNoiDung)->delete();
+            DB::table('noi_dung_bieu_quyet')->where('MaNoiDung', $vote->MaNoiDung)->delete();
+        }
+    }
 }

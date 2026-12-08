@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/votings/{id}/open', [BieuQuyetController::class, 'open']);
         Route::post('/votings/{id}/vote', [BieuQuyetController::class, 'vote']);
         Route::post('/votings/{id}/close', [BieuQuyetController::class, 'close']);
+        Route::post('/votings/{id}/decide-tie', [BieuQuyetController::class, 'decideTie']);
 
         // Giấy ủy quyền biểu quyết (Bảng 14 - uy_quyen_bieu_quyet)
         Route::get('/meetings/{meetingId}/authorizations', [BieuQuyetController::class, 'authorizations']);
@@ -99,6 +100,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/tasks', [NhiemVuController::class, 'store']);
         Route::get('/tasks/{id}', [NhiemVuController::class, 'show']);
         Route::put('/tasks/{id}', [NhiemVuController::class, 'update']);
+        Route::post('/tasks/{id}/complete', [NhiemVuController::class, 'complete']);
         Route::delete('/tasks/{id}', [NhiemVuController::class, 'destroy']);
         Route::post('/tasks/{id}/progress-logs', [NhiemVuController::class, 'submitProgressLog']);
         Route::post('/tasks/progress-logs/{logId}/review', [NhiemVuController::class, 'reviewProgressLog']);

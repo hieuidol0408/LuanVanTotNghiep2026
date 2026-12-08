@@ -111,10 +111,14 @@ class BaoCaoWebController extends Controller
 
         $reports = $query->orderBy('MaBaoCao', 'asc')->paginate($perPage)->withQueryString();
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
-        $assignments = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
+        $assignmentsQuery = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
             ->whereHas('nhiemVu', function ($q) {
-                $q->where('TrangThai', '!=', 'COMPLETED');
-            })->get();
+                $q->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
+            });
+        if ($isExecutingUnit && $user->MaDonVi) {
+            $assignmentsQuery->where('MaDonVi', $user->MaDonVi);
+        }
+        $assignments = $assignmentsQuery->get();
 
         return view('pages.baocao.danhsach', compact('reports', 'departments', 'assignments'));
     }
@@ -132,7 +136,7 @@ class BaoCaoWebController extends Controller
 
         $assignmentsQuery = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
             ->whereHas('nhiemVu', function ($q) {
-                $q->where('TrangThai', '!=', 'COMPLETED');
+                $q->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
             });
 
         // Nếu là Đơn vị thực hiện, chỉ cho phép chọn nhiệm vụ đơn vị mình được giao
@@ -181,7 +185,7 @@ class BaoCaoWebController extends Controller
             'TienDo' => 'required|integer|min:0|max:100',
             'NoiDung' => 'required|string',
             'NoiDungKhoKhan' => 'nullable|string',
-            'file_minh_chung' => 'nullable|file|max:20480',
+            'file_minh_chung' => 'nullable|file|max:20480|extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg',
         ], [
             'MaPhanCong.required' => 'Vui lòng chọn nhiệm vụ cần báo cáo.',
             'TienDo.required' => 'Vui lòng nhập tỷ lệ tiến độ thực hiện.',
@@ -189,6 +193,7 @@ class BaoCaoWebController extends Controller
             'TienDo.max' => 'Tiến độ tối đa là 100%.',
             'NoiDung.required' => 'Vui lòng nhập nội dung chi tiết tiến độ công việc.',
             'file_minh_chung.max' => 'Dung lượng tệp đính kèm không vượt quá 20MB.',
+            'file_minh_chung.extensions' => 'Chỉ chấp nhận tệp minh chứng định dạng PDF, Word, Excel, PowerPoint, ảnh hoặc nén (.zip, .rar).',
         ]);
 
         $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($request->MaPhanCong);
@@ -216,15 +221,16 @@ class BaoCaoWebController extends Controller
             // Xử lý tệp minh chứng đính kèm nếu có
             if ($request->hasFile('file_minh_chung')) {
                 $file = $request->file('file_minh_chung');
-                $filename = time() . '_' . $file->getClientOriginalName();
+                $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
+                $filename = time() . '_' . $safeName;
                 $path = $file->storeAs('reports', $filename, 'public');
 
                 $taiLieu = TaiLieu::create([
                     'TenTaiLieu' => $file->getClientOriginalName(),
                     'LoaiTaiLieu' => 'Minh chứng báo cáo',
-                    'DuongDan' => 'storage/' . $path,
+                    'DuongDan' => '/storage/' . $path,
                     'DinhDang' => $file->getClientOriginalExtension(),
-                    'DungLuong' => (int)($file->getSize() / 1024),
+                    'DungLuong' => $file->getSize(),
                     'NgayTaiLen' => now(),
                     'MaNguoiDung' => $user ? $user->MaNguoiDung : null,
                 ]);
@@ -236,11 +242,11 @@ class BaoCaoWebController extends Controller
             }
 
             // Chuyển trạng thái phân công & nhiệm vụ sang Đang thực hiện
-            if ($assignment->TrangThaiThucHien === 'Chưa thực hiện') {
+            if (in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
                 $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
             }
 
-            if ($assignment->nhiemVu && $assignment->nhiemVu->TrangThai === 'ASSIGNED') {
+            if ($assignment->nhiemVu && ! $assignment->nhiemVu->isCompleted()) {
                 $assignment->nhiemVu->update(['TrangThai' => 'IN_PROGRESS']);
             }
 
@@ -310,16 +316,25 @@ class BaoCaoWebController extends Controller
             ]);
 
             // Nếu báo cáo được duyệt và tiến độ đạt 100% (BR-10)
-            if ($isApproved && $report->TienDo >= 100) {
-                $assignment = $report->phanCongNhiemVu;
-                $assignment->update(['TrangThaiThucHien' => 'Hoàn tất']);
+            $assignment = $report->phanCongNhiemVu;
+            $task = $assignment?->nhiemVu;
 
-                $task = $assignment->nhiemVu;
+            if ($isApproved && $report->TienDo >= 100) {
+                $assignment?->update(['TrangThaiThucHien' => 'Hoàn tất']);
+
                 if ($task) {
                     $task->update([
                         'TrangThai' => 'COMPLETED',
                         'NgayXacNhanHoanThanh' => now()->toDateString(),
                     ]);
+                    $task->phanCongNhiemVu()->update(['TrangThaiThucHien' => 'Hoàn tất']);
+                }
+            } elseif ($isApproved && $report->TienDo > 0) {
+                if ($assignment && in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
+                    $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
+                }
+                if ($task && ! $task->isCompleted() && in_array($task->normalizedStatusKey(), ['ASSIGNED'], true)) {
+                    $task->update(['TrangThai' => 'IN_PROGRESS']);
                 }
             }
 

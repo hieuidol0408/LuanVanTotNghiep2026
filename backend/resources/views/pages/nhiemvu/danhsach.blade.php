@@ -30,29 +30,211 @@
         </div>
     </div>
 
-    {{-- KPI Cards --}}
-    <div class="stu-grid stu-grid-cols-4 stu-mb-6" style="gap: 16px;">
-        <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-primary);">
-            <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Tổng số nhiệm vụ</div>
-            <div style="font-size: 26px; font-weight: 800; color: var(--color-primary); margin-top: 4px;">{{ $totalTasks }}</div>
+    {{-- Banner Cảnh báo Nhiệm vụ Sắp đến hạn / Quá hạn --}}
+    @if(($overdueTasks ?? 0) > 0 || ($dueSoonTasks ?? 0) > 0)
+        <div class="stu-card stu-mb-6" style="padding: 14px 20px; border-radius: 12px; border: 1px solid {{ ($overdueTasks ?? 0) > 0 ? '#fecaca' : '#fde68a' }}; background: {{ ($overdueTasks ?? 0) > 0 ? '#fef2f2' : '#fffbeb' }}; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="width: 34px; height: 34px; border-radius: 50%; background: {{ ($overdueTasks ?? 0) > 0 ? '#fee2e2' : '#fef3c7' }}; color: {{ ($overdueTasks ?? 0) > 0 ? '#dc2626' : '#d97706' }}; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </span>
+                <div style="font-size: 13px; color: {{ ($overdueTasks ?? 0) > 0 ? '#7f1d1d' : '#78350f' }};">
+                    <strong>Cảnh báo thời hạn thực hiện:</strong>
+                    @if(($overdueTasks ?? 0) > 0)
+                        Có <strong>{{ $overdueTasks }}</strong> nhiệm vụ đã quá hạn.
+                    @endif
+                    @if(($dueSoonTasks ?? 0) > 0)
+                        Có <strong>{{ $dueSoonTasks }}</strong> nhiệm vụ sắp đến hạn trong {{ \App\Models\NhiemVu::DUE_SOON_DAYS }} ngày tới.
+                    @endif
+                    <span style="opacity: 0.85;">(Có thể chọn ở mục Trạng thái bên dưới để lọc danh sách.)</span>
+                </div>
+            </div>
         </div>
-        <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-warning);">
-            <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Đang thực hiện</div>
-            <div style="font-size: 26px; font-weight: 800; color: var(--color-warning); margin-top: 4px;">{{ $inProgressTasks }}</div>
+    @endif
+
+    {{-- Biểu đồ Tổng hợp Tình hình Thực hiện theo Nghị quyết (Đặt trên khu vực lọc & bảng) --}}
+    @if(isset($resolutionSummaries) && $resolutionSummaries->isNotEmpty())
+        @php
+            $chartTotalTasks = $resolutionSummaries->sum('total_tasks');
+            $chartCompleted = $resolutionSummaries->sum('completed_tasks');
+            $chartOverdue = $resolutionSummaries->sum('overdue_tasks');
+            $chartDueSoon = $resolutionSummaries->sum('due_soon_tasks');
+            $chartOnTrack = max(0, $chartTotalTasks - $chartCompleted - $chartOverdue - $chartDueSoon);
+            $chartOverallPct = (int) round($resolutionSummaries->avg('overall_progress') ?? 0);
+
+            $donutRadius = 56;
+            $donutCirc = 2 * pi() * $donutRadius;
+            $safeDivisor = max(1, $chartTotalTasks);
+            $donutSegments = [
+                ['label' => 'Hoàn thành', 'count' => $chartCompleted, 'color' => '#10B981'],
+                ['label' => 'Đang làm', 'count' => $chartOnTrack, 'color' => '#0284C7'],
+                ['label' => 'Sắp đến hạn', 'count' => $chartDueSoon, 'color' => '#F59E0B'],
+                ['label' => 'Quá hạn', 'count' => $chartOverdue, 'color' => '#EF4444'],
+            ];
+            $runningOffset = 0;
+        @endphp
+        <div class="stu-res-chart-card stu-mb-6">
+            <div class="stu-res-chart-header">
+                <div>
+                    <h3 style="font-size: 16px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span>Tổng hợp tình hình thực hiện Nghị quyết Hội đồng trường</span>
+                    </h3>
+                    <p style="font-size: 12px; color: var(--color-text-muted); margin: 3px 0 0 0;">
+                        Biểu đồ trực quan cơ cấu nhiệm vụ và % tiến độ hoàn thành theo từng Nghị quyết
+                    </p>
+                </div>
+                <span class="stu-badge bg-primary-subtle text-primary border border-primary-subtle">
+                    {{ $resolutionSummaries->count() }} Nghị quyết đang triển khai • {{ $chartTotalTasks }} nhiệm vụ
+                </span>
+            </div>
+
+            <div class="stu-res-chart-grid">
+                {{-- Biểu đồ tròn Donut tổng quan --}}
+                <div class="stu-res-donut-panel">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.04em;">
+                        Cơ cấu trạng thái nhiệm vụ
+                    </div>
+                    <div class="stu-res-donut-wrap">
+                        <svg width="148" height="148" viewBox="0 0 148 148" style="transform: rotate(-90deg);">
+                            <circle cx="74" cy="74" r="{{ $donutRadius }}" fill="none" stroke="#E2E8F0" stroke-width="18" />
+                            @if($chartTotalTasks > 0)
+                                @foreach($donutSegments as $seg)
+                                    @if($seg['count'] > 0)
+                                        @php
+                                            $segLen = ($seg['count'] / $safeDivisor) * $donutCirc;
+                                        @endphp
+                                        <circle
+                                            cx="74"
+                                            cy="74"
+                                            r="{{ $donutRadius }}"
+                                            fill="none"
+                                            stroke="{{ $seg['color'] }}"
+                                            stroke-width="18"
+                                            stroke-dasharray="{{ number_format($segLen, 2, '.', '') }} {{ number_format($donutCirc, 2, '.', '') }}"
+                                            stroke-dashoffset="-{{ number_format($runningOffset, 2, '.', '') }}"
+                                        />
+                                        @php $runningOffset += $segLen; @endphp
+                                    @endif
+                                @endforeach
+                            @endif
+                        </svg>
+                        <div class="stu-res-donut-center">
+                            <span style="font-size: 24px; font-weight: 800; color: var(--color-primary); line-height: 1.05;">{{ $chartOverallPct }}%</span>
+                            <span style="font-size: 11px; font-weight: 600; color: var(--color-text-muted); margin-top: 2px;">TB toàn HĐT</span>
+                        </div>
+                    </div>
+
+                    <div class="stu-res-donut-legend">
+                        @foreach($donutSegments as $seg)
+                            <div class="stu-res-legend-item">
+                                <span class="stu-res-legend-label">
+                                    <span class="stu-res-legend-dot" style="background: {{ $seg['color'] }};"></span>
+                                    <span>{{ $seg['label'] }}</span>
+                                </span>
+                                <strong style="color: var(--color-text-main);">{{ $seg['count'] }}</strong>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- Biểu đồ cột ngang theo từng Nghị quyết --}}
+                <div class="stu-res-bars-panel">
+                    <div class="stu-res-bar-axis">
+                        <span>NGHỊ QUYẾT CĂN CỨ</span>
+                        <div class="stu-res-bar-axis-ticks">
+                            <span>0%</span>
+                            <span>25%</span>
+                            <span>50%</span>
+                            <span>75%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+
+                    @foreach($resolutionSummaries as $sum)
+                        @php
+                            $nq = $sum['resolution'];
+                            $pct = min(100, max(0, (int) $sum['overall_progress']));
+                            $totalItem = max(1, (int) $sum['total_tasks']);
+                            $onTrackItem = max(0, $sum['total_tasks'] - $sum['completed_tasks'] - $sum['overdue_tasks'] - $sum['due_soon_tasks']);
+                            $barGrad = $pct >= 100
+                                ? 'linear-gradient(90deg, #059669 0%, #10B981 100%)'
+                                : ($sum['overdue_tasks'] > 0 && $pct === 0
+                                    ? 'linear-gradient(90deg, #DC2626 0%, #EF4444 100%)'
+                                    : 'linear-gradient(90deg, #003A8C 0%, #2563EB 100%)');
+                        @endphp
+                        <div class="stu-res-bar-row">
+                            <div class="stu-res-bar-meta">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                    <a href="{{ route('resolutions.show', $nq->MaNghiQuyet) }}" style="font-size: 13px; font-weight: 800; color: var(--color-primary); text-decoration: none;" title="{{ $nq->TrichYeu }}">
+                                        {{ $nq->SoNghiQuyet }}
+                                    </a>
+                                    <span style="font-size: 11px; font-weight: 700; color: var(--color-text-secondary);">
+                                        {{ $sum['completed_tasks'] }}/{{ $sum['total_tasks'] }} NV xong
+                                    </span>
+                                </div>
+                                <div class="stu-res-bar-title" title="{{ $nq->TrichYeu }}">
+                                    {{ $nq->TrichYeu }}
+                                </div>
+                            </div>
+
+                            <div class="stu-res-bar-visual">
+                                <div class="stu-res-bar-track" title="Tiến độ bình quân: {{ $pct }}%">
+                                    @if($pct > 0)
+                                        <div class="stu-res-bar-fill" style="width: {{ $pct }}%; background: {{ $barGrad }};">
+                                            @if($pct >= 20)
+                                                <span>{{ $pct }}%</span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    @if($pct < 20)
+                                        <span class="stu-res-bar-pct-outside">{{ $pct }}%</span>
+                                    @endif
+                                </div>
+
+                                <div class="stu-res-stacked-strip">
+                                    <div class="stu-res-stacked-mini" title="Cơ cấu {{ $sum['total_tasks'] }} nhiệm vụ">
+                                        @if($sum['completed_tasks'] > 0)
+                                            <div style="width: {{ ($sum['completed_tasks'] / $totalItem) * 100 }}%; background: #10B981;"></div>
+                                        @endif
+                                        @if($onTrackItem > 0)
+                                            <div style="width: {{ ($onTrackItem / $totalItem) * 100 }}%; background: #0284C7;"></div>
+                                        @endif
+                                        @if($sum['due_soon_tasks'] > 0)
+                                            <div style="width: {{ ($sum['due_soon_tasks'] / $totalItem) * 100 }}%; background: #F59E0B;"></div>
+                                        @endif
+                                        @if($sum['overdue_tasks'] > 0)
+                                            <div style="width: {{ ($sum['overdue_tasks'] / $totalItem) * 100 }}%; background: #EF4444;"></div>
+                                        @endif
+                                    </div>
+                                    <div class="stu-res-chips">
+                                        @if($sum['overdue_tasks'] > 0)
+                                            <span style="color: #DC2626; font-weight: 700;">{{ $sum['overdue_tasks'] }} quá hạn</span>
+                                        @endif
+                                        @if($sum['due_soon_tasks'] > 0)
+                                            <span style="color: #D97706; font-weight: 700;">{{ $sum['due_soon_tasks'] }} sắp hạn</span>
+                                        @endif
+                                        @if($sum['overdue_tasks'] === 0 && $sum['due_soon_tasks'] === 0)
+                                            <span style="color: #059669; font-weight: 600;">Đúng hạn</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
-        <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-success);">
-            <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Đã hoàn thành</div>
-            <div style="font-size: 26px; font-weight: 800; color: var(--color-success); margin-top: 4px;">{{ $completedTasks }}</div>
-        </div>
-        <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-danger);">
-            <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Quá hạn thực hiện</div>
-            <div style="font-size: 26px; font-weight: 800; color: var(--color-danger); margin-top: 4px;">{{ $overdueTasks }}</div>
-        </div>
-    </div>
+    @endif
 
     {{-- Bộ lọc & Tìm kiếm --}}
-    <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
-        <form method="GET" action="{{ route('tasks.index') }}" class="stu-grid" style="grid-template-columns: 2fr 1.4fr 2fr auto auto; gap: 14px; align-items: flex-end;">
+    @php
+        $selectedRes = $resolutions->firstWhere('MaNghiQuyet', (int) request('resolution_id'));
+        $selectedResLabel = $selectedRes
+            ? ($selectedRes->SoNghiQuyet . ' - ' . \Illuminate\Support\Str::limit($selectedRes->TrichYeu, 42))
+            : '-- Tất cả Nghị quyết --';
+    @endphp
+    <div class="stu-card stu-mb-6" style="padding: 18px 22px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff; overflow: visible;">
+        <form method="GET" action="{{ route('tasks.index') }}" class="stu-task-filter-form">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
             <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label">
@@ -61,7 +243,7 @@
                 </label>
                 <div style="position: relative;">
                     <svg width="15" height="15" fill="none" stroke="#94A3B8" stroke-width="2" viewBox="0 0 24 24" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" name="search" value="{{ request('search') }}" class="stu-form-control" style="padding-left: 36px;" placeholder="Mã nhiệm vụ (#NV-001), tên, số nghị quyết...">
+                    <input type="text" name="search" value="{{ request('search') }}" class="stu-form-control" style="padding-left: 36px;" placeholder="Mã (#NV-001), tên, số nghị quyết...">
                 </div>
             </div>
             <div class="stu-form-group" style="margin-bottom: 0;">
@@ -71,8 +253,9 @@
                 </label>
                 <select name="status" class="stu-form-control">
                     <option value="">-- Tất cả trạng thái --</option>
-                    <option value="ASSIGNED" {{ request('status') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện / Mới giao</option>
+                    <option value="ASSIGNED" {{ request('status') === 'ASSIGNED' ? 'selected' : '' }}>Mới giao</option>
                     <option value="IN_PROGRESS" {{ request('status') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
+                    <option value="SOON_DUE" {{ request('status') === 'SOON_DUE' ? 'selected' : '' }}>Sắp đến hạn (≤ 3 ngày)</option>
                     <option value="COMPLETED" {{ request('status') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
                     <option value="OVERDUE" {{ request('status') === 'OVERDUE' ? 'selected' : '' }}>Quá hạn</option>
                 </select>
@@ -82,22 +265,35 @@
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Nghị quyết căn cứ</span>
                 </label>
-                <select name="resolution_id" class="stu-form-control">
-                    <option value="">-- Tất cả Nghị quyết --</option>
-                    @foreach($resolutions as $res)
-                        <option value="{{ $res->MaNghiQuyet }}" {{ request('resolution_id') == $res->MaNghiQuyet ? 'selected' : '' }}>
-                            {{ $res->SoNghiQuyet }} - {{ Str::limit($res->TrichYeu, 35) }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="stu-custom-select" data-custom-select>
+                    <input type="hidden" name="resolution_id" value="{{ request('resolution_id') }}" data-custom-select-input>
+                    <button type="button" class="stu-form-control stu-custom-select-trigger" data-custom-select-trigger aria-expanded="false" aria-haspopup="listbox">
+                        <span class="stu-custom-select-text" data-custom-select-label>{{ $selectedResLabel }}</span>
+                        <svg class="stu-custom-select-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div class="stu-custom-select-menu" role="listbox">
+                        <button type="button" class="stu-custom-select-option {{ !request('resolution_id') ? 'is-selected' : '' }}" data-value="" data-label="-- Tất cả Nghị quyết --">
+                            <span class="stu-custom-select-opt-main">-- Tất cả Nghị quyết --</span>
+                        </button>
+                        @foreach($resolutions as $res)
+                            <button type="button"
+                                class="stu-custom-select-option {{ (string) request('resolution_id') === (string) $res->MaNghiQuyet ? 'is-selected' : '' }}"
+                                data-value="{{ $res->MaNghiQuyet }}"
+                                data-label="{{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 42) }}">
+                                <span class="stu-custom-select-opt-code">{{ $res->SoNghiQuyet }}</span>
+                                <span class="stu-custom-select-opt-title">{{ $res->TrichYeu }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
             </div>
-            <div>
-                <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 16px; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
+            <div class="stu-task-filter-actions">
+                <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>Lọc</span>
                 </button>
-            </div>
-            <div>
                 <a href="{{ route('tasks.index') }}" class="stu-btn stu-btn-ghost" style="height: 38px; padding: 0 14px;" title="Đặt lại bộ lọc về mặc định">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đặt lại</span>
@@ -115,8 +311,8 @@
                         <th style="width: 60px;">Mã</th>
                         <th>Nhiệm vụ &amp; Nghị quyết</th>
                         <th>Đơn vị Chủ trì &amp; Phối hợp</th>
-                        <th>Thời hạn</th>
-                        <th style="width: 140px;">Trạng thái</th>
+                        <th>Thời hạn &amp; Tiến độ</th>
+                        <th style="width: 155px;">Trạng thái / Cảnh báo</th>
                         <th style="width: 130px;" class="text-end">Thao tác</th>
                     </tr>
                 </x-slot:thead>
@@ -125,7 +321,11 @@
                     @php
                         $lead = $t->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ');
                         $coops = $t->phanCongNhiemVu->where('VaiTroThucHien', 'PHỐI HỢP');
-                        $isOverdue = $t->TrangThai !== 'COMPLETED' && $t->NgayHoanThanh && \Carbon\Carbon::parse($t->NgayHoanThanh)->isPast();
+                        $isCompleted = $t->isCompleted();
+                        $isOverdue = $t->isOverdue();
+                        $isDueSoon = $t->isDueSoon();
+                        $progress = $t->currentProgress();
+                        $alertInfo = $t->deadlineAlertInfo();
                     @endphp
                     <tr>
                         <td class="text-muted fw-semibold">#{{ $t->MaNhiemVu }}</td>
@@ -168,23 +368,35 @@
                             <div class="small">
                                 <span class="text-muted">Giao:</span> {{ $t->NgayGiao ? \Carbon\Carbon::parse($t->NgayGiao)->format('d/m/Y') : '--' }}
                             </div>
-                            <div class="small {{ $isOverdue ? 'text-danger fw-bold' : 'text-dark' }}">
+                            <div class="small {{ $isOverdue ? 'text-danger fw-bold' : ($isDueSoon ? 'fw-bold' : 'text-dark') }}" style="{{ $isDueSoon ? 'color:#b45309;' : '' }}">
                                 <span class="text-muted">Hạn:</span> {{ $t->NgayHoanThanh ? \Carbon\Carbon::parse($t->NgayHoanThanh)->format('d/m/Y') : '--' }}
                                 @if($isOverdue)
-                                    <i class="bi bi-exclamation-circle-fill text-danger ms-1" title="Đã quá hạn hoàn thành"></i>
+                                    <i class="bi bi-exclamation-circle-fill text-danger ms-1" title="{{ $alertInfo['label'] }}"></i>
+                                @elseif($isDueSoon)
+                                    <i class="bi bi-hourglass-bottom ms-1" style="color:#d97706;" title="{{ $alertInfo['label'] }}"></i>
                                 @endif
+                            </div>
+                            <div class="mt-1 d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 5px; max-width: 90px;">
+                                    <div class="progress-bar {{ $isCompleted ? 'bg-success' : ($isOverdue ? 'bg-danger' : 'bg-primary') }}" style="width: {{ $progress }}%;"></div>
+                                </div>
+                                <span class="small fw-bold" style="font-size: 11px;">{{ $progress }}%</span>
                             </div>
                         </td>
                         <td>
-                            @if($t->TrangThai === 'COMPLETED' || $t->TrangThai === 'Hoàn tất')
+                            @if($isCompleted)
                                 <span class="badge bg-success-subtle text-success border border-success-subtle">
                                     <i class="bi bi-check-circle me-1"></i> Hoàn tất
                                 </span>
-                            @elseif($isOverdue || $t->TrangThai === 'OVERDUE')
+                            @elseif($isOverdue)
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                    <i class="bi bi-clock-history me-1"></i> Quá hạn
+                                    <i class="bi bi-clock-history me-1"></i> {{ $alertInfo['label'] }}
                                 </span>
-                            @elseif($t->TrangThai === 'IN_PROGRESS' || $t->TrangThai === 'Đang thực hiện')
+                            @elseif($isDueSoon)
+                                <span class="badge border" style="background:#fef3c7; color:#b45309; border-color:#fcd34d !important;">
+                                    <i class="bi bi-alarm me-1"></i> {{ $alertInfo['label'] }}
+                                </span>
+                            @elseif($t->normalizedStatusKey() === 'IN_PROGRESS')
                                 <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
                                     <i class="bi bi-arrow-repeat me-1"></i> Đang thực hiện
                                 </span>
@@ -194,26 +406,25 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="text-end">
-                            <div class="btn-group">
-                                <a href="{{ route('tasks.show', $t->MaNhiemVu) }}" class="btn btn-sm btn-outline-primary" title="Xem chi tiết & Tiến độ">
+                        <td class="col-actions text-end">
+                            <div class="stu-table-actions-group">
+                                <a href="{{ route('tasks.show', $t->MaNhiemVu) }}" class="stu-btn stu-btn-outline stu-btn-sm" title="Xem chi tiết & Tiến độ">
                                     <i class="bi bi-eye"></i>
+                                    <span>Xem</span>
                                 </a>
                                 @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
-                                    <a href="{{ route('tasks.edit', $t->MaNhiemVu) }}" class="btn btn-sm btn-outline-secondary" title="Chỉnh sửa">
+                                    <a href="{{ route('tasks.edit', $t->MaNhiemVu) }}" class="stu-btn stu-btn-secondary stu-btn-sm" title="Chỉnh sửa phân công & thời hạn">
                                         <i class="bi bi-pencil"></i>
                                     </a>
+                                    <form method="POST" action="{{ route('tasks.destroy', $t->MaNhiemVu) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn nhiệm vụ #{{ $t->MaNhiemVu }} khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="stu-btn stu-btn-danger stu-btn-sm" title="Ẩn nhiệm vụ (Bảo toàn dữ liệu)">
+                                            <i class="bi bi-eye-slash"></i>
+                                        </button>
+                                    </form>
                                 @endif
                             </div>
-                            @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
-                                <form method="POST" action="{{ route('tasks.destroy', $t->MaNhiemVu) }}" style="display:inline-block; margin-left:4px;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn nhiệm vụ #{{ $t->MaNhiemVu }} khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Ẩn nhiệm vụ (Bảo toàn dữ liệu)">
-                                        <i class="bi bi-eye-slash"></i> Ẩn
-                                    </button>
-                                </form>
-                            @endif
                         </td>
                     </tr>
                 @empty
@@ -238,6 +449,16 @@
     <form method="POST" action="{{ route('tasks.store') }}" id="modalCreateTaskForm">
         @csrf
 
+        @if ($errors->any())
+            <x-canh-bao type="danger" :dismissible="true" class="stu-mb-4">
+                <ul style="margin: 0; padding-left: 18px; font-size: 12.5px;">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </x-canh-bao>
+        @endif
+
         {{-- 1. Căn cứ Nghị quyết --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
@@ -245,8 +466,8 @@
             </label>
             <select name="MaNghiQuyet" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                 <option value="">-- Chọn Nghị quyết đã ban hành --</option>
-                @foreach($resolutions as $res)
-                    <option value="{{ $res->MaNghiQuyet }}">
+                @foreach(($publishedResolutions ?? $resolutions) as $res)
+                    <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet') == $res->MaNghiQuyet ? 'selected' : '' }}>
                         {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 70) }}
                     </option>
                 @endforeach
@@ -261,6 +482,7 @@
             <input 
                 type="text" 
                 name="TenNhiemVu" 
+                value="{{ old('TenNhiemVu') }}"
                 class="stu-form-control" 
                 placeholder="Ví dụ: Triển khai rà soát và nâng cấp hệ thống phần mềm quản lý..." 
                 required
@@ -268,74 +490,94 @@
             >
         </div>
 
-        {{-- 3. Đơn vị chủ trì & Đơn vị phối hợp --}}
+        {{-- 3. Đơn vị chủ trì & Người phụ trách đầu mối --}}
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
-            <div class="stu-form-group">
+            <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                     Đơn vị chủ trì thực hiện <span style="color: var(--color-danger);">*</span>
                 </label>
-                <select name="DonViChuTri" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                <select name="chu_tri_don_vi_id" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                     <option value="">-- Chọn đơn vị chủ trì --</option>
                     @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
+                        <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id') == $dept->MaDonVi ? 'selected' : '' }}>{{ $dept->TenDonVi }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="stu-form-group">
+            <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Đơn vị phối hợp (Tùy chọn)
+                    Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
                 </label>
-                <select name="DonViPhoiHop[]" class="stu-form-control" style="height: 38px; font-size: 13px;">
-                    <option value="">-- Không có hoặc chọn đơn vị --</option>
-                    @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
-                    @endforeach
-                </select>
+                <input 
+                    type="text" 
+                    name="chu_tri_nguoi_phu_trach" 
+                    value="{{ old('chu_tri_nguoi_phu_trach') }}"
+                    class="stu-form-control" 
+                    placeholder="Họ tên Trưởng đơn vị / Người phụ trách..."
+                    required
+                    style="height: 38px; font-size: 13px;"
+                >
             </div>
         </div>
 
-        {{-- 4. Hạn hoàn thành & Ghi chú --}}
-        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 14px; margin-bottom: 14px;">
-            <div class="stu-form-group">
+        {{-- 4. Đơn vị phối hợp (tùy chọn nhiều đơn vị) --}}
+        <div class="stu-form-group" style="margin-bottom: 14px;">
+            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                Đơn vị phối hợp (Tùy chọn)
+            </label>
+            <div style="max-height: 110px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: #F8FAFC; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                @foreach($departments as $dept)
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
+                        <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}" {{ is_array(old('phoi_hop_don_vi_ids')) && in_array($dept->MaDonVi, old('phoi_hop_don_vi_ids')) ? 'checked' : '' }}>
+                        <span>{{ $dept->TenDonVi }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        {{-- 5. Thời gian thực hiện (Ngày giao & Hạn hoàn thành) --}}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+            <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Thời hạn hoàn thành <span style="color: var(--color-danger);">*</span>
+                    Ngày giao nhiệm vụ <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input 
                     type="date" 
-                    name="NgayHoanThanh" 
+                    name="NgayGiao" 
+                    value="{{ old('NgayGiao', date('Y-m-d')) }}"
                     class="stu-form-control" 
                     required
                     style="height: 38px; font-size: 13px;"
                 >
             </div>
 
-            <div class="stu-form-group">
+            <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Ghi chú chỉ đạo
+                    Thời hạn hoàn thành <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input 
-                    type="text" 
-                    name="GhiChu" 
+                    type="date" 
+                    name="NgayHoanThanh" 
+                    value="{{ old('NgayHoanThanh') }}"
                     class="stu-form-control" 
-                    placeholder="Chỉ đạo của Thường trực Hội đồng trường..."
+                    required
                     style="height: 38px; font-size: 13px;"
                 >
             </div>
         </div>
 
-        {{-- 5. Mô tả chi tiết --}}
+        {{-- 6. Mô tả chi tiết --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                 Mô tả chi tiết nội dung nhiệm vụ
             </label>
             <textarea 
-                name="MoTa" 
+                name="NoiDung" 
                 rows="3" 
                 class="stu-form-control" 
                 placeholder="Yêu cầu kết quả đầu ra, các mốc thời gian cụ thể..."
                 style="font-size: 13px;"
-            ></textarea>
+            >{{ old('NoiDung') }}</textarea>
         </div>
 
         <!-- Footer buttons -->

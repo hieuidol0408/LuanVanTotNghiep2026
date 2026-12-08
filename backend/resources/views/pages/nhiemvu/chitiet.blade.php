@@ -12,7 +12,15 @@
     ]" />
 
     @php
-        $isOverdue = $task->TrangThai !== 'COMPLETED' && $task->NgayHoanThanh && \Carbon\Carbon::parse($task->NgayHoanThanh)->isPast();
+        $isCompleted = $task->isCompleted();
+        $isOverdue = $task->isOverdue();
+        $isDueSoon = $task->isDueSoon();
+        $alertInfo = $deadlineAlert ?? $task->deadlineAlertInfo();
+        $leadAssignment = $task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ');
+        $coopAssignments = $task->phanCongNhiemVu->where('VaiTroThucHien', 'PHỐI HỢP');
+        $coopDeptIds = $coopAssignments->pluck('MaDonVi')->map(fn ($v) => (int) $v)->all();
+        $isReviewer = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'VICE_CHAIR', 'ADMIN']);
+        $canEditTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']);
     @endphp
 
     {{-- Page Header --}}
@@ -22,10 +30,14 @@
                 <span style="font-weight: 800; color: var(--color-primary); font-size: 13px; background: rgba(0, 43, 91, 0.08); padding: 3px 10px; border-radius: var(--radius-sm); letter-spacing: 0.5px;">
                     #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
                 </span>
-                <x-nhan-trang-thai :status="$task->TrangThai" />
+                <x-nhan-trang-thai :status="$task->normalizedStatusKey()" />
                 @if($isOverdue)
                     <span class="stu-badge stu-badge-danger" style="font-size: 11px; padding: 2px 8px;">
-                        <i class="bi bi-clock-history me-1"></i> Quá hạn
+                        <i class="bi bi-clock-history me-1"></i> {{ $alertInfo['label'] }}
+                    </span>
+                @elseif($isDueSoon)
+                    <span class="stu-badge stu-badge-warning" style="font-size: 11px; padding: 2px 8px;">
+                        <i class="bi bi-alarm me-1"></i> {{ $alertInfo['label'] }}
                     </span>
                 @endif
             </div>
@@ -60,14 +72,24 @@
 
         {{-- Thanh nút thao tác --}}
         <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap;">
-            @if(Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+            @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createTaskReportModal">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Nộp báo cáo tiến độ</span>
                 </button>
             @endif
 
-            @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
+            @if(! $isCompleted && $canEditTask)
+                <form method="POST" action="{{ route('tasks.complete', $task->MaNhiemVu) }}" style="margin: 0;" onsubmit="return confirm('Xác nhận nhiệm vụ này đã hoàn thành toàn bộ yêu cầu theo Nghị quyết?');">
+                    @csrf
+                    <button type="submit" class="stu-btn stu-btn-success" style="height: 38px; font-weight: 600;">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Xác nhận hoàn thành</span>
+                    </button>
+                </form>
+            @endif
+
+            @if($canEditTask)
                 <button type="button" class="stu-btn stu-btn-secondary" style="height: 38px;" data-modal-open="editTaskModal">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Chỉnh sửa</span>
@@ -75,6 +97,24 @@
             @endif
         </div>
     </div>
+
+    {{-- Banner cảnh báo Sắp đến hạn / Quá hạn --}}
+    @if($isOverdue || $isDueSoon)
+        <div class="stu-card stu-mb-6" style="padding: 14px 20px; border-radius: 10px; border: 1px solid {{ $isOverdue ? '#fecaca' : '#fde68a' }}; background: {{ $isOverdue ? '#fef2f2' : '#fffbeb' }}; color: {{ $isOverdue ? '#991b1b' : '#92400e' }}; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px;">
+                <i class="bi {{ $isOverdue ? 'bi-exclamation-octagon-fill text-danger' : 'bi-alarm-fill' }}" style="font-size: 18px; {{ $isDueSoon ? 'color:#d97706;' : '' }}"></i>
+                <span>
+                    <strong>{{ $isOverdue ? 'Cảnh báo quá hạn:' : 'Cảnh báo sắp đến hạn:' }}</strong>
+                    Nhiệm vụ này đang ở trạng thái <strong>{{ $alertInfo['label'] }}</strong> (Hạn hoàn thành: {{ $task->NgayHoanThanh ? \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') : '--' }}).
+                </span>
+            </div>
+            @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+                <button type="button" class="stu-btn stu-btn-sm {{ $isOverdue ? 'stu-btn-danger' : 'stu-btn-outline' }}" data-modal-open="createTaskReportModal">
+                    Cập nhật tiến độ ngay
+                </button>
+            @endif
+        </div>
+    @endif
 
     {{-- Main Grid Layout: 2 cột (Trái 2fr, Phải 1fr) --}}
     <div class="stu-grid" style="grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
@@ -168,9 +208,11 @@
                             Nhật ký Báo cáo Tiến độ ({{ $allReports->count() }})
                         </h3>
                     </div>
-                    <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" style="font-weight: 600;" data-modal-open="createTaskReportModal">
-                        <i class="bi bi-plus-lg me-1"></i> Nộp báo cáo mới
-                    </button>
+                    @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+                        <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" style="font-weight: 600;" data-modal-open="createTaskReportModal">
+                            <i class="bi bi-plus-lg me-1"></i> Nộp báo cáo mới
+                        </button>
+                    @endif
                 </div>
 
                 <div class="stu-table-responsive" style="overflow-x: auto;">
@@ -220,9 +262,9 @@
                                         @if($rpt->taiLieu->isNotEmpty())
                                             <div style="margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap;">
                                                 @foreach($rpt->taiLieu as $doc)
-                                                    <a href="{{ asset($doc->DuongDan) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; font-size: 11px; text-decoration: none;">
-                                                        <i class="bi bi-paperclip"></i>
-                                                        <span>{{ Str::limit($doc->TenTaiLieu, 20) }}</span>
+                                                    <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #0F172A; font-size: 11px; text-decoration: none;" title="Xem trước tệp minh chứng">
+                                                        <i class="bi bi-paperclip text-primary"></i>
+                                                        <span>{{ Str::limit($doc->TenTaiLieu, 24) }}</span>
                                                     </a>
                                                 @endforeach
                                             </div>
@@ -243,11 +285,22 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td style="padding: 12px; text-align: right;">
-                                        <a href="{{ route('task-reports.show', $rpt->MaBaoCao) }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="font-size: 12px; padding: 4px 8px;">
-                                            <span>Xem</span>
-                                            <i class="bi bi-chevron-right ms-1" style="font-size: 10px;"></i>
-                                        </a>
+                                    <td style="padding: 12px; text-align: right; white-space: nowrap;">
+                                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                            @if($isReviewer && ! in_array($rpt->TrangThaiXacNhan, ['APPROVED', 'Đạt']))
+                                                <form method="POST" action="{{ route('task-reports.review', $rpt->MaBaoCao) }}" style="margin: 0; display: inline;" onsubmit="return confirm('Phê duyệt báo cáo tiến độ #BC-{{ $rpt->MaBaoCao }}?');">
+                                                    @csrf
+                                                    <input type="hidden" name="action" value="approve">
+                                                    <button type="submit" class="stu-btn stu-btn-success stu-btn-sm" style="font-size: 11.5px; padding: 4px 8px;" title="Nghiệm thu / Phê duyệt báo cáo">
+                                                        <i class="bi bi-check2"></i> Duyệt
+                                                    </button>
+                                                </form>
+                                            @endif
+                                            <a href="{{ route('task-reports.show', $rpt->MaBaoCao) }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="font-size: 12px; padding: 4px 8px;">
+                                                <span>Xem</span>
+                                                <i class="bi bi-chevron-right ms-1" style="font-size: 10px;"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -267,10 +320,6 @@
         {{-- CỘT PHẢI (1fr): Đơn vị chủ trì, Đơn vị phối hợp, Hướng dẫn nghiệp vụ BR-10 --}}
         <div>
             {{-- Card Đơn vị Chủ trì --}}
-            @php
-                $leadAssignment = $task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ');
-                $coopAssignments = $task->phanCongNhiemVu->where('VaiTroThucHien', 'PHỐI HỢP');
-            @endphp
             <div class="stu-card stu-mb-4" style="padding: 20px; border-radius: 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                     <i class="bi bi-award-fill"></i>
@@ -372,14 +421,75 @@
 
                 <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Trạng thái <span style="color: var(--color-danger);">*</span></label>
-                    <select name="TrangThai" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                        <option value="ASSIGNED" {{ old('TrangThai', $task->TrangThai) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
-                        <option value="IN_PROGRESS" {{ old('TrangThai', $task->TrangThai) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
-                        <option value="COMPLETED" {{ old('TrangThai', $task->TrangThai) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
-                        <option value="OVERDUE" {{ old('TrangThai', $task->TrangThai) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
+                    <select id="edit_task_status_select" name="TrangThai" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        @php $normKey = $task->normalizedStatusKey(); @endphp
+                        <option value="ASSIGNED" {{ old('TrangThai', $normKey) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
+                        <option value="IN_PROGRESS" {{ old('TrangThai', $normKey) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
+                        <option value="COMPLETED" {{ old('TrangThai', $normKey) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
+                        <option value="OVERDUE" {{ old('TrangThai', $normKey) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
                     </select>
                 </div>
             </div>
+
+            {{-- Tiến độ thực hiện (%) đồng bộ trực tiếp với Báo cáo tiến độ --}}
+            <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                    <label for="edit_task_tiendo_input" class="stu-form-label" style="font-size: 12.5px; font-weight: 700; margin: 0;">
+                        Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
+                    </label>
+                    <span id="edit_task_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
+                        {{ old('TienDo', $currentProgress) }}%
+                    </span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <input type="number" id="edit_task_tiendo_input" name="TienDo" min="0" max="100"
+                           value="{{ old('TienDo', $currentProgress) }}"
+                           class="stu-form-control" style="width: 84px; height: 36px; font-weight: 700; text-align: center; font-size: 13px;">
+                    <input type="range" id="edit_task_tiendo_range" min="0" max="100"
+                           value="{{ old('TienDo', $currentProgress) }}"
+                           class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
+                </div>
+                <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 6px;">
+                    Khi thay đổi tỷ lệ % hoặc chuyển sang Đã hoàn tất (100%), hệ thống tự động đồng bộ ghi nhận bên Báo cáo tiến độ.
+                </div>
+            </div>
+
+            @if(isset($departments) && $departments->isNotEmpty())
+                <input type="hidden" name="sync_cooperating_units" value="1">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị chủ trì</label>
+                        <select name="chu_tri_don_vi_id" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id', $leadAssignment?->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>
+                                    {{ $dept->TenDonVi }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Người phụ trách đầu mối</label>
+                        <input type="text" name="chu_tri_nguoi_phu_trach"
+                               value="{{ old('chu_tri_nguoi_phu_trach', $leadAssignment?->TenNguoiPhuTrach) }}"
+                               class="stu-form-control" style="height: 38px; font-size: 13px;"
+                               placeholder="Họ tên người phụ trách...">
+                    </div>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị phối hợp</label>
+                    <div style="max-height: 100px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: #F8FAFC; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                        @foreach($departments as $dept)
+                            <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
+                                <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}"
+                                    {{ in_array((int) $dept->MaDonVi, old('phoi_hop_don_vi_ids', $coopDeptIds)) ? 'checked' : '' }}>
+                                <span>{{ $dept->TenDonVi }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-border); padding-top: 14px; margin-top: 16px;">
                 <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
@@ -510,6 +620,43 @@
         if (reportInput && reportRange) {
             reportInput.addEventListener('input', function() { updateModalProgress(this.value); });
             reportRange.addEventListener('input', function() { updateModalProgress(this.value); });
+        }
+
+        // Đồng bộ slider, % và Trạng thái trong Modal Chỉnh sửa Nhiệm vụ
+        const editProgressInput = document.getElementById('edit_task_tiendo_input');
+        const editProgressRange = document.getElementById('edit_task_tiendo_range');
+        const editProgressBadge = document.getElementById('edit_task_progress_badge');
+        const editStatusSelect = document.getElementById('edit_task_status_select');
+
+        function syncEditProgress(val, syncStatus = true) {
+            val = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+            if (editProgressInput) editProgressInput.value = val;
+            if (editProgressRange) editProgressRange.value = val;
+            if (editProgressBadge) editProgressBadge.textContent = val + '%';
+
+            if (syncStatus && editStatusSelect) {
+                if (val === 100) {
+                    editStatusSelect.value = 'COMPLETED';
+                } else if (val > 0 && (editStatusSelect.value === 'ASSIGNED' || editStatusSelect.value === 'COMPLETED')) {
+                    editStatusSelect.value = 'IN_PROGRESS';
+                } else if (val === 0 && (editStatusSelect.value === 'IN_PROGRESS' || editStatusSelect.value === 'COMPLETED')) {
+                    editStatusSelect.value = 'ASSIGNED';
+                }
+            }
+        }
+
+        if (editProgressInput && editProgressRange) {
+            editProgressInput.addEventListener('input', function() { syncEditProgress(this.value, true); });
+            editProgressRange.addEventListener('input', function() { syncEditProgress(this.value, true); });
+        }
+        if (editStatusSelect) {
+            editStatusSelect.addEventListener('change', function() {
+                if (this.value === 'COMPLETED') {
+                    syncEditProgress(100, false);
+                } else if (this.value === 'ASSIGNED') {
+                    syncEditProgress(0, false);
+                }
+            });
         }
     });
 </script>

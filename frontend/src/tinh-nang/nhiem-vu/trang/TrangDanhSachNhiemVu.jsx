@@ -18,7 +18,9 @@ import {
   ChevronRight,
   TrendingUp,
   FileText,
-  ExternalLink
+  ExternalLink,
+  Edit,
+  Paperclip
 } from "lucide-react";
 import PageHeader from "../../../thanh-phan/bo-cuc/TieuDeTrang";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
@@ -46,7 +48,7 @@ export default function TaskListPage() {
   const [resolutions, setResolutions] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [meta, setMeta] = useState({ total: 0, current_page: 1, total_pages: 1 });
+  const [meta, setMeta] = useState({ total: 0, current_page: 1, total_pages: 1, kpi: null });
 
   // Filters
   const [search, setSearch] = useState(searchParams.get("search") || "");
@@ -75,7 +77,8 @@ export default function TaskListPage() {
   const [progressFormData, setProgressFormData] = useState({
     progress_percentage: 50,
     report_content: "",
-    challenges: ""
+    challenges: "",
+    file: null
   });
   const [targetTaskId, setTargetTaskId] = useState(null);
 
@@ -86,9 +89,24 @@ export default function TaskListPage() {
     title: "",
     content: "",
     lead_department_id: "",
+    coordinating_department_ids: [],
     start_date: new Date().toISOString().split("T")[0],
     due_date: "",
     person_in_charge: ""
+  });
+
+  // Edit Task Modal
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    id: null,
+    title: "",
+    content: "",
+    lead_department_id: "",
+    coordinating_department_ids: [],
+    start_date: "",
+    due_date: "",
+    person_in_charge: "",
+    progress_percentage: 0
   });
 
   // Confirm Dialog
@@ -192,7 +210,8 @@ export default function TaskListPage() {
     setProgressFormData({
       progress_percentage: task.progress_percentage || 50,
       report_content: "",
-      challenges: ""
+      challenges: "",
+      file: null
     });
     setProgressModalOpen(true);
   };
@@ -282,11 +301,13 @@ export default function TaskListPage() {
           title: "",
           content: "",
           lead_department_id: "",
+          coordinating_department_ids: [],
           start_date: new Date().toISOString().split("T")[0],
           due_date: "",
           person_in_charge: ""
         });
         fetchTasks();
+        fetchAuxiliaryData();
       } else {
         toast.error(res.message || "Không thể tạo nhiệm vụ");
       }
@@ -296,11 +317,229 @@ export default function TaskListPage() {
     }
   };
 
-  // Thống kê nhanh
-  const totalTasks = tasks.length;
-  const inProgressCount = tasks.filter((t) => t.status === "IN_PROGRESS").length;
-  const completedCount = tasks.filter((t) => t.status === "COMPLETED").length;
-  const overdueCount = tasks.filter((t) => t.is_overdue || t.status === "OVERDUE").length;
+  // Mở modal chỉnh sửa nhiệm vụ & phân công đơn vị
+  const handleOpenEditModal = (task) => {
+    setEditFormData({
+      id: task.id,
+      title: task.title || "",
+      content: task.content || "",
+      lead_department_id: task.lead_department_id ? String(task.lead_department_id) : "",
+      coordinating_department_ids: Array.isArray(task.coordinating_department_ids) ? task.coordinating_department_ids.map(Number) : [],
+      start_date: task.start_date || "",
+      due_date: task.due_date || "",
+      person_in_charge: task.person_in_charge || "",
+      progress_percentage: Number(task.progress_percentage ?? 0)
+    });
+    setDetailModalOpen(false);
+    setEditModalOpen(true);
+  };
+
+  const handleUpdateTask = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await taskService.updateTask(editFormData.id, {
+        title: editFormData.title,
+        content: editFormData.content,
+        lead_department_id: Number(editFormData.lead_department_id),
+        coordinating_department_ids: editFormData.coordinating_department_ids,
+        start_date: editFormData.start_date || undefined,
+        due_date: editFormData.due_date,
+        person_in_charge: editFormData.person_in_charge,
+        progress_percentage: Math.max(0, Math.min(100, Number(editFormData.progress_percentage ?? 0)))
+      });
+      if (res.success) {
+        toast.success(res.message || "Đã cập nhật nhiệm vụ thành công!");
+        setEditModalOpen(false);
+        fetchTasks();
+        fetchAuxiliaryData();
+        handleViewDetail(editFormData.id);
+      } else {
+        toast.error(res.message || "Không thể cập nhật nhiệm vụ");
+      }
+    } catch (err) {
+      toast.error("Lỗi kết nối khi cập nhật nhiệm vụ");
+    }
+  };
+
+  // Xác nhận hoàn thành nhiệm vụ trực tiếp
+  const handleCompleteTask = (taskId) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: "Xác nhận hoàn thành nhiệm vụ",
+      message: "Xác nhận nhiệm vụ này đã hoàn thành toàn bộ yêu cầu và đạt tiến độ 100%?",
+      confirmLabel: "Xác nhận hoàn thành",
+      confirmVariant: "primary",
+      onConfirm: async () => {
+        const res = await taskService.completeTask(taskId);
+        if (res.success) {
+          toast.success(res.message);
+          fetchTasks();
+          fetchAuxiliaryData();
+          if (selectedTask && String(selectedTask.id) === String(taskId)) {
+            setSelectedTask(res.data);
+          }
+        } else {
+          toast.error(res.message || "Không thể xác nhận hoàn thành");
+        }
+      }
+    });
+  };
+
+  // Helper render các trường phân công đơn vị / người phụ trách & thời hạn dùng chung cho Tạo mới & Chỉnh sửa
+  const toggleCoordinatingDept = (formSetter, deptId) => {
+    const idNum = Number(deptId);
+    formSetter((prev) => {
+      const current = Array.isArray(prev.coordinating_department_ids) ? prev.coordinating_department_ids : [];
+      const exists = current.includes(idNum);
+      return {
+        ...prev,
+        coordinating_department_ids: exists ? current.filter((x) => x !== idNum) : [...current, idNum]
+      };
+    });
+  };
+
+  const renderAssignmentAndTimeFields = (formData, setFormData) => (
+    <>
+      <div>
+        <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+          Tên đầu việc nhiệm vụ *
+        </label>
+        <input
+          type="text"
+          required
+          placeholder="Ví dụ: Xây dựng chuẩn đầu ra ngành Kỹ thuật Robot..."
+          className="form-control"
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+        />
+      </div>
+
+      <div>
+        <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+          Nội dung chi tiết giao việc & Yêu cầu đầu ra *
+        </label>
+        <textarea
+          className="form-control"
+          rows={3}
+          required
+          placeholder="Mô tả các yêu cầu cần hoàn thành..."
+          value={formData.content}
+          onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+        />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+        <div>
+          <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+            Đơn vị chủ trì *
+          </label>
+          <select
+            className="form-control"
+            required
+            value={formData.lead_department_id}
+            onChange={(e) => {
+              const nextLead = e.target.value;
+              setFormData((prev) => ({
+                ...prev,
+                lead_department_id: nextLead,
+                coordinating_department_ids: (prev.coordinating_department_ids || []).filter((id) => String(id) !== String(nextLead))
+              }));
+            }}
+          >
+            <option value="">-- Chọn đơn vị --</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name || d.TenDonVi}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+            Người phụ trách trực tiếp
+          </label>
+          <input
+            type="text"
+            className="form-control"
+            placeholder="VD: TS. Nguyễn Văn A - Trưởng phòng..."
+            value={formData.person_in_charge || ""}
+            onChange={(e) => setFormData({ ...formData, person_in_charge: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+          Đơn vị phối hợp thực hiện (tùy chọn)
+        </label>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "6px",
+            maxHeight: "110px",
+            overflowY: "auto",
+            padding: "8px",
+            border: "1px solid var(--color-border)",
+            borderRadius: "var(--radius-md)",
+            backgroundColor: "var(--color-bg-muted)"
+          }}
+        >
+          {departments
+            .filter((d) => String(d.id) !== String(formData.lead_department_id))
+            .map((d) => {
+              const checked = Array.isArray(formData.coordinating_department_ids) && formData.coordinating_department_ids.includes(Number(d.id));
+              return (
+                <label key={d.id} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleCoordinatingDept(setFormData, d.id)}
+                  />
+                  <span>{d.name || d.TenDonVi}</span>
+                </label>
+              );
+            })}
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+        <div>
+          <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+            Ngày bắt đầu thực hiện
+          </label>
+          <input
+            type="date"
+            className="form-control"
+            value={formData.start_date || ""}
+            onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+            Hạn chót hoàn thành *
+          </label>
+          <input
+            type="date"
+            required
+            className="form-control"
+            value={formData.due_date || ""}
+            onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+          />
+        </div>
+      </div>
+    </>
+  );
+
+  // Thống kê nhanh (ưu tiên KPI toàn cục từ API)
+  const kpi = meta.kpi;
+  const totalTasks = kpi?.total ?? tasks.length;
+  const inProgressCount = kpi?.in_progress ?? tasks.filter((t) => t.status === "IN_PROGRESS" || t.status === "ASSIGNED").length;
+  const completedCount = kpi?.completed ?? tasks.filter((t) => t.status === "COMPLETED").length;
+  const overdueCount = kpi?.overdue ?? tasks.filter((t) => t.is_overdue || t.status === "OVERDUE").length;
+  const dueSoonCount = kpi?.due_soon ?? tasks.filter((t) => t.is_due_soon).length;
 
   return (
     <div>
@@ -337,48 +576,192 @@ export default function TaskListPage() {
         }
       />
 
-      {/* 1. Các thẻ số liệu tổng quan */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--space-3)", marginBottom: "var(--space-4)" }}>
-        <div className="card" style={{ padding: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", backgroundColor: "var(--color-primary-light)", color: "var(--color-primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Layers size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>Tổng số đầu việc</div>
-            <div style={{ fontSize: "var(--font-size-xl)", fontWeight: "var(--font-weight-bold)", color: "var(--color-text-primary)" }}>{meta.total || totalTasks}</div>
+      {/* Cảnh báo Sắp đến hạn / Quá hạn */}
+      {(overdueCount > 0 || dueSoonCount > 0) && (
+        <div
+          className="card"
+          style={{
+            padding: "12px 16px",
+            marginBottom: "var(--space-4)",
+            backgroundColor: overdueCount > 0 ? "#FEF2F2" : "#FFFBEB",
+            border: `1px solid ${overdueCount > 0 ? "#FECACA" : "#FDE68A"}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: overdueCount > 0 ? "#991B1B" : "#92400E" }}>
+            <AlertTriangle size={18} />
+            <span>
+              <strong>Cảnh báo thời hạn:</strong>{" "}
+              {overdueCount > 0 && `Có ${overdueCount} nhiệm vụ đã quá hạn. `}
+              {dueSoonCount > 0 && `Có ${dueSoonCount} nhiệm vụ sắp đến hạn trong 3 ngày tới. `}
+              <span style={{ opacity: 0.85 }}>(Có thể chọn ở mục Trạng thái bên dưới để lọc danh sách.)</span>
+            </span>
           </div>
         </div>
+      )}
 
-        <div className="card" style={{ padding: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", backgroundColor: "rgba(59, 130, 246, 0.1)", color: "#2563eb", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Clock size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>Đang thực hiện</div>
-            <div style={{ fontSize: "var(--font-size-xl)", fontWeight: "var(--font-weight-bold)", color: "#2563eb" }}>{inProgressCount}</div>
-          </div>
-        </div>
+      {/* Biểu đồ Tổng hợp tình hình thực hiện Nghị quyết (Đưa lên trên bộ lọc & danh sách) */}
+      {(() => {
+        const deployedResolutions = resolutions.filter((r) => (r.total_tasks || 0) > 0);
+        if (deployedResolutions.length === 0) return null;
 
-        <div className="card" style={{ padding: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", backgroundColor: "rgba(16, 185, 129, 0.1)", color: "var(--color-success)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <CheckCircle2 size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>Đã hoàn thành 100%</div>
-            <div style={{ fontSize: "var(--font-size-xl)", fontWeight: "var(--font-weight-bold)", color: "var(--color-success)" }}>{completedCount}</div>
-          </div>
-        </div>
+        const sumTotal = deployedResolutions.reduce((acc, r) => acc + (r.total_tasks || 0), 0);
+        const sumCompleted = deployedResolutions.reduce((acc, r) => acc + (r.completed_tasks || 0), 0);
+        const sumOverdue = deployedResolutions.reduce((acc, r) => acc + (r.overdue_tasks || 0), 0);
+        const sumDueSoon = deployedResolutions.reduce((acc, r) => acc + (r.due_soon_tasks || 0), 0);
+        const sumOnTrack = Math.max(0, sumTotal - sumCompleted - sumOverdue - sumDueSoon);
+        const avgPct = Math.round(
+          deployedResolutions.reduce((acc, r) => acc + (r.progress_percentage || 0), 0) / deployedResolutions.length
+        );
 
-        <div className="card" style={{ padding: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-          <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", backgroundColor: "rgba(239, 68, 68, 0.1)", color: "var(--color-danger)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <AlertTriangle size={20} />
+        const donutR = 54;
+        const donutCirc = 2 * Math.PI * donutR;
+        const safeDiv = Math.max(1, sumTotal);
+        const segments = [
+          { label: "Hoàn thành", count: sumCompleted, color: "#10B981" },
+          { label: "Đang làm", count: sumOnTrack, color: "#0284C7" },
+          { label: "Sắp đến hạn", count: sumDueSoon, color: "#F59E0B" },
+          { label: "Quá hạn", count: sumOverdue, color: "#EF4444" }
+        ];
+        let offsetAcc = 0;
+
+        return (
+          <div
+            className="card"
+            style={{
+              padding: "var(--space-5)",
+              marginBottom: "var(--space-4)",
+              background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", paddingBottom: "12px", marginBottom: "16px", borderBottom: "1px solid var(--color-border)" }}>
+              <div>
+                <h3 style={{ fontSize: "16px", fontWeight: "700", color: "var(--color-primary)", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+                  <TrendingUp size={18} />
+                  <span>Tổng hợp tình hình thực hiện Nghị quyết Hội đồng trường</span>
+                </h3>
+                <div style={{ fontSize: "12px", color: "var(--color-text-muted)", marginTop: "2px" }}>
+                  Biểu đồ trực quan cơ cấu nhiệm vụ và % tiến độ hoàn thành theo từng Nghị quyết
+                </div>
+              </div>
+              <span style={{ fontSize: "12px", fontWeight: "600", padding: "4px 10px", borderRadius: "999px", backgroundColor: "var(--color-primary-light)", color: "var(--color-primary)" }}>
+                {deployedResolutions.length} Nghị quyết đang triển khai • {sumTotal} nhiệm vụ
+              </span>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", alignItems: "stretch" }}>
+              {/* Biểu đồ tròn Donut */}
+              <div style={{ flex: "0 0 260px", maxWidth: "100%", backgroundColor: "#ffffff", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "16px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px" }}>
+                <div style={{ fontSize: "11.5px", fontWeight: "700", color: "var(--color-text-muted)", textTransform: "uppercase" }}>
+                  Cơ cấu trạng thái nhiệm vụ
+                </div>
+                <div style={{ position: "relative", width: "140px", height: "140px" }}>
+                  <svg width="140" height="140" viewBox="0 0 140 140" style={{ transform: "rotate(-90deg)" }}>
+                    <circle cx="70" cy="70" r={donutR} fill="none" stroke="#E2E8F0" strokeWidth="18" />
+                    {sumTotal > 0 &&
+                      segments.map((seg) => {
+                        if (seg.count <= 0) return null;
+                        const segLen = (seg.count / safeDiv) * donutCirc;
+                        const curOffset = offsetAcc;
+                        offsetAcc += segLen;
+                        return (
+                          <circle
+                            key={seg.label}
+                            cx="70"
+                            cy="70"
+                            r={donutR}
+                            fill="none"
+                            stroke={seg.color}
+                            strokeWidth="18"
+                            strokeDasharray={`${segLen.toFixed(2)} ${donutCirc.toFixed(2)}`}
+                            strokeDashoffset={`-${curOffset.toFixed(2)}`}
+                          />
+                        );
+                      })}
+                  </svg>
+                  <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                    <span style={{ fontSize: "22px", fontWeight: "800", color: "var(--color-primary)", lineHeight: 1.1 }}>{avgPct}%</span>
+                    <span style={{ fontSize: "11px", color: "var(--color-text-muted)", fontWeight: "600" }}>TB toàn HĐT</span>
+                  </div>
+                </div>
+                <div style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 8px" }}>
+                  {segments.map((seg) => (
+                    <div key={seg.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", backgroundColor: "#F8FAFC", border: "1px solid #EEF2F7" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <span style={{ width: "8px", height: "8px", borderRadius: "999px", backgroundColor: seg.color }} />
+                        <span>{seg.label}</span>
+                      </span>
+                      <strong>{seg.count}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Biểu đồ cột ngang từng Nghị quyết */}
+              <div style={{ flex: "1 1 380px", minWidth: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", fontWeight: "600", color: "var(--color-text-muted)", padding: "0 4px" }}>
+                  <span>TIẾN ĐỘ TỪNG NGHỊ QUYẾT</span>
+                  <span>0% • 50% • 100%</span>
+                </div>
+                {deployedResolutions.map((r) => {
+                  const pct = Math.min(100, Math.max(0, Math.round(r.progress_percentage || 0)));
+                  const totalItem = Math.max(1, r.total_tasks || 0);
+                  const onTrackItem = Math.max(0, (r.total_tasks || 0) - (r.completed_tasks || 0) - (r.overdue_tasks || 0) - (r.due_soon_tasks || 0));
+                  const barBg =
+                    pct >= 100
+                      ? "linear-gradient(90deg, #059669 0%, #10B981 100%)"
+                      : (r.overdue_tasks || 0) > 0 && pct === 0
+                      ? "linear-gradient(90deg, #DC2626 0%, #EF4444 100%)"
+                      : "linear-gradient(90deg, #003A8C 0%, #2563EB 100%)";
+
+                  return (
+                    <div key={r.id} style={{ backgroundColor: "#ffffff", border: "1px solid #E2E8F0", borderRadius: "10px", padding: "10px 12px", display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/resolutions?search=${encodeURIComponent(r.resolution_number)}`)}
+                          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "13px", fontWeight: "800", color: "var(--color-primary)" }}
+                        >
+                          {r.resolution_number}
+                        </button>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "11px" }}>
+                          <span style={{ color: "var(--color-text-muted)", fontWeight: "600" }}>
+                            {r.completed_tasks || 0}/{r.total_tasks || 0} NV xong
+                          </span>
+                          {(r.overdue_tasks || 0) > 0 && <span style={{ color: "#DC2626", fontWeight: "700" }}>{r.overdue_tasks} quá hạn</span>}
+                          {(r.due_soon_tasks || 0) > 0 && <span style={{ color: "#D97706", fontWeight: "700" }}>{r.due_soon_tasks} sắp hạn</span>}
+                          {(r.overdue_tasks || 0) === 0 && (r.due_soon_tasks || 0) === 0 && <span style={{ color: "#059669", fontWeight: "600" }}>Đúng hạn</span>}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: "12px", color: "var(--color-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={r.title}>
+                        {r.title}
+                      </div>
+                      <div style={{ height: "20px", backgroundColor: "#EEF2F6", borderRadius: "999px", overflow: "hidden", display: "flex", alignItems: "center" }}>
+                        {pct > 0 && (
+                          <div style={{ width: `${pct}%`, height: "100%", background: barBg, borderRadius: "999px", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: "8px", color: "#fff", fontSize: "11px", fontWeight: "700" }}>
+                            {pct >= 18 ? `${pct}%` : null}
+                          </div>
+                        )}
+                        {pct < 18 && <span style={{ marginLeft: "8px", fontSize: "11px", fontWeight: "700", color: "var(--color-text-secondary)" }}>{pct}%</span>}
+                      </div>
+                      <div style={{ height: "4px", backgroundColor: "#E2E8F0", borderRadius: "999px", overflow: "hidden", display: "flex" }}>
+                        {(r.completed_tasks || 0) > 0 && <div style={{ width: `${((r.completed_tasks || 0) / totalItem) * 100}%`, backgroundColor: "#10B981" }} />}
+                        {onTrackItem > 0 && <div style={{ width: `${(onTrackItem / totalItem) * 100}%`, backgroundColor: "#0284C7" }} />}
+                        {(r.due_soon_tasks || 0) > 0 && <div style={{ width: `${((r.due_soon_tasks || 0) / totalItem) * 100}%`, backgroundColor: "#F59E0B" }} />}
+                        {(r.overdue_tasks || 0) > 0 && <div style={{ width: `${((r.overdue_tasks || 0) / totalItem) * 100}%`, backgroundColor: "#EF4444" }} />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-          <div>
-            <div style={{ fontSize: "12px", color: "var(--color-text-muted)" }}>Cần đôn đốc quá hạn</div>
-            <div style={{ fontSize: "var(--font-size-xl)", fontWeight: "var(--font-weight-bold)", color: "var(--color-danger)" }}>{overdueCount}</div>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* 2. Bộ lọc & Tìm kiếm */}
       <div
@@ -431,6 +814,7 @@ export default function TaskListPage() {
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ASSIGNED">Mới giao việc</option>
             <option value="IN_PROGRESS">Đang thực hiện</option>
+            <option value="SOON_DUE">Sắp đến hạn (≤ 3 ngày)</option>
             <option value="COMPLETED">Đã hoàn thành</option>
             <option value="OVERDUE">Quá hạn tiến độ</option>
           </select>
@@ -562,12 +946,21 @@ export default function TaskListPage() {
                       </td>
 
                       <td style={{ padding: "var(--space-3) var(--space-4)", whiteSpace: "nowrap" }}>
-                        <div style={{ fontSize: "12px", color: isOverdue ? "var(--color-danger)" : "var(--color-text-primary)", fontWeight: isOverdue ? "var(--font-weight-bold)" : "normal" }}>
-                          {task.due_date || "Chưa ấn định"}
+                        <div style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
+                          Giao: {task.start_date || "--"}
                         </div>
-                        {isOverdue && (
-                          <span style={{ fontSize: "10px", color: "var(--color-danger)", display: "flex", alignItems: "center", gap: "2px" }}>
-                            <AlertTriangle size={11} /> Quá hạn
+                        <div
+                          style={{
+                            fontSize: "12px",
+                            color: isOverdue ? "var(--color-danger)" : task.is_due_soon ? "#B45309" : "var(--color-text-primary)",
+                            fontWeight: isOverdue || task.is_due_soon ? "var(--font-weight-bold)" : "normal"
+                          }}
+                        >
+                          Hạn: {task.due_date || "Chưa ấn định"}
+                        </div>
+                        {(isOverdue || task.is_due_soon) && task.deadline_alert?.label && (
+                          <span style={{ fontSize: "10.5px", color: isOverdue ? "var(--color-danger)" : "#D97706", display: "flex", alignItems: "center", gap: "3px", fontWeight: 600 }}>
+                            <AlertTriangle size={11} /> {task.deadline_alert.label}
                           </span>
                         )}
                       </td>
@@ -707,16 +1100,37 @@ export default function TaskListPage() {
                     <ExternalLink size={12} />
                   </button>
                   <StatusBadge
-                    status={selectedTask.status === "COMPLETED" ? "success" : selectedTask.is_overdue ? "danger" : "primary"}
+                    status={selectedTask.status === "COMPLETED" ? "success" : selectedTask.is_overdue ? "danger" : selectedTask.is_due_soon ? "warning" : "primary"}
                     label={selectedTask.status_label}
                     size="sm"
                   />
+                  {selectedTask.deadline_alert && (
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: "var(--font-weight-semibold)",
+                        padding: "2px 8px",
+                        borderRadius: "var(--radius-full)",
+                        backgroundColor: selectedTask.deadline_alert.level === "danger" ? "var(--color-danger-bg)" : "var(--color-warning-bg)",
+                        color: selectedTask.deadline_alert.level === "danger" ? "var(--color-danger-text)" : "var(--color-warning-text)"
+                      }}
+                    >
+                      {selectedTask.deadline_alert.label}
+                    </span>
+                  )}
                 </div>
                 <h3 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-bold)" }}>
                   {selectedTask.title}
                 </h3>
-                <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)" }}>
-                  Chủ trì: <strong>{selectedTask.lead_department}</strong> • Hạn chót: {selectedTask.due_date || "Chưa ấn định"}
+                <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
+                  <span>Chủ trì: <strong>{selectedTask.lead_department}</strong></span>
+                  {selectedTask.person_in_charge && (
+                    <span>• Phụ trách: <strong>{selectedTask.person_in_charge}</strong></span>
+                  )}
+                  {selectedTask.coordinating_departments?.length > 0 && (
+                    <span>• Phối hợp: {selectedTask.coordinating_departments.join(", ")}</span>
+                  )}
+                  <span>• Thời hạn: {selectedTask.start_date || "—"} → <strong>{selectedTask.due_date || "Chưa ấn định"}</strong></span>
                 </div>
               </div>
 
@@ -728,6 +1142,27 @@ export default function TaskListPage() {
                 ✕
               </button>
             </div>
+
+            {selectedTask.deadline_alert && (
+              <div
+                style={{
+                  padding: "var(--space-3)",
+                  borderRadius: "var(--radius-md)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--space-2)",
+                  fontSize: "var(--font-size-sm)",
+                  backgroundColor: selectedTask.deadline_alert.level === "danger" ? "var(--color-danger-bg)" : "var(--color-warning-bg)",
+                  color: selectedTask.deadline_alert.level === "danger" ? "var(--color-danger-text)" : "var(--color-warning-text)",
+                  border: `1px solid ${selectedTask.deadline_alert.level === "danger" ? "var(--color-danger)" : "var(--color-warning)"}`
+                }}
+              >
+                <AlertTriangle size={16} />
+                <span>
+                  <strong>Cảnh báo thời hạn:</strong> {selectedTask.deadline_alert.label} (Hạn chót: {selectedTask.due_date}).
+                </span>
+              </div>
+            )}
 
             {/* Nội dung giao việc */}
             <div>
@@ -803,6 +1238,36 @@ export default function TaskListPage() {
                         </div>
                       )}
 
+                      {log.documents?.length > 0 && (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "2px" }}>
+                          {log.documents.map((doc) => (
+                            <a
+                              key={doc.id}
+                              href={doc.preview_url || doc.download_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                fontSize: "11px",
+                                padding: "3px 8px",
+                                borderRadius: "var(--radius-sm)",
+                                backgroundColor: "var(--color-bg-muted)",
+                                color: "var(--color-primary)",
+                                border: "1px solid var(--color-border)",
+                                textDecoration: "none",
+                                fontWeight: "var(--font-weight-medium)"
+                              }}
+                            >
+                              <Paperclip size={11} />
+                              <span>{doc.title}</span>
+                              <ExternalLink size={10} />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px dashed var(--color-border)", paddingTop: "8px", marginTop: "4px", fontSize: "11px", color: "var(--color-text-muted)" }}>
                         <span>Người nộp: <strong>{log.reporter_name}</strong> ({log.department})</span>
 
@@ -837,7 +1302,31 @@ export default function TaskListPage() {
               )}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid var(--color-border)", paddingTop: "var(--space-3)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--color-border)", paddingTop: "var(--space-3)", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                {isSecretaryOrChair && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleOpenEditModal(selectedTask)}
+                  >
+                    <Edit size={14} />
+                    <span>Sửa phân công & Thời hạn</span>
+                  </button>
+                )}
+                {isSecretaryOrChair && selectedTask.status !== "COMPLETED" && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ backgroundColor: "var(--color-success)", borderColor: "var(--color-success)" }}
+                    onClick={() => handleCompleteTask(selectedTask.id)}
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>Xác nhận hoàn thành</span>
+                  </button>
+                )}
+              </div>
+
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -939,6 +1428,25 @@ export default function TaskListPage() {
                 />
               </div>
 
+              {/* Đính kèm minh chứng */}
+              <div>
+                <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+                  Tài liệu minh chứng đính kèm (PDF, Word, Excel, Ảnh — tối đa 20MB)
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                  className="form-control"
+                  onChange={(e) => setProgressFormData({ ...progressFormData, file: e.target.files?.[0] || null })}
+                />
+                {progressFormData.file && (
+                  <div style={{ fontSize: "11px", color: "var(--color-primary)", marginTop: "4px", display: "flex", alignItems: "center", gap: "4px" }}>
+                    <Paperclip size={11} />
+                    <span>Đã chọn: {progressFormData.file.name}</span>
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
                 <button
                   type="button"
@@ -980,7 +1488,9 @@ export default function TaskListPage() {
             className="card"
             style={{
               width: "100%",
-              maxWidth: "600px",
+              maxWidth: "640px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               padding: "var(--space-5)",
               display: "flex",
               flexDirection: "column",
@@ -1021,70 +1531,7 @@ export default function TaskListPage() {
                 </select>
               </div>
 
-              {/* Tên nhiệm vụ */}
-              <div>
-                <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
-                  Tên đầu việc nhiệm vụ *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Xây dựng chuẩn đầu ra ngành Kỹ thuật Robot..."
-                  className="form-control"
-                  value={createFormData.title}
-                  onChange={(e) => setCreateFormData({ ...createFormData, title: e.target.value })}
-                />
-              </div>
-
-              {/* Nội dung giao việc */}
-              <div>
-                <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
-                  Nội dung chi tiết giao việc & Yêu cầu đầu ra *
-                </label>
-                <textarea
-                  className="form-control"
-                  rows={3}
-                  required
-                  placeholder="Mô tả các yêu cầu cần hoàn thành..."
-                  value={createFormData.content}
-                  onChange={(e) => setCreateFormData({ ...createFormData, content: e.target.value })}
-                />
-              </div>
-
-              {/* Đơn vị chủ trì & Người phụ trách */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-                <div>
-                  <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
-                    Đơn vị chủ trì *
-                  </label>
-                  <select
-                    className="form-control"
-                    required
-                    value={createFormData.lead_department_id}
-                    onChange={(e) => setCreateFormData({ ...createFormData, lead_department_id: e.target.value })}
-                  >
-                    <option value="">-- Chọn đơn vị --</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name || d.TenDonVi}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
-                    Hạn chót hoàn thành *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    className="form-control"
-                    value={createFormData.due_date}
-                    onChange={(e) => setCreateFormData({ ...createFormData, due_date: e.target.value })}
-                  />
-                </div>
-              </div>
+              {renderAssignmentAndTimeFields(createFormData, setCreateFormData)}
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
                 <button
@@ -1099,6 +1546,100 @@ export default function TaskListPage() {
                   className="btn btn-primary"
                 >
                   Phân rã nhiệm vụ
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Chỉnh sửa phân công & thời hạn nhiệm vụ */}
+      {editModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "var(--space-4)"
+          }}
+        >
+          <div
+            className="card"
+            style={{
+              width: "100%",
+              maxWidth: "640px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "var(--space-5)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-4)"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h3 style={{ fontSize: "var(--font-size-base)", fontWeight: "var(--font-weight-bold)" }}>
+                Cập nhật phân công đơn vị & Thời gian thực hiện
+              </h3>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setEditModalOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTask} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              {renderAssignmentAndTimeFields(editFormData, setEditFormData)}
+
+              <div style={{ padding: "12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", backgroundColor: "var(--color-bg-muted)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <label className="form-label" style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>
+                    Tiến độ thực hiện (%) — đồng bộ Báo cáo tiến độ
+                  </label>
+                  <strong style={{ color: "var(--color-primary)" }}>{editFormData.progress_percentage ?? 0}%</strong>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    className="form-control"
+                    style={{ width: "84px", textAlign: "center", fontWeight: 700 }}
+                    value={editFormData.progress_percentage ?? 0}
+                    onChange={(e) => setEditFormData({ ...editFormData, progress_percentage: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
+                  />
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    style={{ flex: 1, accentColor: "var(--color-primary)" }}
+                    value={editFormData.progress_percentage ?? 0}
+                    onChange={(e) => setEditFormData({ ...editFormData, progress_percentage: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setEditModalOpen(false)}
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                >
+                  Lưu thay đổi
                 </button>
               </div>
             </form>
