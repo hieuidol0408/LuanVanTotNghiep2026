@@ -465,10 +465,10 @@
                 Nghị quyết căn cứ ban hành <span style="color: var(--color-danger);">*</span>
             </label>
             <select name="MaNghiQuyet" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                <option value="">-- Chọn Nghị quyết đã ban hành --</option>
-                @foreach(($publishedResolutions ?? $resolutions) as $res)
-                    <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet') == $res->MaNghiQuyet ? 'selected' : '' }}>
-                        {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 70) }}
+                <option value="">-- Chọn Nghị quyết căn cứ (đã tạo hoặc có sẵn) --</option>
+                @foreach($resolutions as $res)
+                    <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet', request('resolution_id')) == $res->MaNghiQuyet ? 'selected' : '' }}>
+                        {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 65) }} ({{ $res->TrangThai }})
                     </option>
                 @endforeach
             </select>
@@ -569,13 +569,14 @@
         {{-- 6. Mô tả chi tiết --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Mô tả chi tiết nội dung nhiệm vụ
+                Mô tả chi tiết nội dung nhiệm vụ <span style="color: var(--color-danger);">*</span>
             </label>
             <textarea 
                 name="NoiDung" 
                 rows="3" 
-                class="stu-form-control" 
+                class="stu-form-control @error('NoiDung') is-invalid @enderror" 
                 placeholder="Yêu cầu kết quả đầu ra, các mốc thời gian cụ thể..."
+                required
                 style="font-size: 13px;"
             >{{ old('NoiDung') }}</textarea>
         </div>

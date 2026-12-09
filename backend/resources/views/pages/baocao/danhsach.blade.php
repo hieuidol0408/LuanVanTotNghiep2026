@@ -28,9 +28,9 @@
 
     {{-- Bộ lọc & Tìm kiếm --}}
     <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
-        <form method="GET" action="{{ route('task-reports.index') }}" class="stu-grid" style="grid-template-columns: 2fr 1.4fr 1.5fr auto auto; gap: 14px; align-items: flex-end;">
+        <form method="GET" action="{{ route('task-reports.index') }}" class="stu-filter-bar">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
-            <div class="stu-form-group" style="margin-bottom: 0;">
+            <div class="stu-form-group stu-filter-field-wide">
                 <label class="stu-form-label">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <span>Tìm kiếm báo cáo</span>
@@ -40,7 +40,7 @@
                     <input type="text" name="search" value="{{ request('search') }}" class="stu-form-control" style="padding-left: 36px;" placeholder="Mã báo cáo (#BC-...), nhiệm vụ (#NV-...), đơn vị...">
                 </div>
             </div>
-            <div class="stu-form-group" style="margin-bottom: 0;">
+            <div class="stu-form-group stu-filter-field">
                 <label class="stu-form-label">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>Trạng thái thẩm định</span>
@@ -52,7 +52,7 @@
                     <option value="REJECTED" {{ request('status') === 'REJECTED' ? 'selected' : '' }}>Yêu cầu bổ sung (REJECTED)</option>
                 </select>
             </div>
-            <div class="stu-form-group" style="margin-bottom: 0;">
+            <div class="stu-form-group stu-filter-field">
                 <label class="stu-form-label">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                     <span>Đơn vị thực hiện</span>
@@ -66,13 +66,11 @@
                     @endforeach
                 </select>
             </div>
-            <div>
+            <div class="stu-filter-actions">
                 <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>Lọc</span>
                 </button>
-            </div>
-            <div>
                 <a href="{{ route('task-reports.index') }}" class="stu-btn stu-btn-ghost" style="height: 38px; padding: 0 14px;" title="Đặt lại bộ lọc về mặc định">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đặt lại</span>
@@ -82,20 +80,18 @@
     </div>
 
     {{-- Bảng danh sách Báo cáo --}}
-    <div class="card border-0 shadow-sm">
-        <div class="table-responsive">
-            <x-bang-du-lieu>
-                <x-slot:thead>
-                    <tr>
-                        <th style="width: 80px;">Mã BC</th>
-                        <th>Nhiệm vụ &amp; Nghị quyết</th>
-                        <th>Đơn vị báo cáo</th>
-                        <th style="width: 120px;">Tiến độ</th>
-                        <th>Ngày gửi</th>
-                        <th style="width: 150px;">Trạng thái</th>
-                        <th style="width: 110px;" class="text-end">Thao tác</th>
-                    </tr>
-                </x-slot:thead>
+    <x-bang-du-lieu>
+        <x-slot:thead>
+            <tr>
+                <th style="width: 78px;">Mã BC</th>
+                <th>Nhiệm vụ &amp; Nghị quyết</th>
+                <th>Đơn vị báo cáo</th>
+                <th style="width: 115px;">Tiến độ</th>
+                <th style="width: 110px;">Ngày gửi</th>
+                <th style="width: 150px;">Trạng thái</th>
+                <th class="col-actions" style="width: 126px;">Thao tác</th>
+            </tr>
+        </x-slot:thead>
 
                 @forelse($reports as $rpt)
                     @php
@@ -158,19 +154,21 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="text-end" style="white-space: nowrap;">
-                            <a href="{{ route('task-reports.show', $rpt->MaBaoCao) }}" class="btn btn-sm btn-outline-primary" title="Xem chi tiết & Thẩm định">
-                                <i class="bi bi-eye"></i> Xem
-                            </a>
-                            @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
-                                <form method="POST" action="{{ route('task-reports.destroy', $rpt->MaBaoCao) }}" style="display:inline-block; margin-left:4px;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn báo cáo #BC-{{ $rpt->MaBaoCao }} khỏi danh sách? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Ẩn báo cáo (Bảo toàn dữ liệu)">
-                                        <i class="bi bi-eye-slash"></i> Ẩn
-                                    </button>
-                                </form>
-                            @endif
+                        <td class="col-actions">
+                            <div class="stu-table-actions-group">
+                                <a href="{{ route('task-reports.show', $rpt->MaBaoCao) }}" class="stu-btn stu-btn-outline stu-btn-sm" title="Xem chi tiết & Thẩm định">
+                                    <i class="bi bi-eye"></i> Xem
+                                </a>
+                                @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
+                                    <form method="POST" action="{{ route('task-reports.destroy', $rpt->MaBaoCao) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn báo cáo #BC-{{ $rpt->MaBaoCao }} khỏi danh sách? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="stu-btn stu-btn-secondary stu-btn-sm" title="Ẩn báo cáo (Bảo toàn dữ liệu)">
+                                            <i class="bi bi-eye-slash"></i> Ẩn
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -181,12 +179,10 @@
                         </td>
                     </tr>
                 @endforelse
-            </x-bang-du-lieu>
-        </div>
+    </x-bang-du-lieu>
 
-        <div class="stu-mt-6" style="width: 100%;">
+    <div class="stu-mt-6" style="width: 100%;">
         {{ $reports->links() }}
-    </div>
     </div>
 </div>
 

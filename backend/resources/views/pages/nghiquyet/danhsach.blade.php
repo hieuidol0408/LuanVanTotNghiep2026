@@ -208,7 +208,7 @@
                             <span style="color: var(--color-text-muted);">#{{ $res->MaPhienHop }}</span>
                         @endif
                     </td>
-                    <td class="col-actions" style="text-align: right; white-space: nowrap; width: 108px;">
+                    <td class="col-actions" style="text-align: right; white-space: nowrap;">
                         <div class="stu-actions-2x2">
                             {{-- Hàng 1 (Trên): Xem & Sửa --}}
                             <a href="{{ route('resolutions.show', $res->MaNghiQuyet) }}" class="stu-btn-2x2 btn-view" title="Xem chi tiết toàn văn">
@@ -288,7 +288,7 @@
                     type="text" 
                     name="SoNghiQuyet" 
                     id="modalSoNghiQuyet"
-                    value="{{ old('SoNghiQuyet', '0' . ($resolutions->total() + 1) . '/NQ-HĐT-' . date('Y')) }}" 
+                    value="{{ old('SoNghiQuyet', $suggestedResolutionNumber ?? (str_pad((string) ($resolutions->total() + 1), 2, '0', STR_PAD_LEFT) . '/NQ-HĐT-' . date('Y'))) }}" 
                     class="stu-form-control" 
                     placeholder="Ví dụ: 08/NQ-HĐT-2026" 
                     required

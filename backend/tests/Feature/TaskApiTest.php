@@ -369,5 +369,15 @@ class TaskApiTest extends TestCase
             'TienDo' => 100,
             'TrangThaiXacNhan' => 'APPROVED',
         ]);
+
+        // Kiểm tra đổi liên kết resolution_id qua PUT /api/v1/tasks/{id}
+        $otherResolution = NghiQuyet::where('MaNghiQuyet', '!=', $resolution->MaNghiQuyet)->first();
+        if ($otherResolution) {
+            $relinkRes = $this->actingAs($secretary, 'sanctum')->putJson("/api/v1/tasks/{$task->MaNhiemVu}", [
+                'resolution_id' => $otherResolution->MaNghiQuyet,
+            ]);
+            $relinkRes->assertStatus(200)
+                ->assertJsonPath('data.resolution_id', (string) $otherResolution->MaNghiQuyet);
+        }
     }
 }

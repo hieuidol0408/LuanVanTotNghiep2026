@@ -85,32 +85,41 @@ class BangDieuHanhWebController extends Controller
             })->count();
         }
 
-        // 2. DANH SÁCH PHIÊN HỌP SẮP TỚI (Tối đa 5 phiên)
+        // 2. DANH SÁCH PHIÊN HỌP SẮP TỚI (Tối đa 4 phiên gọn gàng trên Dashboard)
         $upcomingMeetings = PhienHop::orderBy('ThoiGianBatDau', 'desc')
-            ->take(5)
+            ->take(4)
             ->get();
 
-        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Tối đa 5 nghị quyết)
+        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Tối đa 4 nghị quyết)
         $recentResolutions = NghiQuyet::with('phienHop')
-            ->orderBy('NgayBanHanh', 'desc')
-            ->take(5)
+            ->orderByDesc('NgayBanHanh')
+            ->orderByDesc('MaNghiQuyet')
+            ->take(4)
             ->get();
 
-        // 4. DANH SÁCH THEO DÕI NHIỆM VỤ (Tối đa 5 nhiệm vụ)
-        $trackedTasksQuery = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
-            ->orderBy('NgayHoanThanh', 'asc');
-        if ($role === 'EXECUTING_UNIT' && $deptId) {
-            $trackedTasksQuery->whereHas('phanCongNhiemVu', function ($q) use ($deptId) {
-                $q->where('MaDonVi', $deptId);
-            });
-        }
-        $trackedTasks = $trackedTasksQuery->take(5)->get();
+        // 4. DANH SÁCH THEO DÕI NHIỆM VỤ (Ưu tiên quá hạn/sắp hạn/đang làm lên trước, tối đa 4 mục)
+        $trackedTasks = $allScopedTasks
+            ->loadMissing(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
+            ->sortBy(function (NhiemVu $task) {
+                $priority = match (true) {
+                    $task->isOverdue() => 0,
+                    $task->isDueSoon() => 1,
+                    ! $task->isCompleted() => 2,
+                    default => 3,
+                };
+                $dueKey = $task->NgayHoanThanh ? $task->NgayHoanThanh->format('Y-m-d') : '9999-12-31';
 
-        // 5. DANH SÁCH BÁO CÁO TIẾN ĐỘ CHỜ DUYỆT (Tối đa 5 báo cáo)
+                return sprintf('%d-%s-%06d', $priority, $dueKey, $task->MaNhiemVu);
+            })
+            ->take(4)
+            ->values();
+
+        // 5. DANH SÁCH BÁO CÁO TIẾN ĐỘ CHỜ DUYỆT (Tối đa 4 báo cáo)
         $pendingReports = BaoCao::with(['phanCongNhiemVu.nhiemVu', 'phanCongNhiemVu.donVi', 'nguoiDung'])
             ->whereIn('TrangThaiXacNhan', ['Chờ kiểm tra', 'PENDING', 'CHỜ DUYỆT'])
-            ->orderBy('NgayBaoCao', 'desc')
-            ->take(5)
+            ->orderByDesc('NgayBaoCao')
+            ->orderByDesc('MaBaoCao')
+            ->take(4)
             ->get();
 
         // 6. DANH SÁCH HỒ SƠ TRÌNH GẦN ĐÂY (Dành cho Đơn vị trình & Hội đồng)
@@ -119,7 +128,7 @@ class BangDieuHanhWebController extends Controller
         if ($role === 'UNIT_REP' && $deptId) {
             $recentDossiersQuery->where('MaDonVi', $deptId);
         }
-        $recentDossiers = $recentDossiersQuery->take(5)->get();
+        $recentDossiers = $recentDossiersQuery->take(4)->get();
 
         // 7. GÓI DỮ LIỆU CHUYỂN QUA VIEW
         $kpi = [

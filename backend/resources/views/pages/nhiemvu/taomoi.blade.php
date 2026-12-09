@@ -6,7 +6,6 @@
 <div class="stu-page-container">
     <div class="stu-page-header stu-mb-6">
         <x-thanh-dieu-huong :items="[
-            'Bảng điều hành' => route('dashboard'),
             'Quản lý Nhiệm vụ' => route('tasks.index'),
             'Giao nhiệm vụ mới' => null
         ]" />
@@ -54,17 +53,17 @@
                     </div>
 
                     <div class="col-md-12">
-                        <label class="form-label fw-semibold">Nghị quyết căn cứ <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">Nghị quyết căn cứ ban hành <span class="text-danger">*</span></label>
                         <select name="MaNghiQuyet" class="form-select @error('MaNghiQuyet') is-invalid @enderror" required>
-                            <option value="">-- Chọn Nghị quyết đã ban hành (PUBLISHED) --</option>
+                            <option value="">-- Chọn Nghị quyết căn cứ (đã tạo hoặc có sẵn) --</option>
                             @foreach($resolutions as $res)
                                 <option value="{{ $res->MaNghiQuyet }}" 
                                     {{ old('MaNghiQuyet', $selectedResolutionId) == $res->MaNghiQuyet ? 'selected' : '' }}>
-                                    {{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }}
+                                    {{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})
                                 </option>
                             @endforeach
                         </select>
-                        <div class="form-text">Chỉ được phân công nhiệm vụ từ các Nghị quyết đã hoàn tất quy trình ký và công bố.</div>
+                        <div class="form-text">Hiển thị toàn bộ Nghị quyết đã công bố, đã ký hoặc dự thảo vừa khởi tạo trong hệ thống.</div>
                     </div>
 
                     <div class="col-12">
@@ -75,9 +74,9 @@
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Nội dung chi tiết &amp; Yêu cầu sản phẩm</label>
+                        <label class="form-label fw-semibold">Nội dung chi tiết &amp; Yêu cầu sản phẩm <span class="text-danger">*</span></label>
                         <textarea name="NoiDung" rows="4" class="form-control @error('NoiDung') is-invalid @enderror" 
-                                  placeholder="Mô tả cụ thể các mục tiêu cần đạt được, các mốc thời gian trung gian, sản phẩm chuyển giao bàn giao...">{{ old('NoiDung') }}</textarea>
+                                  placeholder="Mô tả cụ thể các mục tiêu cần đạt được, các mốc thời gian trung gian, sản phẩm chuyển giao bàn giao..." required>{{ old('NoiDung') }}</textarea>
                     </div>
                 </div>
 

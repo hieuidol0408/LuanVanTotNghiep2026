@@ -138,13 +138,8 @@ class NhiemVuWebController extends Controller
         }
 
         $tasks = $query->orderBy('MaNhiemVu', 'asc')->paginate($perPage)->withQueryString();
-        $resolutions = NghiQuyet::orderByDesc('MaNghiQuyet')->get(['MaNghiQuyet', 'SoNghiQuyet', 'TrichYeu', 'TrangThai']);
-        $publishedResolutions = $resolutions->filter(function ($r) {
-            return in_array($r->TrangThai, ['PUBLISHED', 'Đã công bố hiệu lực', 'Đã công bố'], true);
-        })->values();
-        if ($publishedResolutions->isEmpty()) {
-            $publishedResolutions = $resolutions;
-        }
+        $resolutions = NghiQuyet::availableForTaskAssignment();
+        $publishedResolutions = $resolutions;
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
 
@@ -196,9 +191,7 @@ class NhiemVuWebController extends Controller
             return redirect()->route('tasks.index')->with('error', 'Đơn vị thực hiện không có quyền giao nhiệm vụ mới.');
         }
 
-        $resolutions = NghiQuyet::whereIn('TrangThai', ['PUBLISHED', 'Đã công bố hiệu lực', 'Đã công bố'])
-            ->orderByDesc('NgayBanHanh')
-            ->get(['MaNghiQuyet', 'SoNghiQuyet', 'TrichYeu']);
+        $resolutions = NghiQuyet::availableForTaskAssignment();
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
         $selectedResolutionId = $request->query('resolution_id');
@@ -221,7 +214,7 @@ class NhiemVuWebController extends Controller
         $request->validate([
             'MaNghiQuyet' => 'required|exists:nghi_quyet,MaNghiQuyet',
             'TenNhiemVu' => 'required|string|max:255',
-            'NoiDung' => 'nullable|string',
+            'NoiDung' => 'required|string',
             'NgayGiao' => 'required|date',
             'NgayHoanThanh' => 'required|date|after_or_equal:NgayGiao',
             'chu_tri_don_vi_id' => 'required|exists:don_vi,MaDonVi',
@@ -231,6 +224,7 @@ class NhiemVuWebController extends Controller
         ], [
             'MaNghiQuyet.required' => 'Vui lòng chọn Nghị quyết căn cứ.',
             'TenNhiemVu.required' => 'Tên nhiệm vụ không được để trống.',
+            'NoiDung.required' => 'Vui lòng nhập mô tả chi tiết nội dung nhiệm vụ.',
             'NgayGiao.required' => 'Vui lòng chọn ngày giao nhiệm vụ.',
             'NgayHoanThanh.required' => 'Vui lòng chọn hạn hoàn thành nhiệm vụ.',
             'NgayHoanThanh.after_or_equal' => 'Hạn hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ.',
@@ -252,7 +246,7 @@ class NhiemVuWebController extends Controller
             $task = NhiemVu::create([
                 'MaNghiQuyet' => $request->MaNghiQuyet,
                 'TenNhiemVu' => $trimmedTaskName,
-                'NoiDung' => $request->NoiDung,
+                'NoiDung' => $request->input('NoiDung') ?? '',
                 'NgayGiao' => $request->NgayGiao,
                 'NgayGiaoNhiemVu' => $request->NgayGiao,
                 'NgayHoanThanh' => $request->NgayHoanThanh,
@@ -326,8 +320,9 @@ class NhiemVuWebController extends Controller
         $currentProgress = $task->currentProgress();
         $deadlineAlert = $task->deadlineAlertInfo();
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $resolutions = NghiQuyet::availableForTaskAssignment();
 
-        return view('pages.nhiemvu.chitiet', compact('task', 'allReports', 'currentProgress', 'deadlineAlert', 'departments'));
+        return view('pages.nhiemvu.chitiet', compact('task', 'allReports', 'currentProgress', 'deadlineAlert', 'departments', 'resolutions'));
     }
 
     /**
@@ -351,8 +346,9 @@ class NhiemVuWebController extends Controller
         $task = NhiemVu::with('phanCongNhiemVu')->findOrFail($id);
 
         $request->validate([
+            'MaNghiQuyet' => 'nullable|exists:nghi_quyet,MaNghiQuyet',
             'TenNhiemVu' => 'required|string|max:255',
-            'NoiDung' => 'nullable|string',
+            'NoiDung' => 'required|string',
             'NgayGiao' => 'required|date',
             'NgayHoanThanh' => 'required|date|after_or_equal:NgayGiao',
             'TrangThai' => 'nullable|string|in:ASSIGNED,IN_PROGRESS,COMPLETED,OVERDUE',
@@ -362,6 +358,8 @@ class NhiemVuWebController extends Controller
             'chu_tri_nguoi_phu_trach' => 'nullable|string|max:255',
             'phoi_hop_don_vi_ids' => 'nullable|array',
             'phoi_hop_don_vi_ids.*' => 'exists:don_vi,MaDonVi',
+        ], [
+            'NoiDung.required' => 'Vui lòng nhập mô tả chi tiết nội dung nhiệm vụ.',
         ]);
 
         $oldProgress = $task->currentProgress();
@@ -398,6 +396,7 @@ class NhiemVuWebController extends Controller
 
         DB::transaction(function () use ($request, $user, $task, $normalizedStatus, $isCompleted, $effectiveProgress, $oldProgress) {
             $task->update([
+                'MaNghiQuyet' => $request->filled('MaNghiQuyet') ? $request->MaNghiQuyet : $task->MaNghiQuyet,
                 'TenNhiemVu' => $request->TenNhiemVu,
                 'NoiDung' => $request->input('NoiDung') ?? ($task->NoiDung ?? ''),
                 'NgayGiao' => $request->NgayGiao,

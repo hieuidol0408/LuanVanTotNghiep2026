@@ -117,11 +117,15 @@ class TaiLieuWebController extends Controller
      */
     public function view(int $id): Response|RedirectResponse
     {
-        $user = Auth::user();
         $doc = TaiLieu::findOrFail($id);
 
-        $isCouncilMember = $user && in_array($user->role, ['CHAIR', 'VICE_CHAIR', 'SECRETARY', 'MEMBER', 'ADMIN']);
-        if ($doc->LoaiTaiLieu === 'INTERNAL' && !$isCouncilMember) {
+        if (!$this->canAccessDocument($doc)) {
+            if (request()->expectsJson() || request()->boolean('raw')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bạn không có thẩm quyền xem tài liệu nội bộ này.',
+                ], 403);
+            }
             return back()->with('error', 'Bạn không có thẩm quyền xem tài liệu nội bộ này.');
         }
 
@@ -150,7 +154,16 @@ class TaiLieuWebController extends Controller
             return response()->file($realPath, [
                 'Content-Type' => $mime,
                 'Content-Disposition' => 'inline; filename="' . rawurlencode($doc->TenTaiLieu) . '"',
+                'X-Content-Type-Options' => 'nosniff',
             ]);
+        }
+
+        if (request()->expectsJson() || request()->boolean('raw')) {
+            return response()->json([
+                'success' => false,
+                'file_missing' => true,
+                'message' => 'Tệp tài liệu vật lý chưa tồn tại trên máy chủ.',
+            ], 404);
         }
 
         return redirect()->route('documents.preview', $id);
@@ -161,11 +174,9 @@ class TaiLieuWebController extends Controller
      */
     public function preview(int $id): View|RedirectResponse
     {
-        $user = Auth::user();
         $doc = TaiLieu::with(['hoSoTrinh', 'phienHop', 'nghiQuyet'])->findOrFail($id);
 
-        $isCouncilMember = $user && in_array($user->role, ['CHAIR', 'VICE_CHAIR', 'SECRETARY', 'MEMBER', 'ADMIN']);
-        if ($doc->LoaiTaiLieu === 'INTERNAL' && !$isCouncilMember) {
+        if (!$this->canAccessDocument($doc)) {
             return redirect()->route('submissions.index')->with('error', 'Bạn không có thẩm quyền xem tài liệu nội bộ này.');
         }
 
@@ -182,26 +193,18 @@ class TaiLieuWebController extends Controller
             $backUrl = url()->previous();
         }
 
-        $realPath = $this->getRealFilePath($doc);
-        $ext = strtolower($doc->DinhDang ?: pathinfo($realPath ?: $doc->DuongDan, PATHINFO_EXTENSION));
+        $payload = $this->buildPreviewPayload($doc);
 
-        $previewHtml = '';
-        $sheets = [];
-        $slides = [];
-
-        if ($realPath && file_exists($realPath)) {
-            if (in_array($ext, ['docx', 'doc'])) {
-                $previewHtml = $this->previewService->convertDocxToHtml($realPath);
-            } elseif (in_array($ext, ['xlsx', 'xls'])) {
-                $res = $this->previewService->convertXlsxToHtml($realPath);
-                $sheets = $res['sheets'] ?? [];
-            } elseif (in_array($ext, ['pptx', 'ppt'])) {
-                $res = $this->previewService->convertPptxToHtml($realPath);
-                $slides = $res['slides'] ?? [];
-            }
-        }
-
-        return view('pages.tailieu.xemtruoc', compact('doc', 'ext', 'previewHtml', 'sheets', 'slides', 'realPath', 'backUrl'));
+        return view('pages.tailieu.xemtruoc', [
+            'doc' => $doc,
+            'ext' => $payload['ext'],
+            'fileExists' => $payload['file_exists'],
+            'previewHtml' => $payload['html'],
+            'sheets' => $payload['sheets'],
+            'slides' => $payload['slides'],
+            'realPath' => $payload['real_path'],
+            'backUrl' => $backUrl,
+        ]);
     }
 
     /**
@@ -209,55 +212,91 @@ class TaiLieuWebController extends Controller
      */
     public function content(int $id): JsonResponse
     {
-        $user = Auth::user();
         $doc = TaiLieu::findOrFail($id);
 
-        $isCouncilMember = $user && in_array($user->role, ['CHAIR', 'VICE_CHAIR', 'SECRETARY', 'MEMBER', 'ADMIN']);
-        if ($doc->LoaiTaiLieu === 'INTERNAL' && !$isCouncilMember) {
+        if (!$this->canAccessDocument($doc)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bạn không có quyền truy cập tài liệu này.',
             ], 403);
         }
 
-        $realPath = $this->getRealFilePath($doc);
-        $ext = strtolower($doc->DinhDang ?: pathinfo($realPath ?: $doc->DuongDan, PATHINFO_EXTENSION));
-
-        $html = '';
-        $sheets = [];
-        $slides = [];
-
-        if ($realPath && file_exists($realPath)) {
-            if (in_array($ext, ['docx', 'doc'])) {
-                $html = $this->previewService->convertDocxToHtml($realPath);
-            } elseif (in_array($ext, ['xlsx', 'xls'])) {
-                $res = $this->previewService->convertXlsxToHtml($realPath);
-                $sheets = $res['sheets'] ?? [];
-            } elseif (in_array($ext, ['pptx', 'ppt'])) {
-                $res = $this->previewService->convertPptxToHtml($realPath);
-                $slides = $res['slides'] ?? [];
-            } elseif (in_array($ext, ['txt', 'csv'])) {
-                $content = file_get_contents($realPath);
-                $html = '<pre style="padding:16px; background:#f8fafc; border-radius:6px; font-size:13px; line-height:1.5;">' . htmlspecialchars($content) . '</pre>';
-            }
-        }
+        $payload = $this->buildPreviewPayload($doc);
 
         return response()->json([
             'success' => true,
             'id' => $doc->MaTaiLieu,
             'title' => $doc->TenTaiLieu,
             'type' => $doc->LoaiTaiLieu ?? 'Tài liệu đính kèm',
-            'extension' => $ext,
+            'extension' => $payload['ext'],
+            'file_exists' => $payload['file_exists'],
             'size' => $doc->DungLuong,
             'size_formatted' => $doc->DungLuong ? number_format($doc->DungLuong / 1024, 1) . ' KB' : '—',
-            'file_url' => asset($doc->DuongDan),
             'view_url' => route('documents.view', $doc->MaTaiLieu),
             'preview_url' => route('documents.preview', $doc->MaTaiLieu),
             'download_url' => route('documents.download', $doc->MaTaiLieu),
+            'html' => $payload['html'],
+            'sheets' => $payload['sheets'],
+            'slides' => $payload['slides'],
+        ]);
+    }
+
+    /**
+     * Kiểm tra quyền xem/tải tài liệu (chặn tài liệu INTERNAL với đơn vị ngoài HĐT).
+     */
+    protected function canAccessDocument(TaiLieu $doc): bool
+    {
+        if ($doc->LoaiTaiLieu !== 'INTERNAL') {
+            return true;
+        }
+
+        $user = Auth::user();
+        return $user && in_array($user->role, ['CHAIR', 'VICE_CHAIR', 'SECRETARY', 'MEMBER', 'ADMIN']);
+    }
+
+    /**
+     * Chuẩn bị nội dung xem trước dùng chung cho cả trang `preview()` và API modal `content()`.
+     *
+     * @return array{ext: string, file_exists: bool, real_path: ?string, html: string, sheets: array, slides: array}
+     */
+    protected function buildPreviewPayload(TaiLieu $doc): array
+    {
+        $realPath = $this->getRealFilePath($doc);
+        $ext = strtolower($doc->DinhDang ?: pathinfo($realPath ?: $doc->DuongDan, PATHINFO_EXTENSION));
+        $fileExists = ($realPath !== null && file_exists($realPath));
+
+        $html = '';
+        $sheets = [];
+        $slides = [];
+
+        if ($fileExists) {
+            if (in_array($ext, ['docx', 'doc'])) {
+                $html = $this->previewService->convertDocxToHtml($realPath);
+            } elseif ($ext === 'xls') {
+                $html = $this->previewService->legacyOfficeNotice('XLS', '.xlsx hoặc .pdf');
+            } elseif ($ext === 'xlsx') {
+                $res = $this->previewService->convertXlsxToHtml($realPath);
+                $sheets = $res['sheets'] ?? [];
+            } elseif ($ext === 'ppt') {
+                $html = $this->previewService->legacyOfficeNotice('PPT', '.pptx hoặc .pdf');
+            } elseif ($ext === 'pptx') {
+                $res = $this->previewService->convertPptxToHtml($realPath);
+                $slides = $res['slides'] ?? [];
+            } elseif (in_array($ext, ['txt', 'csv'])) {
+                $content = file_get_contents($realPath);
+                $html = '<pre style="padding:16px; background:#f8fafc; border-radius:6px; font-size:13px; line-height:1.55; white-space:pre-wrap; word-break:break-word;">'
+                    . htmlspecialchars((string) $content) . '</pre>';
+            }
+        }
+
+        return [
+            'ext' => $ext,
+            'file_exists' => $fileExists,
+            'real_path' => $realPath,
             'html' => $html,
             'sheets' => $sheets,
             'slides' => $slides,
-        ]);
+        ];
     }
 
     /**

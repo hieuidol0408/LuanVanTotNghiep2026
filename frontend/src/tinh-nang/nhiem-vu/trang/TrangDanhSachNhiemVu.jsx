@@ -99,6 +99,7 @@ export default function TaskListPage() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({
     id: null,
+    resolution_id: "",
     title: "",
     content: "",
     lead_department_id: "",
@@ -126,7 +127,7 @@ export default function TaskListPage() {
     try {
       const resRes = await resolutionService.getResolutions({ perPage: 100 });
       if (resRes.success && resRes.data) {
-        setResolutions(resRes.data);
+        setResolutions([...resRes.data].sort((a, b) => Number(b.id) - Number(a.id)));
       }
 
       // Tải danh sách đơn vị từ endpoint nội bộ hoặc mock
@@ -286,6 +287,10 @@ export default function TaskListPage() {
       toast.error("Vui lòng nhập tên nhiệm vụ");
       return;
     }
+    if (!createFormData.content.trim()) {
+      toast.error("Vui lòng nhập mô tả chi tiết nội dung nhiệm vụ");
+      return;
+    }
     if (!createFormData.due_date) {
       toast.error("Vui lòng chọn hạn chót hoàn thành");
       return;
@@ -321,6 +326,7 @@ export default function TaskListPage() {
   const handleOpenEditModal = (task) => {
     setEditFormData({
       id: task.id,
+      resolution_id: task.resolution_id ? String(task.resolution_id) : "",
       title: task.title || "",
       content: task.content || "",
       lead_department_id: task.lead_department_id ? String(task.lead_department_id) : "",
@@ -338,6 +344,7 @@ export default function TaskListPage() {
     e.preventDefault();
     try {
       const res = await taskService.updateTask(editFormData.id, {
+        resolution_id: editFormData.resolution_id ? Number(editFormData.resolution_id) : undefined,
         title: editFormData.title,
         content: editFormData.content,
         lead_department_id: Number(editFormData.lead_department_id),
@@ -1525,7 +1532,7 @@ export default function TaskListPage() {
                   <option value="">-- Chọn Nghị quyết gốc --</option>
                   {resolutions.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.resolution_number}: {r.title}
+                      {r.resolution_number}: {r.title} ({r.status_label || r.status})
                     </option>
                   ))}
                 </select>
@@ -1597,6 +1604,25 @@ export default function TaskListPage() {
             </div>
 
             <form onSubmit={handleUpdateTask} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div>
+                <label className="form-label" style={{ display: "block", marginBottom: "4px", fontSize: "var(--font-size-sm)" }}>
+                  Nghị quyết căn cứ ban hành *
+                </label>
+                <select
+                  className="form-control"
+                  required
+                  value={editFormData.resolution_id}
+                  onChange={(e) => setEditFormData({ ...editFormData, resolution_id: e.target.value })}
+                >
+                  <option value="">-- Chọn Nghị quyết căn cứ --</option>
+                  {resolutions.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.resolution_number}: {r.title} ({r.status_label || r.status})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {renderAssignmentAndTimeFields(editFormData, setEditFormData)}
 
               <div style={{ padding: "12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", backgroundColor: "var(--color-bg-muted)" }}>

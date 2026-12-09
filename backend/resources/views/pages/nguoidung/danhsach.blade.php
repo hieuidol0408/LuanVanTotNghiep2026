@@ -34,9 +34,9 @@
 
     {{-- Bộ lọc --}}
     <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
-        <form method="GET" action="{{ route('users.index') }}" class="stu-grid" style="grid-template-columns: 2fr 1.5fr 1.5fr auto auto; gap: 14px; align-items: flex-end;">
+        <form method="GET" action="{{ route('users.index') }}" class="stu-filter-bar">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
-            <div class="stu-form-group" style="margin-bottom: 0;">
+            <div class="stu-form-group stu-filter-field-wide">
                 <label class="stu-form-label">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <span>Tìm kiếm người dùng</span>
@@ -46,11 +46,7 @@
                     <input type="text" name="search" value="{{ request('search') }}" class="stu-form-control" style="padding-left: 36px;" placeholder="Mã (#ND-...), họ tên hoặc email...">
                 </div>
             </div>
-            <div class="stu-form-group" style="margin-bottom: 0;">
-                <label class="stu-form-label">
-                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    <span>Vai trò (Role)</span>
-                </label>
+            <div class="stu-form-group stu-filter-field">
                 <select name="role_id" class="stu-form-control">
                     <option value="">-- Tất cả vai trò --</option>
                     @foreach($roles as $r)
@@ -60,7 +56,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="stu-form-group" style="margin-bottom: 0;">
+            <div class="stu-form-group stu-filter-field">
                 <label class="stu-form-label">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                     <span>Đơn vị công tác</span>
@@ -74,13 +70,11 @@
                     @endforeach
                 </select>
             </div>
-            <div>
+            <div class="stu-filter-actions">
                 <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>Lọc</span>
                 </button>
-            </div>
-            <div>
                 <a href="{{ route('users.index') }}" class="stu-btn stu-btn-ghost" style="height: 38px; padding: 0 14px;" title="Đặt lại bộ lọc về mặc định">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đặt lại</span>
@@ -90,84 +84,82 @@
     </div>
 
     {{-- Bảng danh sách người dùng --}}
-    <div class="card border-0 shadow-sm">
-        <div class="table-responsive">
-            <x-bang-du-lieu>
-                <x-slot:thead>
-                    <tr>
-                        <th style="width: 70px;">Mã</th>
-                        <th>Họ và tên</th>
-                        <th>Email đăng nhập</th>
-                        <th>Vai trò RBAC</th>
-                        <th>Đơn vị</th>
-                        <th style="width: 130px;">Trạng thái</th>
-                        <th style="width: 110px;" class="text-end">Thao tác</th>
-                    </tr>
-                </x-slot:thead>
+    <x-bang-du-lieu>
+        <x-slot:thead>
+            <tr>
+                <th style="width: 58px;">Mã</th>
+                <th>Họ và tên</th>
+                <th>Email đăng nhập</th>
+                <th>Vai trò RBAC</th>
+                <th>Đơn vị</th>
+                <th style="width: 118px;">Trạng thái</th>
+                <th class="col-actions" style="width: 132px;">Thao tác</th>
+            </tr>
+        </x-slot:thead>
 
-                @forelse($users as $u)
-                    <tr>
-                        <td class="text-muted fw-semibold">#{{ $u->MaNguoiDung }}</td>
-                        <td>
-                            <div class="fw-bold text-dark">{{ $u->HoTen }}</div>
-                            @if($u->thanhVienHdt)
-                                <span class="badge bg-light text-primary border small">Thành viên HĐT</span>
+        @forelse($users as $u)
+            <tr>
+                <td class="text-muted fw-semibold" style="white-space: nowrap;">#{{ $u->MaNguoiDung }}</td>
+                <td>
+                    <div class="fw-bold text-dark">{{ $u->HoTen }}</div>
+                    @if($u->thanhVienHdt)
+                        <span class="badge bg-light text-primary border small">Thành viên HĐT</span>
+                    @endif
+                </td>
+                <td style="max-width: 210px; word-break: break-word;">
+                    <div class="text-dark">{{ $u->email }}</div>
+                </td>
+                <td style="max-width: 165px;">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="white-space: normal; text-align: left; line-height: 1.25;">
+                        {{ $u->vaiTro?->TenVaiTro ?? 'MEMBER' }}
+                    </span>
+                </td>
+                <td style="max-width: 175px;">
+                    <div class="text-muted small">{{ $u->donVi?->TenDonVi ?? '--' }}</div>
+                </td>
+                <td style="white-space: nowrap;">
+                    @if($u->is_active)
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            <i class="bi bi-check-circle me-1"></i> Hoạt động
+                        </span>
+                    @else
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bi bi-lock-fill me-1"></i> Khóa
+                        </span>
+                    @endif
+                </td>
+                <td class="col-actions">
+                    @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
+                        <div class="stu-table-actions-group">
+                            <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" data-modal-open="editUserModal-{{ $u->MaNguoiDung }}" title="Cập nhật tài khoản">
+                                <i class="bi bi-pencil"></i> Sửa
+                            </button>
+                            @if(auth()->user()->MaNguoiDung !== $u->MaNguoiDung)
+                                <form method="POST" action="{{ route('users.destroy', $u->MaNguoiDung) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn tài khoản {{ $u->HoTen }} khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="stu-btn stu-btn-secondary stu-btn-sm" title="Ẩn người dùng (Bảo toàn dữ liệu)">
+                                        <i class="bi bi-eye-slash"></i> Ẩn
+                                    </button>
+                                </form>
                             @endif
-                        </td>
-                        <td>
-                            <div class="text-dark">{{ $u->email }}</div>
-                        </td>
-                        <td>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
-                                {{ $u->vaiTro?->TenVaiTro ?? 'MEMBER' }}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="text-muted small">{{ $u->donVi?->TenDonVi ?? '--' }}</div>
-                        </td>
-                        <td>
-                            @if($u->is_active)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                    <i class="bi bi-check-circle me-1"></i> Hoạt động
-                                </span>
-                            @else
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                    <i class="bi bi-lock-fill me-1"></i> Khóa
-                                </span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-modal-open="editUserModal-{{ $u->MaNguoiDung }}" title="Cập nhật tài khoản">
-                                    <i class="bi bi-pencil"></i> Sửa
-                                </button>
-                                @if(auth()->user()->MaNguoiDung !== $u->MaNguoiDung)
-                                    <form method="POST" action="{{ route('users.destroy', $u->MaNguoiDung) }}" style="display:inline-block; margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn tài khoản {{ $u->HoTen }} khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Ẩn người dùng (Bảo toàn dữ liệu)">
-                                            <i class="bi bi-eye-slash"></i> Ẩn
-                                        </button>
-                                    </form>
-                                @endif
-                            @else
-                                <span class="text-muted small">--</span>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
-                            Không tìm thấy tài khoản người dùng nào.
-                        </td>
-                    </tr>
-                @endforelse
-            </x-bang-du-lieu>
-        </div>
+                        </div>
+                    @else
+                        <span class="text-muted small">--</span>
+                    @endif
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="7" class="text-center py-5 text-muted">
+                    Không tìm thấy tài khoản người dùng nào.
+                </td>
+            </tr>
+        @endforelse
+    </x-bang-du-lieu>
 
-        <div class="stu-mt-6" style="width: 100%;">
+    <div class="stu-mt-6" style="width: 100%;">
         {{ $users->links() }}
-    </div>
     </div>
 
     {{-- Modal Thêm người dùng mới dành cho Admin/Chủ tịch --}}

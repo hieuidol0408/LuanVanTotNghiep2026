@@ -6,7 +6,6 @@
 <div class="stu-page-container">
     <div class="stu-page-header stu-mb-6">
         <x-thanh-dieu-huong :items="[
-            'Bảng điều hành' => route('dashboard'),
             'Quản lý Nhiệm vụ' => route('tasks.index'),
             '#' . $task->MaNhiemVu => route('tasks.show', $task->MaNhiemVu),
             'Chỉnh sửa' => null
@@ -50,13 +49,25 @@
                 @method('PUT')
 
                 <div class="stu-form-group stu-mb-4">
+                    <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nghị quyết căn cứ ban hành <span style="color: var(--color-danger);">*</span></label>
+                    <select name="MaNghiQuyet" class="stu-form-control" required>
+                        <option value="">-- Chọn Nghị quyết căn cứ --</option>
+                        @foreach(($resolutions ?? \App\Models\NghiQuyet::availableForTaskAssignment()) as $res)
+                            <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet', $task->MaNghiQuyet) == $res->MaNghiQuyet ? 'selected' : '' }}>
+                                {{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="stu-form-group stu-mb-4">
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Tên nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
                     <input type="text" name="TenNhiemVu" value="{{ old('TenNhiemVu', $task->TenNhiemVu) }}" class="stu-form-control" required>
                 </div>
 
                 <div class="stu-form-group stu-mb-4">
-                    <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nội dung chi tiết</label>
-                    <textarea name="NoiDung" rows="4" class="stu-form-control">{{ old('NoiDung', $task->NoiDung) }}</textarea>
+                    <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nội dung chi tiết <span style="color: var(--color-danger);">*</span></label>
+                    <textarea name="NoiDung" rows="4" class="stu-form-control @error('NoiDung') is-invalid @enderror" required>{{ old('NoiDung', $task->NoiDung) }}</textarea>
                 </div>
 
                 <div class="stu-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 16px;" class="stu-mb-5">

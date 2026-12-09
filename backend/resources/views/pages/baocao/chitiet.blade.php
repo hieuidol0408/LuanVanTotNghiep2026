@@ -8,7 +8,6 @@
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
         <div>
             <x-thanh-dieu-huong :items="[
-                ['label' => 'Bảng điều hành', 'url' => route('dashboard')],
                 ['label' => 'Quản lý Nhiệm vụ', 'url' => route('tasks.index')],
                 ['label' => 'Báo cáo Tiến độ', 'url' => route('task-reports.index')],
                 ['label' => '#BC-' . $report->MaBaoCao, 'url' => null]
@@ -102,7 +101,14 @@
                                         </div>
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                        <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                           class="btn btn-sm btn-outline-secondary btn-view-doc"
+                                           data-doc-id="{{ $doc->MaTaiLieu }}"
+                                           data-doc-title="{{ $doc->TenTaiLieu }}"
+                                           data-doc-ext="{{ strtolower($doc->DinhDang ?? pathinfo($doc->DuongDan, PATHINFO_EXTENSION)) }}"
+                                           data-view-url="{{ route('documents.view', $doc->MaTaiLieu) }}"
+                                           data-preview-url="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                           data-download-url="{{ route('documents.download', $doc->MaTaiLieu) }}">
                                             <i class="bi bi-eye me-1"></i> Xem
                                         </a>
                                         <a href="{{ route('documents.download', $doc->MaTaiLieu) }}" class="btn btn-sm btn-outline-primary">

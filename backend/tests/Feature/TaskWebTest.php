@@ -368,4 +368,83 @@ class TaskWebTest extends TestCase
         $reportsRes->assertStatus(200);
         $reportsRes->assertSeeInOrder(["#BC-{$expectedNextBc}", '#BC-' . ($expectedNextBc + 1)]);
     }
+
+    /**
+     * 10. Nghị quyết mới tạo (Dự thảo / Đã ký) và Nghị quyết có sẵn đều liên kết đầy đủ trong "Nghị quyết căn cứ ban hành" khi giao hoặc sửa nhiệm vụ.
+     */
+    public function test_newly_created_resolution_appears_in_task_resolution_dropdowns_and_links_cleanly(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $meeting = \App\Models\PhienHop::first();
+        $dept = DonVi::first();
+        $existingResolution = NghiQuyet::first();
+        $this->actingAs($secretary);
+
+        $soNq = '99/NQ-HĐT-' . uniqid();
+        $trichYeu = 'Nghị quyết mới tạo cần liên kết sang phân công nhiệm vụ ' . uniqid();
+
+        $this->post(route('resolutions.store'), [
+            'SoNghiQuyet' => $soNq,
+            'TrichYeu' => $trichYeu,
+            'NoiDung' => 'Điều 1. Triển khai nhiệm vụ liên kết trực tiếp.',
+            'MaPhienHop' => $meeting->MaPhienHop,
+            'NgayBanHanh' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $newResolution = NghiQuyet::where('SoNghiQuyet', $soNq)->firstOrFail();
+        $this->assertEquals('Dự thảo', $newResolution->TrangThai);
+
+        // Modal giao nhiệm vụ trên /tasks và trang /tasks/create đều hiển thị cả nghị quyết mới tạo và nghị quyết có sẵn
+        $indexRes = $this->get(route('tasks.index'));
+        $indexRes->assertStatus(200);
+        $indexRes->assertSee($soNq);
+        if ($existingResolution) {
+            $indexRes->assertSee($existingResolution->SoNghiQuyet);
+        }
+
+        $createRes = $this->get(route('tasks.create', ['resolution_id' => $newResolution->MaNghiQuyet]));
+        $createRes->assertStatus(200);
+        $createRes->assertSee($soNq);
+
+        // Bỏ trống Mô tả chi tiết nội dung nhiệm vụ (NoiDung) phải báo lỗi bắt buộc
+        $missingContentRes = $this->post(route('tasks.store'), [
+            'MaNghiQuyet' => $newResolution->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ thiếu mô tả ' . uniqid(),
+            'NoiDung' => '',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'chu_tri_don_vi_id' => $dept->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'TS. Liên Kết',
+        ]);
+        $missingContentRes->assertSessionHasErrors(['NoiDung']);
+
+        // Tạo nhiệm vụ liên kết trực tiếp với Nghị quyết vừa tạo (đầy đủ mô tả bắt buộc)
+        $taskTitle = 'Nhiệm vụ liên kết nghị quyết mới ' . uniqid();
+        $this->post(route('tasks.store'), [
+            'MaNghiQuyet' => $newResolution->MaNghiQuyet,
+            'TenNhiemVu' => $taskTitle,
+            'NoiDung' => 'Mô tả chi tiết nội dung nhiệm vụ bắt buộc.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'chu_tri_don_vi_id' => $dept->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'TS. Liên Kết',
+        ])->assertRedirect();
+
+        $task = NhiemVu::where('TenNhiemVu', $taskTitle)->firstOrFail();
+        $this->assertEquals($newResolution->MaNghiQuyet, $task->MaNghiQuyet);
+
+        // Chỉnh sửa liên kết sang Nghị quyết khác và quay lại được Nghị quyết mới tạo
+        if ($existingResolution) {
+            $this->put(route('tasks.update', $task->MaNhiemVu), [
+                'MaNghiQuyet' => $existingResolution->MaNghiQuyet,
+                'TenNhiemVu' => $taskTitle,
+                'NoiDung' => 'Mô tả chi tiết nội dung sau cập nhật.',
+                'NgayGiao' => now()->toDateString(),
+                'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+                'TrangThai' => 'ASSIGNED',
+            ])->assertRedirect();
+
+            $this->assertEquals($existingResolution->MaNghiQuyet, $task->fresh()->MaNghiQuyet);
+        }
+    }
 }

@@ -46,7 +46,8 @@
 
 <!-- HỆ THỐNG 7 TABS NGHIỆP VỤ CHUYÊN SÂU -->
 @php
-    $activeTab = in_array(request('tab'), ['info', 'members', 'guests', 'agenda', 'docs', 'voting', 'resolutions']) ? request('tab') : 'info';
+    $requestedTab = request('tab') === 'votes' ? 'voting' : request('tab');
+    $activeTab = in_array($requestedTab, ['info', 'members', 'guests', 'agenda', 'docs', 'voting', 'resolutions']) ? $requestedTab : 'info';
 @endphp
 <x-the-chuyen :tabs="[
     ['id' => 'tab-info', 'key' => 'info', 'target' => '#pane-info', 'label' => '1. Thông tin chung', 'active' => $activeTab === 'info'],

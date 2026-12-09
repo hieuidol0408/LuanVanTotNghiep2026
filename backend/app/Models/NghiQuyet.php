@@ -3,6 +3,8 @@
 namespace App\Models;
 
 
+use App\Models\Concerns\AssignsSequentialId;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class NghiQuyet extends Model
 {
+    use AssignsSequentialId;
     use SoftDeletes;
+
+    public $incrementing = false;
 
     protected $table = 'nghi_quyet';
     protected $primaryKey = 'MaNghiQuyet';
@@ -140,5 +145,15 @@ class NghiQuyet extends Model
             'due_soon_tasks' => $dueSoon,
             'overall_progress' => $overallProgress,
         ];
+    }
+
+    /**
+     * Lấy toàn bộ Nghị quyết còn hiệu lực hiển thị (bao gồm cả dự thảo vừa tạo, đã ký và đã công bố)
+     * để liên kết làm "Nghị quyết căn cứ ban hành" khi giao hoặc cập nhật nhiệm vụ.
+     */
+    public static function availableForTaskAssignment(): Collection
+    {
+        return static::orderByDesc('MaNghiQuyet')
+            ->get(['MaNghiQuyet', 'SoNghiQuyet', 'TrichYeu', 'TrangThai', 'NgayBanHanh']);
     }
 }

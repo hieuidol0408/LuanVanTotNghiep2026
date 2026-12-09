@@ -6,7 +6,6 @@
 <div class="stu-page-container">
     {{-- Breadcrumb & Tiêu đề nền phía sau --}}
     <x-thanh-dieu-huong :items="[
-        'Bảng điều hành' => route('dashboard'),
         'Quản lý Nhiệm vụ' => route('tasks.index'),
         'Báo cáo tiến độ' => route('task-reports.index'),
         'Nộp báo cáo mới' => null

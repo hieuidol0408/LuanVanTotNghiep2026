@@ -26,10 +26,10 @@
 
 <!-- THANH TÌM KIẾM & BỘ LỌC ĐA TIÊU CHÍ -->
 <div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
-    <form method="GET" action="{{ route('meetings.index') }}" style="display: grid; grid-template-columns: minmax(170px, 2fr) minmax(125px, 1fr) minmax(145px, 1.15fr) minmax(155px, 1.25fr) auto auto; gap: 10px; align-items: center;">
+    <form method="GET" action="{{ route('meetings.index') }}" class="stu-filter-bar" style="align-items: center;">
         <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
         <!-- Ô tìm kiếm -->
-        <div style="position: relative;">
+        <div class="stu-filter-field-wide" style="position: relative;">
             <svg width="15" height="15" fill="none" stroke="#94A3B8" stroke-width="2" viewBox="0 0 24 24" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input 
                 type="text" 
@@ -42,7 +42,7 @@
         </div>
 
         <!-- Lọc theo năm -->
-        <div>
+        <div class="stu-filter-field" style="flex: 0.9 1 130px; min-width: 120px;">
             <select name="year" class="stu-form-control" style="height: 38px;">
                 <option value="">Tất cả năm</option>
                 @foreach($years as $y)
@@ -52,7 +52,7 @@
         </div>
 
         <!-- Lọc theo hình thức -->
-        <div>
+        <div class="stu-filter-field" style="flex: 1 1 150px; min-width: 140px;">
             <select name="format" class="stu-form-control" style="height: 38px;">
                 <option value="">Tất cả hình thức</option>
                 <option value="Trực tiếp" {{ request('format') == 'Trực tiếp' ? 'selected' : '' }}>Trực tiếp</option>
@@ -62,7 +62,7 @@
         </div>
 
         <!-- Lọc theo trạng thái -->
-        <div>
+        <div class="stu-filter-field" style="flex: 1.1 1 160px; min-width: 150px;">
             <select name="status" class="stu-form-control" style="height: 38px;">
                 <option value="">Tất cả trạng thái</option>
                 <option value="Đang chuẩn bị" {{ request('status') == 'Đang chuẩn bị' ? 'selected' : '' }}>Đang chuẩn bị</option>
@@ -75,13 +75,11 @@
         </div>
 
         <!-- Nút áp dụng bộ lọc -->
-        <div>
+        <div class="stu-filter-actions">
             <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px; font-weight: 600; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
                 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <span>Lọc</span>
             </button>
-        </div>
-        <div>
             <a href="{{ route('meetings.index') }}" class="stu-btn stu-btn-ghost" style="height: 38px; padding: 0 14px;" title="Đặt lại bộ lọc về mặc định">
                 <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 <span>Đặt lại</span>

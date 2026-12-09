@@ -90,7 +90,6 @@
                                         data-doc-id="{{ $doc->MaTaiLieu }}" 
                                         data-doc-title="{{ $doc->TenTaiLieu }}" 
                                         data-doc-ext="{{ strtolower($doc->DinhDang ?? pathinfo($doc->DuongDan, PATHINFO_EXTENSION)) }}" 
-                                        data-doc-url="{{ asset($doc->DuongDan) }}" 
                                         data-view-url="{{ route('documents.view', $doc->MaTaiLieu) }}"
                                         data-preview-url="{{ route('documents.preview', $doc->MaTaiLieu) }}"
                                         data-download-url="{{ route('documents.download', $doc->MaTaiLieu) }}">

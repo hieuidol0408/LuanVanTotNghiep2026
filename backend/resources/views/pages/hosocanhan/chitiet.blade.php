@@ -4,7 +4,6 @@
 
 @section('header_title')
     <x-thanh-dieu-huong :items="[
-        ['title' => 'Bảng điều hành', 'url' => url('/dashboard')],
         ['title' => 'Hồ sơ cá nhân']
     ]" />
 @endsection

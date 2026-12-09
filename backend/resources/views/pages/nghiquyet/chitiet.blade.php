@@ -174,7 +174,16 @@
                                         </td>
                                         <td style="padding: 10px 10px; text-align: right; white-space: nowrap;">
                                             <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
-                                                <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}" target="_blank" class="stu-btn stu-btn-ghost stu-btn-sm" style="padding: 4px 8px; font-size: 12px;" title="Xem trước tài liệu">
+                                                <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                                   class="stu-btn stu-btn-ghost stu-btn-sm btn-view-doc"
+                                                   style="padding: 4px 8px; font-size: 12px;"
+                                                   title="Xem trước tài liệu"
+                                                   data-doc-id="{{ $doc->MaTaiLieu }}"
+                                                   data-doc-title="{{ $doc->TenTaiLieu }}"
+                                                   data-doc-ext="{{ strtolower($doc->DinhDang ?? pathinfo($doc->DuongDan, PATHINFO_EXTENSION)) }}"
+                                                   data-view-url="{{ route('documents.view', $doc->MaTaiLieu) }}"
+                                                   data-preview-url="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                                   data-download-url="{{ route('documents.download', $doc->MaTaiLieu) }}">
                                                     <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                     <span>Xem</span>
                                                 </a>

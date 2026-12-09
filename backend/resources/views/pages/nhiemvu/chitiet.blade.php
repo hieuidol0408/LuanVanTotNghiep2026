@@ -6,7 +6,6 @@
 <div class="stu-page-container">
     {{-- Header & Breadcrumb --}}
     <x-thanh-dieu-huong :items="[
-        'Bảng điều hành' => route('dashboard'),
         'Quản lý Nhiệm vụ' => route('tasks.index'),
         '#' . $task->MaNhiemVu => null
     ]" />
@@ -234,7 +233,7 @@
                                         <div style="font-weight: 700; color: var(--color-text-main);">
                                             {{ $rpt->NgayBaoCao ? \Carbon\Carbon::parse($rpt->NgayBaoCao)->format('d/m/Y') : '--' }}
                                         </div>
-                                        <span style="font-size: 11px; color: var(--color-text-muted);">#BC-{{ str_pad($rpt->MaBaoCao, 3, '0', STR_PAD_LEFT) }}</span>
+                                        <span style="font-size: 11px; color: var(--color-text-muted);">#BC-{{ $rpt->MaBaoCao }}</span>
                                     </td>
                                     <td style="padding: 12px;">
                                         <div style="font-weight: 600; color: var(--color-text-main);">{{ $rpt->phanCongNhiemVu?->donVi?->TenDonVi ?? 'Đơn vị' }}</div>
@@ -262,7 +261,16 @@
                                         @if($rpt->taiLieu->isNotEmpty())
                                             <div style="margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap;">
                                                 @foreach($rpt->taiLieu as $doc)
-                                                    <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #0F172A; font-size: 11px; text-decoration: none;" title="Xem trước tệp minh chứng">
+                                                    <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                                       class="btn-view-doc"
+                                                       style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #0F172A; font-size: 11px; text-decoration: none;"
+                                                       title="Xem trước tệp minh chứng"
+                                                       data-doc-id="{{ $doc->MaTaiLieu }}"
+                                                       data-doc-title="{{ $doc->TenTaiLieu }}"
+                                                       data-doc-ext="{{ strtolower($doc->DinhDang ?? pathinfo($doc->DuongDan, PATHINFO_EXTENSION)) }}"
+                                                       data-view-url="{{ route('documents.view', $doc->MaTaiLieu) }}"
+                                                       data-preview-url="{{ route('documents.preview', $doc->MaTaiLieu) }}"
+                                                       data-download-url="{{ route('documents.download', $doc->MaTaiLieu) }}">
                                                         <i class="bi bi-paperclip text-primary"></i>
                                                         <span>{{ Str::limit($doc->TenTaiLieu, 24) }}</span>
                                                     </a>
@@ -395,13 +403,25 @@
             @method('PUT')
 
             <div class="stu-form-group stu-mb-4" style="width: 100%; box-sizing: border-box;">
+                <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nghị quyết căn cứ ban hành <span style="color: var(--color-danger);">*</span></label>
+                <select name="MaNghiQuyet" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                    <option value="">-- Chọn Nghị quyết căn cứ --</option>
+                    @foreach(($resolutions ?? \App\Models\NghiQuyet::availableForTaskAssignment()) as $res)
+                        <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet', $task->MaNghiQuyet) == $res->MaNghiQuyet ? 'selected' : '' }}>
+                            {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 65) }} ({{ $res->TrangThai }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="stu-form-group stu-mb-4" style="width: 100%; box-sizing: border-box;">
                 <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Tên nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
                 <input type="text" name="TenNhiemVu" value="{{ old('TenNhiemVu', $task->TenNhiemVu) }}" class="stu-form-control" required style="height: 38px;">
             </div>
 
             <div class="stu-form-group stu-mb-4" style="width: 100%; box-sizing: border-box;">
-                <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nội dung chi tiết</label>
-                <textarea name="NoiDung" rows="4" class="stu-form-control" style="font-size: 13px;">{{ old('NoiDung', $task->NoiDung) }}</textarea>
+                <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Nội dung chi tiết <span style="color: var(--color-danger);">*</span></label>
+                <textarea name="NoiDung" rows="4" class="stu-form-control" required style="font-size: 13px;">{{ old('NoiDung', $task->NoiDung) }}</textarea>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; width: 100%; box-sizing: border-box;">

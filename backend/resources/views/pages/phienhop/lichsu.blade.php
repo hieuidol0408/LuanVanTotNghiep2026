@@ -78,9 +78,9 @@
     <form method="GET" action="{{ route('meetings.history') }}">
         <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
         <!-- Hàng 1: Từ khóa & Mã phiên họp, Khóa nhiệm kỳ, Năm, Loại phiên họp -->
-        <div style="display: grid; grid-template-columns: 2.2fr 1.2fr 1.2fr 1.2fr; gap: 12px; margin-bottom: 12px;">
+        <div class="stu-filter-bar" style="margin-bottom: 12px; align-items: center;">
             <!-- Ô tìm kiếm từ khóa & mã phiên họp (#1, #21,...) -->
-            <div style="position: relative;">
+            <div class="stu-filter-field-wide" style="position: relative;">
                 <svg width="15" height="15" fill="none" stroke="#94A3B8" stroke-width="2" viewBox="0 0 24 24" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input 
                     type="text" 
@@ -93,7 +93,7 @@
             </div>
 
             <!-- Khóa / Nhiệm kỳ -->
-            <div>
+            <div class="stu-filter-field">
                 <select name="term" class="stu-form-control" style="height: 38px;">
                     <option value="">-- Tất cả các khóa --</option>
                     <option value="Khóa IV" {{ request('term') == 'Khóa IV' ? 'selected' : '' }}>Khóa IV (2020 - 2025)</option>
@@ -103,7 +103,7 @@
             </div>
 
             <!-- Năm tổ chức -->
-            <div>
+            <div class="stu-filter-field">
                 @php
                     $allYears = collect($years ?? [])->concat([2025, 2024])->map(fn($y) => (int) $y)->filter()->unique()->sortDesc();
                 @endphp
@@ -116,9 +116,9 @@
             </div>
 
             <!-- Loại phiên họp -->
-            <div>
+            <div class="stu-filter-field">
                 <select name="type" class="stu-form-control" style="height: 38px;">
-                    <option value="">-- Loại phiên họp --</option>
+                    <option value="">Tất cả loại phiên</option>
                     <option value="thường kỳ" {{ request('type') == 'thường kỳ' ? 'selected' : '' }}>Phiên thường kỳ</option>
                     <option value="chuyên đề" {{ request('type') == 'chuyên đề' ? 'selected' : '' }}>Phiên chuyên đề</option>
                     <option value="bất thường" {{ request('type') == 'bất thường' ? 'selected' : '' }}>Phiên bất thường</option>
@@ -127,11 +127,11 @@
         </div>
 
         <!-- Hàng 2: Hình thức, Trạng thái, Khoảng ngày, Nút Tra cứu -->
-        <div style="display: grid; grid-template-columns: 1.15fr 1.25fr 1.3fr 1.3fr auto auto; gap: 12px; align-items: center;">
+        <div class="stu-filter-bar" style="align-items: center;">
             <!-- Hình thức -->
-            <div>
+            <div class="stu-filter-field" style="flex: 1 1 160px; min-width: 150px;">
                 <select name="format" class="stu-form-control" style="height: 38px;">
-                    <option value="">-- Hình thức họp --</option>
+                    <option value="">Tất cả hình thức</option>
                     <option value="Trực tiếp" {{ request('format') == 'Trực tiếp' ? 'selected' : '' }}>Trực tiếp</option>
                     <option value="Trực tuyến" {{ request('format') == 'Trực tuyến' ? 'selected' : '' }}>Trực tuyến</option>
                     <option value="Kết hợp" {{ request('format') == 'Kết hợp' ? 'selected' : '' }}>Kết hợp</option>
@@ -139,9 +139,9 @@
             </div>
 
             <!-- Trạng thái -->
-            <div>
+            <div class="stu-filter-field" style="flex: 1.1 1 175px; min-width: 165px;">
                 <select name="status" class="stu-form-control" style="height: 38px;">
-                    <option value="">-- Trạng thái phiên họp --</option>
+                    <option value="">Tất cả trạng thái</option>
                     <option value="Đã kết thúc" {{ request('status') == 'Đã kết thúc' ? 'selected' : '' }}>Đã kết thúc</option>
                     <option value="Sắp diễn ra" {{ request('status') == 'Sắp diễn ra' ? 'selected' : '' }}>Sắp diễn ra</option>
                     <option value="Đang chuẩn bị" {{ request('status') == 'Đang chuẩn bị' ? 'selected' : '' }}>Đang chuẩn bị</option>
@@ -150,7 +150,7 @@
             </div>
 
             <!-- Từ ngày -->
-            <div style="display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
+            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
                 <span style="background: #f8fafc; border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; user-select: none;">
                     Từ ngày
                 </span>
@@ -164,7 +164,7 @@
             </div>
 
             <!-- Đến ngày -->
-            <div style="display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
+            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
                 <span style="background: #f8fafc; border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; user-select: none;">
                     Đến ngày
                 </span>
@@ -177,16 +177,12 @@
                 >
             </div>
 
-            <!-- Nút Tra cứu -->
-            <div>
+            <!-- Nút Tra cứu & Đặt lại -->
+            <div class="stu-filter-actions">
                 <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 20px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px 0 rgba(0, 58, 140, 0.2);">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>Tra cứu</span>
                 </button>
-            </div>
-
-            <!-- Nút Đặt lại -->
-            <div>
                 <a href="{{ route('meetings.history') }}" class="stu-btn stu-btn-ghost" style="height: 38px; padding: 0 14px;" title="Đặt lại bộ lọc về mặc định">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Đặt lại</span>

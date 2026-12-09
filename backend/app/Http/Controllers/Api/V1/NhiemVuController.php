@@ -304,6 +304,7 @@ class NhiemVuController extends Controller
         }
 
         $validated = $request->validate([
+            'resolution_id' => ['sometimes', 'required', 'integer', 'exists:nghi_quyet,MaNghiQuyet'],
             'title' => ['sometimes', 'required', 'string', 'min:5', 'max:255'],
             'content' => ['sometimes', 'required', 'string'],
             'start_date' => ['sometimes', 'required', 'date'],
@@ -324,6 +325,7 @@ class NhiemVuController extends Controller
 
         DB::transaction(function () use ($task, $validated, $user, $oldProgress, $wasCompleted, $requestedProgress) {
             $taskData = [];
+            if (isset($validated['resolution_id'])) $taskData['MaNghiQuyet'] = $validated['resolution_id'];
             if (isset($validated['title'])) $taskData['TenNhiemVu'] = $validated['title'];
             if (isset($validated['content'])) $taskData['NoiDung'] = $validated['content'];
             if (isset($validated['start_date'])) {

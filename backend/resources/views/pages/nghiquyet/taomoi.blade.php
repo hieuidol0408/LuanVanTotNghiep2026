@@ -56,7 +56,7 @@
                     <input 
                         type="text" 
                         name="SoNghiQuyet" 
-                        value="{{ old('SoNghiQuyet') }}" 
+                        value="{{ old('SoNghiQuyet', $suggestedResolutionNumber ?? '') }}" 
                         class="stu-form-control @error('SoNghiQuyet') is-invalid @enderror" 
                         placeholder="Ví dụ: 15/NQ-HĐT hoặc 08/NQ-HĐT-2026" 
                         required

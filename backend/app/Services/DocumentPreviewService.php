@@ -27,6 +27,10 @@ class DocumentPreviewService
             return '<div class="stu-doc-alert stu-doc-alert-danger">Không tìm thấy tập tin tài liệu trên hệ thống lưu trữ máy chủ.</div>';
         }
 
+        if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'doc') {
+            return $this->legacyOfficeNotice('DOC', '.docx hoặc .pdf');
+        }
+
         $zip = new ZipArchive();
         if ($zip->open($filePath) !== true) {
             return '<div class="stu-doc-alert stu-doc-alert-danger">Không thể mở tệp Word (.docx). Tập tin có thể bị hỏng hoặc có mật khẩu bảo vệ.</div>';
@@ -72,6 +76,7 @@ class DocumentPreviewService
     {
         $align = 'left';
         $isHeading = false;
+        $isListItem = false;
         $headingTag = 'p';
         $pText = '';
 
@@ -83,6 +88,8 @@ class DocumentPreviewService
                         if ($v === 'center') $align = 'center';
                         elseif ($v === 'right') $align = 'right';
                         elseif ($v === 'both') $align = 'justify';
+                    } elseif ($pr->nodeName === 'w:numPr') {
+                        $isListItem = true;
                     } elseif ($pr->nodeName === 'w:pStyle') {
                         $s = strtolower($pr->getAttribute('w:val'));
                         if (str_contains($s, 'heading1') || $s === '1' || str_contains($s, 'tieude1')) { 
@@ -140,6 +147,10 @@ class DocumentPreviewService
 
         if ($isHeading) {
             return "<$headingTag class=\"docx-heading\" style=\"text-align:$align; margin:20px 0 10px 0; color:#1e3a8a; font-weight:700;\">$pText</$headingTag>";
+        }
+
+        if ($isListItem) {
+            return "<p class=\"docx-p docx-list-item\" style=\"text-align:$align; margin:0 0 6px 0; padding-left:20px; line-height:1.6;\"><span style=\"margin-right:6px; color:#1e3a8a; font-weight:700;\">&bull;</span>$pText</p>";
         }
 
         return "<p class=\"docx-p\" style=\"text-align:$align; margin:0 0 8px 0; line-height:1.6;\">$pText</p>";
@@ -238,7 +249,21 @@ class DocumentPreviewService
             }
         }
 
-        // 2. Đọc danh sách sheet từ workbook.xml
+        // 2. Đọc danh sách sheet từ workbook.xml kèm mapping rId -> đường dẫn chính xác nếu có
+        $relMap = [];
+        $relsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        if ($relsXml) {
+            $domRels = new DOMDocument();
+            $domRels->loadXML($relsXml, LIBXML_NOERROR | LIBXML_NOWARNING);
+            foreach ($domRels->getElementsByTagName('Relationship') as $rel) {
+                $rId = $rel->getAttribute('Id');
+                $target = ltrim((string) $rel->getAttribute('Target'), '/');
+                if ($rId !== '' && $target !== '') {
+                    $relMap[$rId] = str_starts_with($target, 'xl/') ? $target : ('xl/' . $target);
+                }
+            }
+        }
+
         $sheetsInfo = [];
         $wbXml = $zip->getFromName('xl/workbook.xml');
         if ($wbXml) {
@@ -248,9 +273,11 @@ class DocumentPreviewService
             $idx = 1;
             foreach ($sheetElements as $se) {
                 $sheetName = $se->getAttribute('name') ?: "Sheet $idx";
+                $rId = $se->getAttribute('r:id');
+                $sheetFile = ($rId && isset($relMap[$rId])) ? $relMap[$rId] : "xl/worksheets/sheet{$idx}.xml";
                 $sheetsInfo[] = [
                     'name' => $sheetName,
-                    'file' => "xl/worksheets/sheet{$idx}.xml",
+                    'file' => $sheetFile,
                 ];
                 $idx++;
             }
@@ -271,34 +298,61 @@ class DocumentPreviewService
             $rows = $domSheet->getElementsByTagName('row');
             if ($rows->length === 0) continue;
 
+            $parsedRows = [];
+            $maxCols = 1;
+            $rowCount = 0;
+
+            foreach ($rows as $row) {
+                $rowCount++;
+                $rowMap = [];
+                $fallbackCol = 0;
+
+                foreach ($row->getElementsByTagName('c') as $c) {
+                    $ref = $c->getAttribute('r');
+                    $colIdx = $ref ? $this->columnLettersToIndex($ref) : $fallbackCol;
+                    $fallbackCol = $colIdx + 1;
+                    $maxCols = max($maxCols, $colIdx + 1);
+
+                    $type = $c->getAttribute('t');
+                    $val = '';
+                    if ($type === 'inlineStr') {
+                        foreach ($c->getElementsByTagName('t') as $tNode) {
+                            $val .= $tNode->nodeValue;
+                        }
+                    } else {
+                        $valElements = $c->getElementsByTagName('v');
+                        $val = $valElements->length > 0 ? $valElements->item(0)->nodeValue : '';
+                        if ($type === 's' && isset($sharedStrings[(int) $val])) {
+                            $val = $sharedStrings[(int) $val];
+                        } elseif ($type === 'b') {
+                            $val = ($val === '1' || strtolower((string) $val) === 'true') ? 'TRUE' : 'FALSE';
+                        }
+                    }
+                    $rowMap[$colIdx] = (string) $val;
+                }
+
+                $parsedRows[] = $rowMap;
+                if ($rowCount >= 500) {
+                    break;
+                }
+            }
+
             $tableHtml = '<div class="table-responsive" style="max-height: 70vh; overflow: auto; border: 1px solid #cbd5e1; border-radius: 6px;">';
             $tableHtml .= '<table class="xlsx-sheet-table table table-bordered table-hover" style="width: 100%; border-collapse: collapse; font-size: 12.5px;">';
 
-            $rowCount = 0;
-            foreach ($rows as $row) {
-                $rowCount++;
-                $isHeader = ($rowCount === 1);
+            foreach ($parsedRows as $idxRow => $rowMap) {
+                $isHeader = ($idxRow === 0);
+                $tag = $isHeader ? 'th' : 'td';
                 $tableHtml .= '<tr' . ($isHeader ? ' style="background-color: #f1f5f9; font-weight: 700; position: sticky; top: 0; z-index: 2;"' : '') . '>';
-
-                $cells = $row->getElementsByTagName('c');
-                foreach ($cells as $c) {
-                    $type = $c->getAttribute('t');
-                    $valElements = $c->getElementsByTagName('v');
-                    $val = $valElements->length > 0 ? $valElements->item(0)->nodeValue : '';
-
-                    if ($type === 's' && isset($sharedStrings[(int) $val])) {
-                        $val = $sharedStrings[(int) $val];
-                    }
-
-                    $tag = $isHeader ? 'th' : 'td';
-                    $tableHtml .= "<$tag style=\"border: 1px solid #cbd5e1; padding: 6px 12px; white-space: nowrap;\">" . htmlspecialchars($val) . "</$tag>";
+                for ($cIdx = 0; $cIdx < $maxCols; $cIdx++) {
+                    $cellVal = $rowMap[$cIdx] ?? '';
+                    $tableHtml .= "<$tag style=\"border: 1px solid #cbd5e1; padding: 6px 12px; white-space: nowrap;\">" . htmlspecialchars($cellVal) . "</$tag>";
                 }
-
                 $tableHtml .= '</tr>';
-                if ($rowCount > 500) {
-                    $tableHtml .= '<tr><td colspan="20" style="text-align: center; color: #64748b; padding: 12px;">... Đã hiển thị 500 hàng đầu tiên của bảng tính ...</td></tr>';
-                    break;
-                }
+            }
+
+            if ($rows->length > 500) {
+                $tableHtml .= '<tr><td colspan="' . $maxCols . '" style="text-align: center; color: #64748b; padding: 12px;">... Đã hiển thị 500 hàng đầu tiên của bảng tính ...</td></tr>';
             }
 
             $tableHtml .= '</table></div>';
@@ -382,5 +436,36 @@ class DocumentPreviewService
             'success' => true,
             'slides' => $slides,
         ];
+    }
+
+    /**
+     * Thông báo thân thiện cho định dạng Office nhị phân cũ (.doc, .xls, .ppt).
+     */
+    public function legacyOfficeNotice(string $formatLabel, string $recommended): string
+    {
+        $fmt = htmlspecialchars(strtoupper($formatLabel));
+        $rec = htmlspecialchars($recommended);
+
+        return '<div class="stu-doc-alert stu-doc-alert-warning" style="padding:20px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; color:#92400e;">'
+            . '<div style="font-weight:700; font-size:15px; margin-bottom:6px;">Định dạng .' . strtolower($fmt) . ' (Office 97-2003) chưa hỗ trợ xem trực tiếp trên trình duyệt</div>'
+            . '<div style="font-size:13.5px; line-height:1.55;">Vui lòng nhấn nút <strong>Tải về</strong> ở thanh công cụ phía trên để mở bằng Microsoft Office, hoặc chuyển đổi tệp sang <strong>' . $rec . '</strong> khi tải lên để xem trực tiếp.</div>'
+            . '</div>';
+    }
+
+    /**
+     * Chuyển tọa độ ô OpenXML (ví dụ "C5" -> 2, "AA12" -> 26) thành chỉ số cột bắt đầu từ 0.
+     */
+    protected function columnLettersToIndex(string $cellRef): int
+    {
+        if (!preg_match('/^([A-Z]+)/i', trim($cellRef), $m)) {
+            return 0;
+        }
+        $letters = strtoupper($m[1]);
+        $index = 0;
+        $len = strlen($letters);
+        for ($i = 0; $i < $len; $i++) {
+            $index = $index * 26 + (ord($letters[$i]) - ord('A') + 1);
+        }
+        return max(0, $index - 1);
     }
 }

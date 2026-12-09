@@ -126,8 +126,9 @@ class NghiQuyetWebController extends Controller
             ->filter();
 
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        $suggestedResolutionNumber = $this->suggestNextResolutionNumber();
 
-        return view('pages.nghiquyet.danhsach', compact('resolutions', 'meetings', 'years', 'dossiers', 'votings', 'role'));
+        return view('pages.nghiquyet.danhsach', compact('resolutions', 'meetings', 'years', 'dossiers', 'votings', 'role', 'suggestedResolutionNumber'));
     }
 
     /**
@@ -152,7 +153,39 @@ class NghiQuyetWebController extends Controller
             $q->where('MaPhienHop', $selectedMeetingId);
         })->get();
 
-        return view('pages.nghiquyet.taomoi', compact('meetings', 'selectedMeetingId', 'dossiers', 'votings', 'role'));
+        $suggestedResolutionNumber = $this->suggestNextResolutionNumber();
+
+        return view('pages.nghiquyet.taomoi', compact('meetings', 'selectedMeetingId', 'dossiers', 'votings', 'role', 'suggestedResolutionNumber'));
+    }
+
+    /**
+     * Gợi ý số hiệu Nghị quyết kế tiếp trong năm hiện tại, tránh trùng các số đang hiệu lực/dự thảo.
+     */
+    private function suggestNextResolutionNumber(): string
+    {
+        $year = date('Y');
+        $activeCodes = NghiQuyet::pluck('SoNghiQuyet');
+
+        $maxSeq = 0;
+        $existingMap = [];
+        foreach ($activeCodes as $code) {
+            $trimmed = trim((string) $code);
+            if ($trimmed === '') {
+                continue;
+            }
+            $existingMap[mb_strtolower($trimmed)] = true;
+            if (str_contains($trimmed, $year) && preg_match('/^0*([1-9][0-9]*)\b/u', $trimmed, $matches)) {
+                $maxSeq = max($maxSeq, (int) $matches[1]);
+            }
+        }
+
+        $seq = $maxSeq + 1;
+        do {
+            $candidate = str_pad((string) $seq, 2, '0', STR_PAD_LEFT) . '/NQ-HĐT-' . $year;
+            $seq++;
+        } while (isset($existingMap[mb_strtolower($candidate)]));
+
+        return $candidate;
     }
 
     /**
