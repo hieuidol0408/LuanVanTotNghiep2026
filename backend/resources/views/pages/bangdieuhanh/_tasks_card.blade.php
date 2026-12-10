@@ -32,8 +32,13 @@
                     $alertInfo = $task->deadlineAlertInfo();
 
                     if ($isCompleted) {
-                        $displayStatus = 'Đã hoàn thành';
-                        $badgeType = 'success';
+                        if ($task->isCompletedLate()) {
+                            $displayStatus = 'Hoàn thành trễ hạn';
+                            $badgeType = 'warning';
+                        } else {
+                            $displayStatus = 'Đã hoàn thành';
+                            $badgeType = 'success';
+                        }
                     } elseif ($isOverdue) {
                         $displayStatus = $alertInfo['label'];
                         $badgeType = 'danger';

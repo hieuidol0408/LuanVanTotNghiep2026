@@ -761,6 +761,9 @@ class NhiemVuController extends Controller
             'OVERDUE' => 'Quá hạn tiến độ',
         ];
 
+        $isCompletedLate = $nv->isCompletedLate();
+        $completedLateDays = $nv->completedLateDays();
+
         return [
             'id' => (string) $nv->MaNhiemVu,
             'title' => $nv->TenNhiemVu,
@@ -777,10 +780,12 @@ class NhiemVuController extends Controller
             'due_date' => $nv->NgayHoanThanh ? date('Y-m-d', strtotime($nv->NgayHoanThanh)) : null,
             'completed_date' => $nv->NgayXacNhanHoanThanh ? date('Y-m-d', strtotime($nv->NgayXacNhanHoanThanh)) : null,
             'status' => $status,
-            'status_label' => $statusLabels[$status] ?? $status,
+            'status_label' => $isCompletedLate ? 'Hoàn thành trễ hạn' : ($statusLabels[$status] ?? $status),
             'progress_percentage' => $progress,
             'is_overdue' => $isOverdue,
             'is_due_soon' => $isDueSoon,
+            'is_completed_late' => $isCompletedLate,
+            'completed_late_days' => $completedLateDays,
             'days_until_due' => $daysUntilDue,
             'deadline_alert' => $deadlineAlert,
             'reports_count' => $allReports->count(),

@@ -385,9 +385,18 @@
                         </td>
                         <td>
                             @if($isCompleted)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                    <i class="bi bi-check-circle me-1"></i> Hoàn tất
-                                </span>
+                                @if($t->isCompletedLate())
+                                    <span class="badge border" style="background:#fef3c7; color:#b45309; border-color:#fcd34d !important;">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Hoàn thành trễ hạn
+                                    </span>
+                                    @if(($lateDays = $t->completedLateDays()) > 0)
+                                        <div class="small mt-1" style="color:#b45309; font-size: 11px;">Trễ {{ $lateDays }} ngày</div>
+                                    @endif
+                                @else
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-check-circle me-1"></i> Hoàn tất
+                                    </span>
+                                @endif
                             @elseif($isOverdue)
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
                                     <i class="bi bi-clock-history me-1"></i> {{ $alertInfo['label'] }}

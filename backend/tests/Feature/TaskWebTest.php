@@ -447,4 +447,71 @@ class TaskWebTest extends TestCase
             $this->assertEquals($existingResolution->MaNghiQuyet, $task->fresh()->MaNghiQuyet);
         }
     }
+
+    /**
+     * 11. Nhiệm vụ quá hạn vẫn cập nhật tiến độ được và khi chốt hoàn thành trễ hạn hiển thị nhãn "Hoàn thành trễ hạn".
+     */
+    public function test_overdue_task_can_still_update_progress_and_displays_completed_late_label(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::firstOrFail();
+        $dept = DonVi::firstOrFail();
+        $this->actingAs($secretary);
+
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ quá hạn hoàn thành trễ ' . uniqid(),
+            'NoiDung' => 'Kiểm tra cập nhật tiến độ quá hạn và nhãn Hoàn thành trễ hạn',
+            'NgayGiao' => now()->subDays(10)->toDateString(),
+            'NgayGiaoNhiemVu' => now()->subDays(10)->toDateString(),
+            'NgayHoanThanh' => now()->subDays(3)->toDateString(),
+            'NgayHoanThanhNhiemVu' => now()->subDays(3)->toDateString(),
+            'TrangThai' => 'OVERDUE',
+        ]);
+
+        $assignment = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $dept->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'TS. Kiểm Thử Quá Hạn',
+        ]);
+
+        // Quá hạn vẫn nộp báo cáo cập nhật tiến độ 60% được
+        $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 60,
+            'NoiDung' => 'Đang khắc phục phần việc bị trễ hạn, đạt 60%.',
+        ])->assertRedirect();
+
+        $task->refresh();
+        $this->assertTrue($task->isOverdue());
+        $this->assertEquals(60, $task->currentProgress());
+
+        // Chốt hoàn thành sau hạn chót 3 ngày -> hiển thị nhãn Hoàn thành trễ hạn
+        $this->post(route('tasks.complete', $task->MaNhiemVu))->assertRedirect();
+
+        $task->refresh();
+        $this->assertTrue($task->isCompleted());
+        $this->assertFalse($task->isOverdue());
+        $this->assertTrue($task->isCompletedLate());
+        $this->assertEquals(3, $task->completedLateDays());
+
+        $this->get(route('tasks.index', ['per_page' => 50]))
+            ->assertOk()
+            ->assertSee($task->TenNhiemVu)
+            ->assertSee('Hoàn thành trễ hạn')
+            ->assertSee('Trễ 3 ngày');
+
+        $this->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertSee('Hoàn thành trễ hạn (3 ngày)');
+
+        $this->getJson('/api/v1/tasks/' . $task->MaNhiemVu)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'COMPLETED')
+            ->assertJsonPath('data.status_label', 'Hoàn thành trễ hạn')
+            ->assertJsonPath('data.is_completed_late', true)
+            ->assertJsonPath('data.completed_late_days', 3);
+    }
 }

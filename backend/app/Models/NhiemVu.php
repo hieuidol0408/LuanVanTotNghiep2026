@@ -4,6 +4,7 @@ namespace App\Models;
 
 
 use App\Models\Concerns\AssignsSequentialId;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -139,6 +140,36 @@ class NhiemVu extends Model
         }
 
         return in_array(mb_strtolower(trim((string) $this->TrangThai)), array_map('mb_strtolower', self::OVERDUE_STATUSES), true);
+    }
+
+    /**
+     * Kiểm tra nhiệm vụ đã hoàn thành nhưng ngày xác nhận hoàn thành sau hạn chót.
+     */
+    public function isCompletedLate(): bool
+    {
+        if (! $this->isCompleted() || ! $this->NgayHoanThanh || ! $this->NgayXacNhanHoanThanh) {
+            return false;
+        }
+
+        $dueDate = Carbon::parse($this->NgayHoanThanh)->startOfDay();
+        $completedDate = Carbon::parse($this->NgayXacNhanHoanThanh)->startOfDay();
+
+        return $completedDate->gt($dueDate);
+    }
+
+    /**
+     * Số ngày trễ khi nhiệm vụ được xác nhận hoàn thành quá hạn (null nếu đúng hạn hoặc chưa hoàn thành).
+     */
+    public function completedLateDays(): ?int
+    {
+        if (! $this->isCompletedLate()) {
+            return null;
+        }
+
+        $dueDate = Carbon::parse($this->NgayHoanThanh)->startOfDay();
+        $completedDate = Carbon::parse($this->NgayXacNhanHoanThanh)->startOfDay();
+
+        return (int) $dueDate->diffInDays($completedDate);
     }
 
     /**
@@ -306,6 +337,16 @@ class NhiemVu extends Model
     public function deadlineAlertInfo(int $dueSoonDays = self::DUE_SOON_DAYS): array
     {
         if ($this->isCompleted()) {
+            if ($this->isCompletedLate()) {
+                $lateDays = $this->completedLateDays() ?? 0;
+
+                return [
+                    'level' => 'completed_late',
+                    'label' => $lateDays > 0 ? "Hoàn thành trễ hạn ({$lateDays} ngày)" : 'Hoàn thành trễ hạn',
+                    'days_left' => -$lateDays,
+                ];
+            }
+
             return [
                 'level' => 'completed',
                 'label' => 'Đã hoàn thành',

@@ -30,7 +30,11 @@
                     #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
                 </span>
                 <x-nhan-trang-thai :status="$task->normalizedStatusKey()" />
-                @if($isOverdue)
+                @if($task->isCompletedLate())
+                    <span class="stu-badge stu-badge-warning" style="font-size: 11px; padding: 2px 8px;">
+                        <i class="bi bi-exclamation-triangle me-1"></i> {{ $alertInfo['label'] ?? 'Hoàn thành trễ hạn' }}
+                    </span>
+                @elseif($isOverdue)
                     <span class="stu-badge stu-badge-danger" style="font-size: 11px; padding: 2px 8px;">
                         <i class="bi bi-clock-history me-1"></i> {{ $alertInfo['label'] }}
                     </span>
