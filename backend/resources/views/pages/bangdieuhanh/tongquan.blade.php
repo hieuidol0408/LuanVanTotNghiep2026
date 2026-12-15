@@ -285,7 +285,7 @@
                 </div>
             @else
                 {{-- Dành cho vai trò không xem Nhiệm vụ (VD: MEMBER): đưa Nghị quyết mới ban hành lên tầng trên cho cân 2 cột --}}
-                @include('pages.bangdieuhanh._resolutions_card', ['recentResolutions' => $recentResolutions])
+                @include('pages.bangdieuhanh.thenghiquyet', ['recentResolutions' => $recentResolutions])
             @endif
         </div>
     @elseif($role === 'UNIT_REP' && isset($recentDossiers))
@@ -332,12 +332,12 @@
                 @endif
             </div>
 
-            @include('pages.bangdieuhanh._resolutions_card', ['recentResolutions' => $recentResolutions])
+            @include('pages.bangdieuhanh.thenghiquyet', ['recentResolutions' => $recentResolutions])
         </div>
     @elseif($canTasks)
         {{-- Dành cho EXECUTING_UNIT: Tầng trên là Nhiệm vụ + Donut Tiến độ --}}
         <div class="stu-dash-row-top">
-            @include('pages.bangdieuhanh._tasks_card', ['trackedTasks' => $trackedTasks])
+            @include('pages.bangdieuhanh.thenhiemvu', ['trackedTasks' => $trackedTasks])
 
             <div class="stu-dash-card">
                 <div class="stu-dash-card-header">
@@ -396,7 +396,7 @@
     {{-- 4. TẦNG DƯỚI (50/50 CÂN ĐỐI): NHIỆM VỤ ƯU TIÊN + TAB NGHỊ QUYẾT MỚI / BÁO CÁO CHỜ DUYỆT --}}
     @if($canMeetings && $canTasks)
         <div class="stu-dash-row-bottom">
-            @include('pages.bangdieuhanh._tasks_card', ['trackedTasks' => $trackedTasks])
+            @include('pages.bangdieuhanh.thenhiemvu', ['trackedTasks' => $trackedTasks])
 
             @if($canModerateReports)
                 <div class="stu-dash-card" data-dash-tabs-root>
@@ -483,13 +483,13 @@
                     </div>
                 </div>
             @else
-                @include('pages.bangdieuhanh._resolutions_card', ['recentResolutions' => $recentResolutions])
+                @include('pages.bangdieuhanh.thenghiquyet', ['recentResolutions' => $recentResolutions])
             @endif
         </div>
     @elseif(! $canMeetings && $canTasks)
         {{-- EXECUTING_UNIT: Tầng dưới hiển thị Nghị quyết ban hành toàn chiều rộng --}}
         <div class="stu-dash-row-single">
-            @include('pages.bangdieuhanh._resolutions_card', ['recentResolutions' => $recentResolutions])
+            @include('pages.bangdieuhanh.thenghiquyet', ['recentResolutions' => $recentResolutions])
         </div>
     @endif
 </div>

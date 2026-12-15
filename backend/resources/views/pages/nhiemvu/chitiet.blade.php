@@ -1,3 +1,8 @@
+{{--
+  Trang Chi tiết Nhiệm vụ & Lịch sử Báo cáo Tiến độ (GET /tasks/{id} — NhiemVuWebController@show).
+  Công dụng: Hiển thị đơn vị Chủ trì/Phối hợp, % tiến độ hiện tại (`currentProgress()`), cảnh báo Quá hạn / Hoàn thành trễ hạn,
+  nút Nộp báo cáo tiến độ (chỉ cho Đơn vị chủ trì `EXECUTING_UNIT`) và lịch sử phê duyệt báo cáo.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Chi tiết Nhiệm vụ #' . $task->MaNhiemVu . ' - Hội đồng trường STU')

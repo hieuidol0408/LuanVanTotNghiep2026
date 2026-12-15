@@ -33,22 +33,23 @@ class BangDieuHanhWebController extends Controller
         $deptId = $user ? $user->department_id : session('department_id');
         $today = now()->toDateString();
 
-        // 1. TÍNH TOÁN CÁC CHỈ SỐ KPI THEO VAI TRÒ
+        // 1. TÍNH TOÁN CÁC CHỈ SỐ KPI THEO VAI TRÒ (RBAC)
         $totalMeetings = PhienHop::count();
         $upcomingMeetingsCount = PhienHop::where(function ($q) {
             $q->where('ThoiGianBatDau', '>=', now())
               ->orWhereIn('TrangThai', ['Sắp diễn ra', 'Đang diễn ra', 'UPCOMING', 'IN_PROGRESS']);
         })->count();
         if ($upcomingMeetingsCount === 0) {
-            // Fallback nếu dữ liệu seed là quá khứ
+            // Fallback nếu dữ liệu seed là quá khứ để Dashboard không bị trống KPI
             $upcomingMeetingsCount = PhienHop::take(2)->count();
         }
 
+        // Chỉ đếm các Nghị quyết đang có hiệu lực / đã ban hành hoặc ký duyệt
         $enactedResolutionsCount = NghiQuyet::whereIn('TrangThai', [
             'PUBLISHED', 'Đã ban hành', 'Đã công bố hiệu lực', 'Đã ký ban hành'
         ])->count();
 
-        // Phân quyền dữ liệu Hồ sơ trình theo đơn vị
+        // [RBAC Hồ sơ trình] Nếu là UNIT_REP (Khoa/Phòng) thì chỉ đếm hồ sơ của chính đơn vị mình
         $pendingDossiersQuery = HoSoTrinh::whereIn('TrangThai', [
             'Mới tạo', 'Chờ bổ sung', 'PENDING', 'SUBMITTED', 'REVISION_REQUESTED'
         ]);
@@ -57,7 +58,7 @@ class BangDieuHanhWebController extends Controller
         }
         $pendingDossiersCount = $pendingDossiersQuery->count();
 
-        // Phân quyền dữ liệu Nhiệm vụ theo đơn vị thực hiện (tính thống nhất qua NhiemVu helpers)
+        // [RBAC Nhiệm vụ] Nếu là EXECUTING_UNIT thì lọc đúng các nhiệm vụ được phân công cho đơn vị mình (bảng phan_cong_nhiem_vu)
         $tasksQuery = NhiemVu::with('phanCongNhiemVu.baoCao');
         if ($role === 'EXECUTING_UNIT' && $deptId) {
             $tasksQuery->whereHas('phanCongNhiemVu', function ($q) use ($deptId) {
@@ -65,6 +66,7 @@ class BangDieuHanhWebController extends Controller
             });
         }
 
+        // Tính thống nhất các trạng thái hoàn thành / quá hạn / sắp đến hạn qua hàm chuẩn trên Model NhiemVu
         $allScopedTasks = $tasksQuery->get();
         $tasksCompletedCount = $allScopedTasks->filter(fn ($t) => $t->isCompleted())->count();
         $tasksOverdueCount = $allScopedTasks->filter(fn ($t) => $t->isOverdue())->count();
@@ -74,10 +76,10 @@ class BangDieuHanhWebController extends Controller
         $totalTasksCount = $allScopedTasks->count();
         $completionRate = $totalTasksCount > 0 ? round(($tasksCompletedCount / $totalTasksCount) * 100, 1) : 0;
 
-        // Báo cáo chờ duyệt (chỉ Thư ký, Chủ tịch, Admin và VP Hiệu trưởng)
+        // Báo cáo tiến độ đang chờ Thư ký / Chủ tịch / VP Hiệu trưởng thẩm định
         $pendingReportsCount = BaoCao::whereIn('TrangThaiXacNhan', ['Chờ kiểm tra', 'PENDING', 'CHỜ DUYỆT'])->count();
 
-        // Tổng số thành viên HĐT
+        // Tổng số thành viên HĐT chính thức (fallback sang bảng NguoiDung nếu chưa seed bảng ThanhVienHdt)
         $totalMembersCount = ThanhVienHdt::count();
         if ($totalMembersCount === 0) {
             $totalMembersCount = NguoiDung::whereHas('vaiTro', function ($q) {
@@ -90,7 +92,7 @@ class BangDieuHanhWebController extends Controller
             ->take(4)
             ->get();
 
-        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Chỉ hiển thị Nghị quyết của phiên họp đã kết thúc)
+        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Dùng scopeFromEndedMeetings để ẩn nghị quyết của phiên họp chưa kết thúc)
         $recentResolutions = NghiQuyet::fromEndedMeetings()
             ->with('phienHop')
             ->orderByDesc('NgayBanHanh')
@@ -98,7 +100,7 @@ class BangDieuHanhWebController extends Controller
             ->take(4)
             ->get();
 
-        // 4. DANH SÁCH THEO DÕI NHIỆM VỤ (Ưu tiên quá hạn/sắp hạn/đang làm lên trước, tối đa 4 mục)
+        // 4. DANH SÁCH THEO DÕI NHIỆM VỤ (Sắp xếp ưu tiên: Quá hạn -> Sắp đến hạn -> Đang làm -> Hoàn thành, lấy tối đa 4 mục)
         $trackedTasks = $allScopedTasks
             ->loadMissing(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
             ->sortBy(function (NhiemVu $task) {

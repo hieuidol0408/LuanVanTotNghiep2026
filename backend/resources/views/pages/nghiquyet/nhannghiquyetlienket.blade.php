@@ -1,3 +1,6 @@
+{{--
+  Partial: Nhãn badge hiển thị nhanh mã Nghị quyết liên kết (`nghiquyet/nhannghiquyetlienket.blade.php`) trên từng dòng bảng.
+--}}
 @php
     $linkedResolutions = collect($resolutions ?? []);
 @endphp

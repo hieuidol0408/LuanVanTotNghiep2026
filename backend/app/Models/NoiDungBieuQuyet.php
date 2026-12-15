@@ -148,18 +148,21 @@ class NoiDungBieuQuyet extends Model
     public function calculateStats(?int $presentOfficialCount = null): array
     {
         $meta = $this->decodeMeta();
-        $votingType = $meta['voting_type'] ?? 'SECRET';
-        $passThreshold = (int) ($meta['pass_threshold'] ?? 50);
+        $votingType = $meta['voting_type'] ?? 'SECRET'; // SECRET = bỏ phiếu kín (mặc định), OPEN = công khai
+        $passThreshold = (int) ($meta['pass_threshold'] ?? 50); // Ngưỡng % tán thành tối thiểu để thông qua (mặc định >= 50%)
 
+        // Ưu tiên dùng quan hệ đã eager-load để tránh query N+1
         $votes = $this->relationLoaded('ketQuaBieuQuyet')
             ? $this->ketQuaBieuQuyet
             : $this->ketQuaBieuQuyet()->get();
 
+        // Đếm số lượng từng loại lá phiếu (hỗ trợ cả mã tiếng Anh lẫn nhãn tiếng Việt trong DB)
         $totalVotes = $votes->count();
         $agreeVotes = $votes->filter(fn ($v) => in_array($v->LuaChon, ['VOTE_FOR', 'Tán thành']))->count();
         $disagreeVotes = $votes->filter(fn ($v) => in_array($v->LuaChon, ['VOTE_AGAINST', 'Không tán thành']))->count();
         $abstainVotes = $votes->filter(fn ($v) => in_array($v->LuaChon, ['VOTE_ABSTAIN', 'Không có ý kiến', 'Không ý kiến']))->count();
 
+        // Xác định mẫu số: tổng số thành viên HĐT chính thức (CoQuyenBieuQuyet = 1) đã điểm danh "Có mặt" trong phiên họp
         if ($presentOfficialCount === null) {
             $phienHop = $this->chuongTrinhHop?->phienHop;
             if ($phienHop && $phienHop->relationLoaded('thamDu')) {
@@ -183,20 +186,22 @@ class NoiDungBieuQuyet extends Model
             }
         }
 
+        // Quy đổi % theo số đại biểu có mặt (nếu chưa có ai điểm danh có mặt thì lấy tổng số phiếu đã thu làm mẫu số)
         $denominator = $presentOfficialCount > 0 ? $presentOfficialCount : max($totalVotes, 1);
         $agreePercent = $totalVotes > 0 ? round(($agreeVotes / $denominator) * 100, 1) : 0;
         $disagreePercent = $totalVotes > 0 ? round(($disagreeVotes / $denominator) * 100, 1) : 0;
         $abstainPercent = $totalVotes > 0 ? round(($abstainVotes / $denominator) * 100, 1) : 0;
 
+        // Xử lý hòa phiếu (Tán thành == Không tán thành > 0): chưa tự kết luận mà chờ Chủ tọa/người mở cổng chốt
         $isTied = $agreeVotes > 0 && $agreeVotes === $disagreeVotes;
         $tieDecision = $meta['tie_decision'] ?? null; // 'PASSED' | 'REJECTED' | null
 
         if ($isTied && $tieDecision !== null) {
             $isPassed = $tieDecision === 'PASSED';
         } elseif ($isTied) {
-            $isPassed = false;
+            $isPassed = false; // Đang chờ người chủ trì quyết định hòa phiếu
         } else {
-            $isPassed = $agreePercent >= $passThreshold;
+            $isPassed = $agreePercent >= $passThreshold; // Đạt ngưỡng >= passThreshold% thì Thông qua
         }
 
         return [

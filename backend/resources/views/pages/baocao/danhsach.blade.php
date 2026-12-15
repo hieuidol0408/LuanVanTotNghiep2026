@@ -1,3 +1,8 @@
+{{--
+  Trang Danh sách Báo cáo Tiến độ Nhiệm vụ (GET /task-reports — BaoCaoWebController@index).
+  Công dụng: Tra cứu báo cáo #BC-, lọc theo đơn vị/trạng thái duyệt; hiển thị nút Nộp báo cáo cho `EXECUTING_UNIT`
+  và nút Kiểm tra/Phê duyệt cho Chủ tịch & Thư ký HĐT.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Danh sách Báo cáo Tiến độ - Hội đồng trường STU')

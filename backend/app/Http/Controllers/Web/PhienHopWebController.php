@@ -665,9 +665,12 @@ class PhienHopWebController extends Controller
 
     /**
      * Kết thúc / đóng phiên họp và chốt Thời gian kết thúc thực tế (POST /meetings/{id}/end).
+     * Công dụng: Phiên họp chỉ được tạo Nghị quyết sau khi đã bấm Đóng phiên & chốt ThoiGianKetThuc thực tế
+     * (không tự nhập thời gian kết thúc lúc mới tạo phiên họp).
      */
     public function endMeeting(Request $request, int|string $id): RedirectResponse
     {
+        // Chỉ Chủ tịch, Thư ký hoặc Admin được kết thúc phiên họp (VP Hiệu trưởng đã bị chặn từ module)
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
         if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
             return back()->with('error', 'Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có quyền kết thúc phiên họp.');
@@ -675,6 +678,7 @@ class PhienHopWebController extends Controller
 
         $meeting = PhienHop::findOrFail($id);
 
+        // Nếu người dùng tự nhập GioKetThuc trên form đóng phiên -> kiểm tra phải lớn hơn ThoiGianBatDau; nếu bỏ trống -> lấy giờ hiện tại
         $rawEndTime = trim((string) $request->input('GioKetThuc', ''));
         if ($rawEndTime !== '') {
             $meetingDate = $meeting->NgayHop ? date('Y-m-d', strtotime($meeting->NgayHop)) : now()->toDateString();
@@ -689,6 +693,7 @@ class PhienHopWebController extends Controller
             $endDateTime = now()->format('Y-m-d H:i:s');
         }
 
+        // Cập nhật trạng thái Đã kết thúc + ghi ThoiGianKetThuc để mở khóa chức năng tạo Nghị quyết cho phiên họp này
         $meeting->update([
             'TrangThai' => 'Đã kết thúc',
             'ThoiGianKetThuc' => $endDateTime,

@@ -1,3 +1,8 @@
+{{--
+  Trang Chi tiết Hồ sơ trình (GET /submissions/{id} — HoSoTrinhWebController@show).
+  Công dụng: Xem toàn bộ tờ trình, danh sách file đính kèm (xem trước/tải về), kết quả thẩm định (Đủ điều kiện / Chờ bổ sung),
+  xếp lịch nhanh vào Phiên họp (BR-08) và danh sách Nghị quyết đã ban hành liên quan tới hồ sơ này.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Chi tiết Hồ sơ trình ' . $dossier->ma_ho_so_hien_thi)
@@ -276,7 +281,7 @@
         </div>
 
         {{-- 4. Nghị quyết Hội đồng trường liên kết với hồ sơ này --}}
-        @include('pages.nghiquyet._linked_resolutions_card', [
+        @include('pages.nghiquyet.thenghiquyetlienket', [
             'resolutions' => $dossier->nghiQuyet,
             'unlinkType' => 'dossier',
             'targetId' => $dossier->MaHoSo,

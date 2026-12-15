@@ -1,3 +1,8 @@
+{{--
+  Trang Danh sách Hồ sơ trình (GET /submissions — HoSoTrinhWebController@index).
+  Công dụng: Hiển thị tờ trình/đề án kèm mã tự sinh #HS-MMYYNN, bộ lọc đơn vị/lĩnh vực/trạng thái và nhãn Nghị quyết liên kết.
+  Phân quyền: UNIT_REP chỉ xem/thao tác hồ sơ của đơn vị mình; Thư ký/Chủ tịch/Admin xem toàn trường và thẩm định hồ sơ.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Quản lý Hồ sơ trình Hội đồng trường STU')
@@ -138,7 +143,7 @@
                             <span>{{ $item->taiLieu->count() }} tệp tài liệu đính kèm</span>
                         </div>
                     @endif
-                    @include('pages.nghiquyet._linked_resolutions_pills', ['resolutions' => $item->nghiQuyet])
+                    @include('pages.nghiquyet.nhannghiquyetlienket', ['resolutions' => $item->nghiQuyet])
                 </td>
                 <td style="font-size: 13px; max-width: 190px; line-height: 1.4;">
                     <div style="font-weight: 500;">{{ $item->donVi?->TenDonVi ?? 'Chưa xác định' }}</div>

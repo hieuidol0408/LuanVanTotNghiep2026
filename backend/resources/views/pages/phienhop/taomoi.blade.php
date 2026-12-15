@@ -1,3 +1,7 @@
+{{--
+  Trang Form Tạo Phiên họp mới (GET /meetings/create -> POST /meetings — PhienHopWebController@create / @store).
+  Công dụng: Nhập tên phiên, ngày/giờ bắt đầu (không nhập giờ kết thúc lúc tạo), địa điểm, hình thức, chọn Thành viên HĐT (BR-02), Khách mời (BR-03) và tài liệu đính kèm (BR-05).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Tạo Phiên Họp Mới - Hội đồng trường STU')

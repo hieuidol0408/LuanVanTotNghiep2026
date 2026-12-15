@@ -1,3 +1,7 @@
+{{--
+  Trang Tra cứu Lịch sử Phiên họp (GET /meetings/history & /lich-su-phien-hop — PhienHopWebController@history).
+  Công dụng: Tra cứu toàn văn lịch sử kỳ họp theo khóa/nhiệm kỳ, năm, từ ngày-đến ngày, trạng thái và đếm số nghị quyết/tài liệu của từng kỳ.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Tra cứu Lịch sử Phiên họp - Hội đồng trường STU')

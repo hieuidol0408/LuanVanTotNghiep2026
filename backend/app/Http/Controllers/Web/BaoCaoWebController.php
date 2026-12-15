@@ -169,6 +169,8 @@ class BaoCaoWebController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
+        // [Phân quyền cốt lõi - Phản biện] Chỉ Đơn vị thực hiện (EXECUTING_UNIT) mới được nộp báo cáo cập nhật tiến độ;
+        // Chủ tịch, Thư ký, VP Hiệu trưởng hay Admin tuyệt đối không tự nộp thay báo cáo của đơn vị.
         if (! $user || RolePermissions::currentRole() !== 'EXECUTING_UNIT') {
             return redirect()->route('task-reports.index')
                 ->with('error', 'Chỉ Đơn vị thực hiện (Đơn vị chủ trì) mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
@@ -203,13 +205,14 @@ class BaoCaoWebController extends Controller
 
         $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($request->MaPhanCong);
 
-        // Kiểm tra quyền nộp báo cáo: Đơn vị chỉ được nộp cho phân công chủ trì của đơn vị mình
+        // [Chống nộp chéo đơn vị] Tài khoản của đơn vị nào chỉ được nộp báo cáo cho phân công thuộc đơn vị đó
         if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
             if ($assignment->MaDonVi != $user->MaDonVi) {
                 return back()->withInput()->with('error', 'Bạn không có quyền nộp báo cáo cho đơn vị khác.');
             }
         }
 
+        // [Đúng vai trò Chủ trì] Nếu nhiệm vụ đã có Đơn vị CHỦ TRÌ thì chỉ đơn vị Chủ trì mới được cập nhật tiến độ chính thức
         if (! in_array(mb_strtoupper(trim((string) $assignment->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)) {
             $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
                 ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])

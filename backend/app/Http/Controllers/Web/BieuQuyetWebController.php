@@ -169,6 +169,7 @@ class BieuQuyetWebController extends Controller
         }
 
         $user = Auth::user();
+        // Khởi tạo metadata JSON trong cột GhiChu: mặc định bỏ phiếu kín (SECRET) & ngưỡng thông qua >= 50%
         $meta = [
             'voting_type' => 'SECRET',
             'pass_threshold' => 50,
@@ -176,16 +177,18 @@ class BieuQuyetWebController extends Controller
             'created_by_name' => $user?->HoTen ?? 'Người tạo biểu quyết',
         ];
 
+        // Dùng Transaction để đảm bảo tạo Nội dung biểu quyết và lưu các tệp đính kèm diễn ra đồng bộ (cùng thành công hoặc cùng rollback)
         $vote = DB::transaction(function () use ($trimmedContent, $meta, $validated, $request) {
             $createdVote = NoiDungBieuQuyet::create([
                 'NoiDung' => $trimmedContent,
-                'ThoiGianMo' => null,
+                'ThoiGianMo' => null, // Chưa mở cổng biểu quyết khi mới tạo
                 'ThoiGianDong' => now()->addMinutes(30),
                 'TrangThai' => 'Chưa mở',
                 'GhiChu' => json_encode($meta, JSON_UNESCAPED_UNICODE),
                 'MaChuongTrinh' => $validated['MaChuongTrinh'],
             ]);
 
+            // Hỗ trợ đính kèm nhiều tệp tài liệu biểu quyết ngay lúc tạo (lưu vào bảng tai_lieu_bieu_quyet)
             $this->storeAndAttachVoteDocuments($createdVote, $request);
 
             return $createdVote;

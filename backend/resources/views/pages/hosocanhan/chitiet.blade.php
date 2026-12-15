@@ -1,3 +1,7 @@
+{{--
+  Trang Hồ sơ Cá nhân (GET /profile — HoSoCaNhanWebController@show / @update).
+  Công dụng: Xem thống kê hoạt động cá nhân (phiên họp tham dự, hồ sơ đã trình, nhiệm vụ đơn vị) và tự cập nhật họ tên / đổi mật khẩu.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Hồ Sơ Cá Nhân - Hội Đồng Trường STU')

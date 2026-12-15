@@ -1,3 +1,8 @@
+{{--
+  Trang Quản lý Chương trình họp Hội đồng trường (GET /agendas — ChuongTrinhHopWebController@index).
+  Công dụng: Gắn nội dung chương trình (nhập trực tiếp NoiDung + tùy chọn MaHoSo) vào Phiên họp (1 Phiên họp -> N Chương trình),
+  chống trùng thứ tự (ThuTu), và có nút "Tạo biểu quyết" trực tiếp từ từng mục chương trình họp.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Chương trình họp - Hội đồng trường STU')

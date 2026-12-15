@@ -1,3 +1,7 @@
+{{--
+  Trang Nộp Báo cáo Tiến độ Nhiệm vụ (GET /task-reports/create -> POST /task-reports — BaoCaoWebController@create / @store).
+  Phân quyền: Chỉ tài khoản `EXECUTING_UNIT` (Đơn vị chủ trì được phân công) mới được phép vào form và gửi báo cáo.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Nộp Báo cáo Tiến độ Nhiệm vụ - Hội đồng trường STU')

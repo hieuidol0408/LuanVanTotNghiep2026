@@ -1,3 +1,7 @@
+{{--
+  Trang Danh sách Thành viên Hội đồng trường STU Khóa IV (GET /members — ThanhVienHdtWebController@index).
+  Công dụng: Hiển thị thành viên chính thức, chức danh HĐT, nhiệm kỳ và trạng thái quyền biểu quyết (`CoQuyenBieuQuyet` - BR-07).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Thành viên Hội đồng trường STU - Khóa IV')

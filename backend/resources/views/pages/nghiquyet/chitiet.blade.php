@@ -465,7 +465,7 @@
             </div>
 
             {{-- Liên kết Hồ sơ trình & Nội dung biểu quyết --}}
-            @include('pages.nghiquyet._link_evidence_fields', [
+            @include('pages.nghiquyet.truonglienket', [
                 'containerId' => 'editLinkEvidenceBox',
                 'dossiers' => $dossiers,
                 'votings' => $votings,
@@ -496,7 +496,7 @@
         <form method="POST" action="{{ route('resolutions.links.update', $resolution->MaNghiQuyet) }}" id="linkEvidenceForm">
             @csrf
             @method('PUT')
-            @include('pages.nghiquyet._link_evidence_fields', [
+            @include('pages.nghiquyet.truonglienket', [
                 'containerId' => 'quickLinkEvidenceBox',
                 'dossiers' => $dossiers,
                 'votings' => $votings,

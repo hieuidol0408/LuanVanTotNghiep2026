@@ -39,7 +39,7 @@ class NhiemVuWebController extends Controller
         $query = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
             ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings());
 
-        // Phân quyền RBAC: Đơn vị thực hiện chỉ thấy nhiệm vụ đơn vị mình tham gia
+        // Kiểm soát phân quyền dữ liệu (Row-level RBAC): Đơn vị thực hiện (EXECUTING_UNIT) chỉ xem được nhiệm vụ đơn vị mình được giao
         if ($isExecutingUnit && $user->MaDonVi) {
             $query->whereHas('phanCongNhiemVu', function ($q) use ($user) {
                 $q->where('MaDonVi', $user->MaDonVi);

@@ -1,3 +1,9 @@
+{{--
+  Trang Danh sách Biểu quyết & Bỏ phiếu Hội đồng trường (GET /votes — BieuQuyetWebController@index).
+  Công dụng: Lọc vấn đề biểu quyết (#BQ-), thống kê trạng thái (Chưa mở / Đang mở / Đã đóng / Thông qua),
+  và Modal khởi tạo nội dung biểu quyết mới (nhập câu hỏi thủ công, chọn Chương trình họp, đính kèm nhiều tài liệu biểu quyết).
+  Phân quyền: Chỉ CHAIR / SECRETARY được tạo/mở/đóng cổng; ADMIN bị chặn điều hành & bỏ phiếu.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Quản lý Biểu quyết & Bỏ phiếu - Hội đồng trường STU')
@@ -144,7 +150,7 @@
                             </span>
                         </div>
                     @endif
-                    @include('pages.nghiquyet._linked_resolutions_pills', ['resolutions' => $v->nghiQuyet])
+                    @include('pages.nghiquyet.nhannghiquyetlienket', ['resolutions' => $v->nghiQuyet])
                 </td>
                 <td style="max-width: 220px; font-size: 12.5px; line-height: 1.4;">
                     @if($v->chuongTrinhHop)

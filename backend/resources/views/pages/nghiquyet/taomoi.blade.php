@@ -1,3 +1,7 @@
+{{--
+  Trang Soạn thảo Nghị quyết mới (GET /resolutions/create -> POST /resolutions — NghiQuyetWebController@create / @store).
+  Công dụng: Gợi ý số hiệu nghị quyết kế tiếp, chọn Phiên họp đã kết thúc, chọn Hồ sơ/Biểu quyết căn cứ đúng phiên họp và tải lên văn bản PDF.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Soạn thảo Nghị quyết mới - Hội đồng trường STU')

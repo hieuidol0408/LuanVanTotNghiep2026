@@ -1,3 +1,7 @@
+{{--
+  Trang Chi tiết & Phê duyệt Báo cáo Tiến độ (GET /task-reports/{id} — BaoCaoWebController@show / @review).
+  Công dụng: Xem % tiến độ, khó khăn vướng mắc, tệp minh chứng đính kèm và form Thư ký/Chủ tịch Phê duyệt (hoặc Từ chối yêu cầu bổ sung).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Chi tiết Báo cáo Tiến độ #BC-' . $report->MaBaoCao . ' - Hội đồng trường STU')

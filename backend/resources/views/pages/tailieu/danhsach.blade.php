@@ -1,3 +1,7 @@
+{{--
+  Trang Kho Văn bản & Tài liệu số (GET /documents — TaiLieuWebController@index).
+  Công dụng: Tập trung tra cứu toàn bộ tệp PDF/Word/Excel/PPTX từ các phân hệ, nút Xem trước trong modal/tab mới và Tải về có kiểm soát quyền.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Kho Tài liệu & Văn bản số - Hội đồng trường STU')

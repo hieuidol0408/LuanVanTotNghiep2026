@@ -188,26 +188,32 @@ class NhiemVu extends Model
 
     /**
      * Tính % tiến độ thực tế mới nhất từ các báo cáo chưa bị từ chối (trả về 100 nếu nhiệm vụ đã hoàn thành).
+     * Truy xuất theo chuỗi: Nhiệm vụ -> Phân công nhiệm vụ (`phan_cong_nhiem_vu`) -> Báo cáo (`bao_cao`).
      */
     public function currentProgress(): int
     {
+        // Nếu nhiệm vụ đã được chốt Hoàn thành thì mặc định tiến độ = 100%
         if ($this->isCompleted()) {
             return 100;
         }
 
+        // Lấy danh sách phân công đơn vị (ưu tiên dữ liệu đã eager-load)
         $assignments = $this->relationLoaded('phanCongNhiemVu')
             ? $this->phanCongNhiemVu
             : $this->phanCongNhiemVu()->with('baoCao')->get();
 
+        // Gom toàn bộ báo cáo tiến độ của các phân công thuộc nhiệm vụ này
         $allReports = $assignments->flatMap(function ($pc) {
             return $pc->relationLoaded('baoCao') ? $pc->baoCao : $pc->baoCao()->get();
         });
 
+        // Bỏ qua các báo cáo bị từ chối / yêu cầu làm lại / đã ẩn
         $validReports = $allReports->filter(function ($r) {
             $status = strtoupper(trim((string) $r->TrangThaiXacNhan));
             return ! in_array($status, ['REJECTED', 'REVISION_REQUIRED', 'ĐÃ ẨN'], true);
         });
 
+        // Lấy báo cáo hợp lệ mới nhất (theo MaBaoCao giảm dần), giới hạn trong khoảng 0..100
         $latest = ($validReports->isNotEmpty() ? $validReports : $allReports)
             ->sortByDesc('MaBaoCao')
             ->first();

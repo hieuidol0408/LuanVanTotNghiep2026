@@ -1,3 +1,7 @@
+{{--
+  Trang Phân công Đơn vị Thực hiện Nhiệm vụ (GET /tasks/assignments — NhiemVuWebController@assignments).
+  Công dụng: Hiển thị và quản lý các dòng phân công trong bảng `phan_cong_nhiem_vu` (gán đơn vị Chủ trì / Phối hợp và người phụ trách).
+--}}
 @extends('layouts.chinh')
 
 @section('title', ($selectedTask ? 'Phân Công Đơn Vị Cho Nhiệm Vụ #NV-' . str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) : 'Phân Công Đơn Vị Thực Hiện Nhiệm Vụ') . ' - Hội đồng trường STU')

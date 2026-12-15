@@ -1,3 +1,7 @@
+{{--
+  Trang Form Giao Nhiệm vụ mới từ Nghị quyết (GET /tasks/create -> POST /tasks — NhiemVuWebController@create / @store).
+  Công dụng: Chọn Nghị quyết căn cứ, nhập mô tả chi tiết bắt buộc, chọn đúng 1 Đơn vị Chủ trì (BR-10) và các Đơn vị Phối hợp.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Giao Nhiệm vụ mới từ Nghị quyết - Hội đồng trường STU')

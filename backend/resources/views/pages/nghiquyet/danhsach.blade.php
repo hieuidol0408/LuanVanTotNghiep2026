@@ -1,3 +1,8 @@
+{{--
+  Trang Danh sách Nghị quyết Hội đồng trường (GET /resolutions — NghiQuyetWebController@index).
+  Công dụng: Chỉ hiển thị Nghị quyết của Phiên họp ĐÃ KẾT THÚC (`fromEndedMeetings`), kèm thanh tiến độ thực hiện thực tế từ CSDL,
+  và Modal tạo mới Nghị quyết (chỉ chọn phiên họp đã kết thúc, file đính kèm bắt buộc .pdf, tự lọc hồ sơ/biểu quyết theo phiên qua `truonglienket`).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Quản lý Nghị quyết Hội đồng trường STU')
@@ -416,7 +421,7 @@
         </div>
 
         {{-- 5. Liên kết Hồ sơ trình & Biểu quyết --}}
-        @include('pages.nghiquyet._link_evidence_fields', [
+        @include('pages.nghiquyet.truonglienket', [
             'containerId' => 'createLinkEvidenceBox',
             'dossiers' => $dossiers,
             'votings' => $votings,

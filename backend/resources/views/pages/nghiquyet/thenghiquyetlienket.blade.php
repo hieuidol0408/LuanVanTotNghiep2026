@@ -1,3 +1,7 @@
+{{--
+  Partial: Khối hiển thị các Nghị quyết đã liên kết (`nghiquyet/thenghiquyetlienket.blade.php`).
+  Công dụng: Dùng chung trong màn hình Chi tiết Hồ sơ trình và Chi tiết Biểu quyết, hỗ trợ nút Gỡ liên kết nhanh (`detachLink`).
+--}}
 @php
     $linkedResolutions = collect($resolutions ?? []);
     $emptyMessage = $emptyMessage ?? 'Chưa có Nghị quyết Hội đồng trường nào liên kết.';

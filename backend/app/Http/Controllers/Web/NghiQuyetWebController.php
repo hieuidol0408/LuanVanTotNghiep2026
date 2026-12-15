@@ -32,6 +32,8 @@ class NghiQuyetWebController extends Controller
      */
     public function index(Request $request): View
     {
+        // Quy định phản biện: Chỉ lấy các Nghị quyết thuộc Phiên họp ĐÃ KẾT THÚC (scopeFromEndedMeetings)
+        // Kèm chuỗi quan hệ nhiemVu -> phanCongNhiemVu -> baoCao để tính % tiến độ thực hiện thực tế từ CSDL
         $query = NghiQuyet::fromEndedMeetings()
             ->with([
                 'phienHop',
@@ -230,12 +232,14 @@ class NghiQuyetWebController extends Controller
             'files.*.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf), không nhận file Word.',
         ]);
 
+        // [Chốt chặn 1] Chỉ cho phép tạo Nghị quyết cho Phiên họp ĐÃ KẾT THÚC (đã chốt ThoiGianKetThuc)
         $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
         if (! $meeting->isEnded()) {
             $msg = 'Chỉ được phép tạo và ban hành Nghị quyết cho phiên họp đã kết thúc và đã chốt thời gian kết thúc.';
             return back()->withInput()->with('error', $msg)->withErrors(['MaPhienHop' => $msg]);
         }
 
+        // [Chốt chặn 2] Hồ sơ trình & Biểu quyết căn cứ đính kèm phải thuộc đúng Phiên họp này, không đổ lẫn phiên khác
         if ($linkErr = $this->validateEvidenceBelongsToMeeting(
             (int) $meeting->MaPhienHop,
             $validated['dossier_ids'] ?? [],
@@ -244,6 +248,7 @@ class NghiQuyetWebController extends Controller
             return $linkErr;
         }
 
+        // [Chốt chặn 3] Chống trùng tên / Trích yếu Nghị quyết (không phân biệt hoa thường & khoảng trắng)
         $trimmedTrichYeu = trim($validated['TrichYeu']);
         if (DuplicateNameChecker::exists(NghiQuyet::query(), 'TrichYeu', $trimmedTrichYeu)) {
             return DuplicateNameChecker::failWeb(
@@ -252,7 +257,9 @@ class NghiQuyetWebController extends Controller
             );
         }
 
+        // Mở Transaction lưu đồng bộ Nghị quyết + bảng trung gian liên kết + tệp PDF đính kèm
         $resolution = DB::transaction(function () use ($validated, $trimmedTrichYeu, $request) {
+            // Giải phóng số hiệu nếu từng bị giữ bởi Nghị quyết cũ đã xóa mềm
             $this->releaseArchivedResolutionNumber($validated['SoNghiQuyet']);
 
             $record = NghiQuyet::create([
@@ -264,12 +271,14 @@ class NghiQuyetWebController extends Controller
                 'MaPhienHop' => $validated['MaPhienHop'],
             ]);
 
+            // Ghi vào 2 bảng trung gian: nghi_quyet_ho_so và nghi_quyet_bieu_quyet
             $this->syncResolutionLinks(
                 $record,
                 $validated['dossier_ids'] ?? [],
                 $validated['voting_ids'] ?? []
             );
 
+            // Lưu các tệp PDF văn bản Nghị quyết vào `tai_lieu` & bảng `tai_lieu_nghi_quyet`
             $this->storeAndAttachDocuments($record, $request);
 
             return $record;

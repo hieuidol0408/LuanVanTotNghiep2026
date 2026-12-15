@@ -1,3 +1,7 @@
+{{--
+  Trang Quản trị Tài khoản & Phân quyền RBAC (GET /users — NguoiDungWebController@index).
+  Phân quyền: Chỉ ADMIN và CHAIR truy cập; cho phép tạo/sửa/khóa tài khoản và gán 7 vai trò & đơn vị công tác.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Quản lý Tài khoản & Phân quyền - Hội đồng trường STU')

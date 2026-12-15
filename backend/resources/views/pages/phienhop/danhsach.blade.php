@@ -1,3 +1,8 @@
+{{--
+  Trang Danh sách Phiên họp Hội đồng trường (GET /meetings — PhienHopWebController@index).
+  Công dụng: Lọc phiên họp theo năm/trạng thái/hình thức, tìm theo mã #PH-, xem nhanh tiến độ và mở Modal/Trang tạo phiên họp mới.
+  Phân quyền: CHAIR, SECRETARY, ADMIN được tạo/sửa/xóa; MEMBER chỉ xem; RECTOR_OFFICE và UNIT_REP bị ẩn module này.
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Quản lý Phiên Họp - Hội đồng trường STU')

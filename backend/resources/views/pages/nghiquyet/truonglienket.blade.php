@@ -1,3 +1,8 @@
+{{--
+  Partial: Khối chọn liên kết Hồ sơ trình & Biểu quyết căn cứ cho Nghị quyết (`nghiquyet/truonglienket.blade.php`).
+  Công dụng: Lọc động danh sách Hồ sơ trình (`nghi_quyet_ho_so`) và Nội dung biểu quyết (`nghi_quyet_bieu_quyet`)
+  chỉ thuộc đúng Phiên họp đang được chọn (không đổ lẫn dữ liệu của phiên họp khác).
+--}}
 @php
     $selectedDossierIds = array_map('intval', $selectedDossierIds ?? []);
     $selectedVotingIds = array_map('intval', $selectedVotingIds ?? []);

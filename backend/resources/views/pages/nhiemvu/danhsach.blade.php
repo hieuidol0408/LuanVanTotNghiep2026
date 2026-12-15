@@ -1,3 +1,8 @@
+{{--
+  Trang Theo dõi & Phân công Nhiệm vụ (GET /tasks — NhiemVuWebController@index).
+  Công dụng: Bảng tổng hợp tiến độ thực hiện theo từng Nghị quyết (`$resolutionSummaries` tính theo chuỗi Báo cáo -> Phân công -> Nhiệm vụ -> Nghị quyết),
+  danh sách nhiệm vụ kèm bộ lọc (Quá hạn, Sắp đến hạn, Hoàn thành trễ hạn...) và Modal giao nhiệm vụ mới (`RECTOR_OFFICE`, `CHAIR`, `SECRETARY`).
+--}}
 @extends('layouts.chinh')
 
 @section('title', 'Phân công & Theo dõi Nhiệm vụ - Hội đồng trường STU')

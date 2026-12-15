@@ -389,7 +389,7 @@
             </div>
 
             {{-- Nghị quyết Hội đồng trường liên kết với biểu quyết này --}}
-            @include('pages.nghiquyet._linked_resolutions_card', [
+            @include('pages.nghiquyet.thenghiquyetlienket', [
                 'resolutions' => $vote->nghiQuyet,
                 'unlinkType' => 'voting',
                 'targetId' => $vote->MaNoiDung,

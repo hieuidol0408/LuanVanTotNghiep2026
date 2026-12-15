@@ -100,6 +100,7 @@ class NghiQuyet extends Model
 
     /**
      * Chỉ lấy các Nghị quyết thuộc những Phiên họp đã kết thúc.
+     * (Quy định phản biện: không hiển thị nghị quyết nếu phiên họp vẫn đang diễn ra/chưa kết thúc).
      */
     public function scopeFromEndedMeetings($query)
     {
@@ -108,6 +109,7 @@ class NghiQuyet extends Model
 
     /**
      * Tổng hợp tình hình thực hiện các nhiệm vụ phân rã từ Nghị quyết này.
+     * Chuỗi truy xuất đúng chuẩn khóa ngoại: NghiQuyet -> nhiemVu -> phanCongNhiemVu -> baoCao.
      */
     public function executionSummary(): array
     {
@@ -124,6 +126,7 @@ class NghiQuyet extends Model
         $progressSum = 0;
 
         foreach ($tasks as $task) {
+            // Mỗi nhiệm vụ lấy % tiến độ mới nhất từ báo cáo thông qua bảng phân công
             $progressSum += $task->currentProgress();
             $status = $task->normalizedStatusKey();
 
@@ -142,6 +145,7 @@ class NghiQuyet extends Model
             }
         }
 
+        // % tiến độ tổng thể của Nghị quyết = trung bình cộng % tiến độ của các nhiệm vụ con
         $overallProgress = $total > 0 ? round($progressSum / $total, 1) : 0;
 
         return [

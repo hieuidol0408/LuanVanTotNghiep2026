@@ -1,3 +1,7 @@
+{{--
+  Trang Trình xem văn bản trực tiếp toàn màn hình (GET /documents/{id}/preview — TaiLieuWebController@preview).
+  Công dụng: Hiển thị độc lập trên tab mới (không dính thanh menu web) cho PDF (PDF.js), Word (`$previewHtml`), Excel (`$sheets`), PPTX (`$slides`) và Ảnh.
+--}}
 <!DOCTYPE html>
 <html lang="vi">
 <head>

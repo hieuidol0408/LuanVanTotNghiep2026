@@ -1,3 +1,7 @@
+{{--
+  Trang Đăng nhập hệ thống (GET /login -> POST /login — DangNhapWebController@showLoginForm / @login).
+  Công dụng: Giao diện đăng nhập bằng Email STU & Mật khẩu (có hỗ trợ nút điền nhanh tài khoản demo khi thuyết trình/kiểm thử).
+--}}
 @extends('layouts.xacthuc')
 
 @section('title', 'Đăng nhập - Hệ thống Hội đồng trường STU')
