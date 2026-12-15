@@ -47,6 +47,7 @@ Route::prefix('meetings')->name('meetings.')->group(function () {
     Route::get('/{id}', [PhienHopWebController::class, 'show'])->name('show');
     Route::get('/{id}/edit', [PhienHopWebController::class, 'edit'])->name('edit');
     Route::put('/{id}', [PhienHopWebController::class, 'update'])->name('update');
+    Route::post('/{id}/end', [PhienHopWebController::class, 'endMeeting'])->name('end');
     Route::delete('/{id}', [PhienHopWebController::class, 'destroy'])->name('destroy');
 
     // Thao tác nghiệp vụ phiên họp (7 Tabs & BR-02, BR-03, BR-05, BR-08)
@@ -85,6 +86,8 @@ Route::prefix('votes')->name('votes.')->group(function () {
     Route::post('/{id}/close', [BieuQuyetWebController::class, 'close'])->name('close');
     Route::post('/{id}/decide-tie', [BieuQuyetWebController::class, 'decideTie'])->name('decide-tie');
     Route::post('/{id}/vote', [BieuQuyetWebController::class, 'vote'])->name('vote');
+    Route::post('/{id}/documents', [BieuQuyetWebController::class, 'attachDocument'])->name('documents.store');
+    Route::delete('/{id}/documents/{docId}', [BieuQuyetWebController::class, 'detachDocument'])->name('documents.destroy');
     Route::post('/delegations', [BieuQuyetWebController::class, 'storeDelegation'])->name('delegations.store');
 });
 
@@ -112,11 +115,15 @@ Route::prefix('tasks')->name('tasks.')->group(function () {
     Route::get('/', [NhiemVuWebController::class, 'index'])->name('index');
     Route::get('/create', [NhiemVuWebController::class, 'create'])->name('create');
     Route::post('/', [NhiemVuWebController::class, 'store'])->name('store');
-    Route::get('/{id}', [NhiemVuWebController::class, 'show'])->name('show');
-    Route::get('/{id}/edit', [NhiemVuWebController::class, 'edit'])->name('edit');
-    Route::put('/{id}', [NhiemVuWebController::class, 'update'])->name('update');
-    Route::post('/{id}/complete', [NhiemVuWebController::class, 'complete'])->name('complete');
-    Route::delete('/{id}', [NhiemVuWebController::class, 'destroy'])->name('destroy');
+    Route::get('/assignments', [NhiemVuWebController::class, 'assignments'])->name('assignments.index');
+    Route::post('/assignments', [NhiemVuWebController::class, 'storeAssignment'])->name('assignments.store');
+    Route::delete('/assignments/{assignmentId}', [NhiemVuWebController::class, 'destroyAssignment'])->whereNumber('assignmentId')->name('assignments.destroy');
+    Route::get('/{id}/assignments', fn (int $id) => redirect()->route('tasks.assignments.index', ['task_id' => $id]))->whereNumber('id')->name('assignments.for-task');
+    Route::get('/{id}', [NhiemVuWebController::class, 'show'])->whereNumber('id')->name('show');
+    Route::get('/{id}/edit', [NhiemVuWebController::class, 'edit'])->whereNumber('id')->name('edit');
+    Route::put('/{id}', [NhiemVuWebController::class, 'update'])->whereNumber('id')->name('update');
+    Route::post('/{id}/complete', [NhiemVuWebController::class, 'complete'])->whereNumber('id')->name('complete');
+    Route::delete('/{id}', [NhiemVuWebController::class, 'destroy'])->whereNumber('id')->name('destroy');
 });
 
 // --- PHÂN HỆ BÁO CÁO & THEO DÕI TIẾN ĐỘ (TASK REPORTS) ---

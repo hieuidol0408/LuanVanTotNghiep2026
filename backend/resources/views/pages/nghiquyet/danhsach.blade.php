@@ -425,17 +425,17 @@
             'currentMeetingId' => old('MaPhienHop', 0),
         ])
 
-        {{-- 6. Tập tin văn bản đính kèm --}}
+        {{-- 6. Tập tin văn bản đính kèm (Chỉ nhận PDF) --}}
         <div class="stu-form-group" style="margin-bottom: 12px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Tập tin văn bản ký số / scan (.pdf, .docx - có thể chọn nhiều tệp)
+                Tập tin văn bản ký số / scan (Chỉ nhận định dạng .pdf — có thể chọn nhiều tệp)
             </label>
             <input 
                 type="file" 
                 name="files[]" 
                 multiple
                 class="stu-form-control" 
-                accept=".pdf,.doc,.docx"
+                accept=".pdf"
                 style="height: 38px; font-size: 12px; padding: 6px 12px;"
             >
         </div>
@@ -512,6 +512,9 @@
         function updateModalMeetingPreview() {
             if (!modalMeetingSelect || !modalMeetingPreview) return;
             const opt = modalMeetingSelect.options[modalMeetingSelect.selectedIndex];
+            if (window.filterResolutionEvidenceByMeeting) {
+                window.filterResolutionEvidenceByMeeting('createLinkEvidenceBox', modalMeetingSelect.value);
+            }
             if (opt && opt.value) {
                 if (previewCodeBadge) previewCodeBadge.textContent = '#' + (opt.dataset.id || opt.value);
                 if (previewStatusBadge) previewStatusBadge.textContent = opt.dataset.status || 'Phiên họp';

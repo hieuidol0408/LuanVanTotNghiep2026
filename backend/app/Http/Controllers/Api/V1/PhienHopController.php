@@ -107,30 +107,19 @@ class PhienHopController extends Controller
         ]);
 
         $startDateTime = "{$validated['meeting_date']} {$validated['start_time']}:00";
-        $endDateTime = ! empty($validated['end_time'])
-            ? "{$validated['meeting_date']} {$validated['end_time']}:00"
-            : date('Y-m-d H:i:s', strtotime($startDateTime) + 7200);
-
-        if (strtotime($endDateTime) <= strtotime($startDateTime)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.',
-                'data' => null,
-                'errors' => ['end_time' => ['Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.']],
-            ], 422);
-        }
+        $conflictEndDateTime = date('Y-m-d H:i:s', strtotime($startDateTime) + 7200);
 
         // [BR-08] Kiểm tra chống xung đột thời gian phiên họp (Thư ký & HĐT không thể họp trùng lịch)
         $conflictingMeeting = PhienHop::whereNotIn('TrangThai', ['Hủy', 'Đã hủy', 'CANCELLED'])
-            ->where(function ($query) use ($startDateTime, $endDateTime) {
-                $query->where('ThoiGianBatDau', '<', $endDateTime)
-                      ->where('ThoiGianKetThuc', '>', $startDateTime);
+            ->where(function ($query) use ($startDateTime, $conflictEndDateTime) {
+                $query->where('ThoiGianBatDau', '<', $conflictEndDateTime)
+                      ->whereRaw('COALESCE(ThoiGianKetThuc, DATE_ADD(ThoiGianBatDau, INTERVAL 2 HOUR)) > ?', [$startDateTime]);
             })
             ->first();
 
         if ($conflictingMeeting) {
             $conflictStart = date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau));
-            $conflictEnd = date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc));
+            $conflictEnd = $conflictingMeeting->ThoiGianKetThuc ? date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc)) : date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau) + 7200);
             $conflictDate = date('d/m/Y', strtotime($conflictingMeeting->NgayHop));
             $conflictMsg = "Xung đột lịch họp: Đã có phiên họp \"{$conflictingMeeting->TenPhienHop}\" diễn ra từ {$conflictStart} đến {$conflictEnd} ngày {$conflictDate}.";
 
@@ -143,12 +132,12 @@ class PhienHopController extends Controller
         }
 
         $creatorId = $request->user()?->MaNguoiDung ?? 3;
-        $meeting = DB::transaction(function () use ($validated, $startDateTime, $endDateTime, $creatorId) {
+        $meeting = DB::transaction(function () use ($validated, $startDateTime, $creatorId) {
             $phienHop = PhienHop::create([
                 'TenPhienHop' => $validated['title'],
                 'NgayHop' => $validated['meeting_date'],
                 'ThoiGianBatDau' => $startDateTime,
-                'ThoiGianKetThuc' => $endDateTime,
+                'ThoiGianKetThuc' => null,
                 'DiaDiem' => $validated['location'],
                 'HinhThuc' => $validated['meeting_format'],
                 'TrangThai' => 'Đang chuẩn bị',
@@ -651,7 +640,11 @@ class PhienHopController extends Controller
             'status' => ['required', 'string', 'in:PREPARING,SCHEDULED,IN_PROGRESS,COMPLETED,CANCELLED'],
         ]);
 
-        $meeting->update(['TrangThai' => $validated['status']]);
+        $updateData = ['TrangThai' => $validated['status']];
+        if ($validated['status'] === 'COMPLETED' && ! $meeting->ThoiGianKetThuc) {
+            $updateData['ThoiGianKetThuc'] = now()->format('Y-m-d H:i:s');
+        }
+        $meeting->update($updateData);
 
         return response()->json([
             'success' => true,
@@ -681,7 +674,9 @@ class PhienHopController extends Controller
         ];
 
         $startTimeStr = $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '08:00';
-        $endTimeStr = $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '11:30';
+        $endTimeStr = $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : null;
+
+        $rawStatus = trim((string) ($meeting->getRawOriginal('TrangThai') ?: $meeting->TrangThai));
 
         return [
             'id' => (string) $meeting->MaPhienHop,
@@ -697,8 +692,8 @@ class PhienHopController extends Controller
             'location' => $meeting->DiaDiem,
             'chairperson' => 'PGS.TS. Trần Văn Chủ Tịch',
             'secretary' => 'ThS. Nguyễn Thị Thư Ký',
-            'status' => $meeting->TrangThai,
-            'status_label' => $statusLabels[$meeting->TrangThai] ?? $meeting->TrangThai,
+            'status' => $rawStatus,
+            'status_label' => $statusLabels[$rawStatus] ?? $meeting->TrangThai,
             'description' => $meeting->GhiChu ?? '',
             'agendas_count' => (int) ($meeting->agendas_count ?? 0),
             'attendees_count' => (int) ($meeting->attendees_count ?? 0),

@@ -59,4 +59,9 @@ class TaiLieu extends Model
     {
         return $this->belongsToMany(BaoCao::class, 'tai_lieu_bao_cao', 'MaTaiLieu', 'MaBaoCao');
     }
+
+    public function bieuQuyet(): BelongsToMany
+    {
+        return $this->belongsToMany(NoiDungBieuQuyet::class, 'tai_lieu_bieu_quyet', 'MaTaiLieu', 'MaNoiDung');
+    }
 }

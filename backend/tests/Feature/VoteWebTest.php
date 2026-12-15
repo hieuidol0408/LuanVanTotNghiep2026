@@ -8,11 +8,16 @@ use App\Models\ThamDu;
 use App\Models\ThanhVienHdt;
 use App\Models\User;
 use App\Models\UyQuyenBieuQuyet;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class VoteWebTest extends TestCase
 {
+    use DatabaseTransactions;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -167,28 +172,35 @@ class VoteWebTest extends TestCase
             ->whereIn('TrangThaiThamDu', ['PRESENT', 'Có mặt'])
             ->first();
 
-        if ($attendance) {
-            $voter = User::find($attendance->thanhVienHdt?->MaNguoiDung);
-
-            // Tạo sẵn 1 lá phiếu
-            DB::table('ket_qua_bieu_quyet')->updateOrInsert([
-                'MaNoiDung' => $vote->MaNoiDung,
-                'MaThamDu' => $attendance->MaThamDu,
-                'MaUyQuyen' => null,
-            ], [
-                'LuaChon' => 'Tán thành',
-                'ThoiDiem' => now(),
+        if (! $attendance) {
+            $chairMember = ThanhVienHdt::firstOrFail();
+            $attendance = ThamDu::create([
+                'MaPhienHop' => $meeting->MaPhienHop,
+                'MaThanhVien' => $chairMember->MaThanhVien,
+                'TrangThaiThamDu' => 'Có mặt',
             ]);
-
-            $this->actingAs($voter);
-
-            // Thử bỏ phiếu lần thứ 2
-            $response = $this->post(route('votes.vote', $vote->MaNoiDung), [
-                'choice' => 'Không tán thành',
-            ]);
-
-            $response->assertSessionHas('warning');
         }
+
+        $voter = User::findOrFail($attendance->thanhVienHdt?->MaNguoiDung);
+
+        // Tạo sẵn 1 lá phiếu
+        DB::table('ket_qua_bieu_quyet')->updateOrInsert([
+            'MaNoiDung' => $vote->MaNoiDung,
+            'MaThamDu' => $attendance->MaThamDu,
+            'MaUyQuyen' => null,
+        ], [
+            'LuaChon' => 'Tán thành',
+            'ThoiDiem' => now(),
+        ]);
+
+        $this->actingAs($voter);
+
+        // Thử bỏ phiếu lần thứ 2
+        $response = $this->post(route('votes.vote', $vote->MaNoiDung), [
+            'choice' => 'Không tán thành',
+        ]);
+
+        $response->assertSessionHas('warning');
     }
 
     /**
@@ -352,5 +364,79 @@ class VoteWebTest extends TestCase
             DB::table('ket_qua_bieu_quyet')->where('MaNoiDung', $vote->MaNoiDung)->delete();
             DB::table('noi_dung_bieu_quyet')->where('MaNoiDung', $vote->MaNoiDung)->delete();
         }
+    }
+
+    /**
+     * 9. Hỗ trợ đính kèm nhiều tệp tài liệu vào Nội dung biểu quyết khi tạo mới và trên trang chi tiết (tai_lieu_bieu_quyet).
+     */
+    public function test_votes_support_multiple_document_attachments_and_detach(): void
+    {
+        Storage::fake('public');
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $agenda = \App\Models\ChuongTrinhHop::firstOrFail();
+        $topicTitle = 'Biểu quyết đính kèm nhiều tài liệu ' . uniqid();
+
+        $file1 = UploadedFile::fake()->create('to_trinh_bq_1.pdf', 120, 'application/pdf');
+        $file2 = UploadedFile::fake()->create('phu_luc_du_toan.xlsx', 80, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $this->post(route('votes.store'), [
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => $topicTitle,
+            'voting_type' => 'SECRET',
+            'pass_threshold' => 50,
+            'files' => [$file1, $file2],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $vote = NoiDungBieuQuyet::with('taiLieu')->where('NoiDung', $topicTitle)->firstOrFail();
+        $this->assertCount(2, $vote->taiLieu);
+
+        $this->get(route('votes.show', $vote->MaNoiDung))
+            ->assertOk()
+            ->assertSee('Tài liệu đính kèm')
+            ->assertSee('to_trinh_bq_1.pdf')
+            ->assertSee('phu_luc_du_toan.xlsx');
+
+        $file3 = UploadedFile::fake()->create('bien_ban_tham_tra.docx', 60, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $this->post(route('votes.documents.store', $vote->MaNoiDung), [
+            'files' => [$file3],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $vote->refresh()->load('taiLieu');
+        $this->assertCount(3, $vote->taiLieu);
+
+        $firstDoc = $vote->taiLieu->first();
+        $this->delete(route('votes.documents.destroy', [$vote->MaNoiDung, $firstDoc->MaTaiLieu]))
+            ->assertRedirect();
+
+        $vote->refresh()->load('taiLieu');
+        $this->assertCount(2, $vote->taiLieu);
+    }
+
+    /**
+     * 10. Đảm bảo ô Nội dung biểu quyết không tự động điền "Biểu quyết thông qua: ..." mà để người dùng nhập thủ công.
+     */
+    public function test_voting_creation_modals_require_manual_input_without_auto_fill(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $votesHtml = $this->get(route('votes.index'))
+            ->assertOk()
+            ->assertSee('createVoteNoiDungInput')
+            ->assertDontSee('btnAutoFillQuestion')
+            ->assertDontSee("inputNoiDung.value", false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="createVoteNoiDungInput"[^>]*><\/textarea>/s', $votesHtml);
+
+        $agenda = \App\Models\ChuongTrinhHop::firstOrFail();
+        $meetingHtml = $this->get(route('meetings.show', $agenda->MaPhienHop))
+            ->assertOk()
+            ->assertSee('meetingVoteNoiDungInput')
+            ->assertDontSee('btnMeetingVoteAutoFill')
+            ->assertDontSee("meetingVoteNoiDungInput.value", false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="meetingVoteNoiDungInput"[^>]*><\/textarea>/s', $meetingHtml);
     }
 }

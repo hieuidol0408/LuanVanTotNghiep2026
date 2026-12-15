@@ -52,7 +52,7 @@ class ResolutionWebTest extends TestCase
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
         $this->actingAs($secretary);
 
-        $meeting = PhienHop::first();
+        $meeting = PhienHop::ended()->firstOrFail();
         $soNq = 'TEST-NQ-' . uniqid();
 
         $response = $this->post(route('resolutions.store'), [
@@ -156,5 +156,72 @@ class ResolutionWebTest extends TestCase
         $response = $this->post(route('resolutions.sign', $resolution->MaNghiQuyet));
 
         $response->assertSessionHas('error');
+    }
+
+    /**
+     * 8. Nghiệp vụ Buổi 13: Chặn tạo từ phiên chưa kết thúc, ẩn nghị quyết phiên chưa kết thúc, chỉ cho phép PDF và chặn gắn hồ sơ khác phiên.
+     */
+    public function test_resolutions_enforce_ended_meeting_pdf_only_and_same_meeting_dossier(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $openMeeting = PhienHop::notEnded()->firstOrFail();
+        $endedMeeting = PhienHop::ended()->firstOrFail();
+
+        // 1. Chặn tạo khi phiên chưa kết thúc
+        $this->post(route('resolutions.store'), [
+            'SoNghiQuyet' => '99/NQ-BLOCK-OPEN-' . uniqid(),
+            'TrichYeu' => 'Nghị quyết không hợp lệ từ phiên chưa kết thúc ' . uniqid(),
+            'NoiDung' => 'Điều 1. Nội dung.',
+            'MaPhienHop' => $openMeeting->MaPhienHop,
+            'NgayBanHanh' => now()->toDateString(),
+        ])->assertSessionHasErrors('MaPhienHop');
+
+        // 2. Nghị quyết gắn phiên chưa kết thúc không hiển thị trên /resolutions
+        $hiddenSoNq = '99/NQ-HIDDEN-OPEN-' . uniqid();
+        NghiQuyet::create([
+            'SoNghiQuyet' => $hiddenSoNq,
+            'TrichYeu' => 'Nghị quyết thuộc phiên chưa kết thúc ' . uniqid(),
+            'NoiDung' => 'Điều 1. Nội dung ẩn.',
+            'MaPhienHop' => $openMeeting->MaPhienHop,
+            'NgayBanHanh' => now()->toDateString(),
+            'TrangThai' => 'Dự thảo',
+        ]);
+
+        $this->get(route('resolutions.index', ['per_page' => 50]))
+            ->assertOk()
+            ->assertDontSee($hiddenSoNq);
+
+        // 3. Chặn file Word (.docx), chỉ nhận PDF
+        $docx = \Illuminate\Http\UploadedFile::fake()->create('van_ban_nghi_quyet.docx', 50, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $this->post(route('resolutions.store'), [
+            'SoNghiQuyet' => '99/NQ-DOCX-' . uniqid(),
+            'TrichYeu' => 'Nghị quyết đính kèm file Word ' . uniqid(),
+            'NoiDung' => 'Điều 1. Nội dung.',
+            'MaPhienHop' => $endedMeeting->MaPhienHop,
+            'NgayBanHanh' => now()->toDateString(),
+            'files' => [$docx],
+        ])->assertSessionHasErrors('files.0');
+
+        // 4. Chặn gắn hồ sơ thuộc phiên họp khác
+        $otherAgenda = \App\Models\ChuongTrinhHop::where('MaPhienHop', '!=', $endedMeeting->MaPhienHop)
+            ->whereNotNull('MaHoSo')
+            ->first();
+        if ($otherAgenda) {
+            $belongsToEnded = \App\Models\ChuongTrinhHop::where('MaPhienHop', $endedMeeting->MaPhienHop)
+                ->where('MaHoSo', $otherAgenda->MaHoSo)
+                ->exists();
+            if (! $belongsToEnded) {
+                $this->post(route('resolutions.store'), [
+                    'SoNghiQuyet' => '99/NQ-OTHER-DOS-' . uniqid(),
+                    'TrichYeu' => 'Nghị quyết gắn hồ sơ khác phiên ' . uniqid(),
+                    'NoiDung' => 'Điều 1. Nội dung.',
+                    'MaPhienHop' => $endedMeeting->MaPhienHop,
+                    'NgayBanHanh' => now()->toDateString(),
+                    'dossier_ids' => [$otherAgenda->MaHoSo],
+                ])->assertSessionHasErrors('dossier_ids');
+            }
+        }
     }
 }

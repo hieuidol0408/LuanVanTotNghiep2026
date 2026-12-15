@@ -21,7 +21,11 @@
                 <i class="bi bi-journal-check"></i>
                 <span>Báo cáo tiến độ</span>
             </a>
-            @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+            @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
+                <button type="button" class="stu-btn stu-btn-secondary" style="height: 38px;" data-modal-open="assignUnitModal">
+                    <i class="bi bi-diagram-3"></i>
+                    <span>Phân công đơn vị</span>
+                </button>
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createTaskModal">
                     <i class="bi bi-plus-circle"></i>
                     <span>Giao nhiệm vụ mới</span>
@@ -335,6 +339,11 @@
                                     {{ $t->TenNhiemVu }}
                                 </a>
                             </div>
+                            @if($t->NoiDung)
+                                <div class="small text-muted mt-1" style="line-height: 1.35;">
+                                    {{ \Illuminate\Support\Str::limit($t->NoiDung, 85) }}
+                                </div>
+                            @endif
                             @if($t->nghiQuyet)
                                 <div class="small text-muted mt-1">
                                     <i class="bi bi-file-earmark-check me-1 text-primary"></i>
@@ -397,6 +406,11 @@
                                         <i class="bi bi-check-circle me-1"></i> Hoàn tất
                                     </span>
                                 @endif
+                                @if($t->NgayXacNhanHoanThanh)
+                                    <div class="small text-muted mt-1" style="font-size: 11px;">
+                                        Xác nhận: {{ \Carbon\Carbon::parse($t->NgayXacNhanHoanThanh)->format('d/m/Y') }}
+                                    </div>
+                                @endif
                             @elseif($isOverdue)
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
                                     <i class="bi bi-clock-history me-1"></i> {{ $alertInfo['label'] }}
@@ -421,7 +435,7 @@
                                     <i class="bi bi-eye"></i>
                                     <span>Xem</span>
                                 </a>
-                                @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
+                                @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN', 'RECTOR_OFFICE']))
                                     <a href="{{ route('tasks.edit', $t->MaNhiemVu) }}" class="stu-btn stu-btn-secondary stu-btn-sm" title="Chỉnh sửa phân công & thời hạn">
                                         <i class="bi bi-pencil"></i>
                                     </a>
@@ -603,11 +617,80 @@
     </form>
 </x-hop-thoai>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        @if(request('create') || $errors->any())
-            window.STUModal?.open('createTaskModal');
+        @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
+            <!-- MODAL FORM PHÂN CÔNG NHIỆM VỤ RIÊNG (BẢNG phan_cong_nhiem_vu) -->
+            <x-hop-thoai id="assignUnitModal" title="Phân Công Đơn Vị Thực Hiện Nhiệm Vụ" size="md">
+                <form method="POST" action="{{ route('tasks.assignments.store') }}">
+                    @csrf
+                    <div class="stu-form-group" style="margin-bottom: 14px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Chọn Nhiệm vụ (Bảng `nhiem_vu`) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="">-- Chọn nhiệm vụ cần phân công --</option>
+                            @foreach($allScopedTasks ?? $tasks as $tItem)
+                                <option value="{{ $tItem->MaNhiemVu }}">
+                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 60) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 14px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Chọn Đơn vị thực hiện (Bảng `don_vi`) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="">-- Chọn đơn vị --</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div class="stu-form-group" style="margin-bottom: 0;">
+                            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                                Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
+                            </label>
+                            <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                                <option value="Đơn vị chủ trì">Đơn vị chủ trì</option>
+                                <option value="Đơn vị phối hợp" selected>Đơn vị phối hợp</option>
+                            </select>
+                        </div>
+
+                        <div class="stu-form-group" style="margin-bottom: 0;">
+                            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                                Trạng thái thực hiện
+                            </label>
+                            <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                                <option value="Chưa thực hiện">Chưa thực hiện</option>
+                                <option value="Đang thực hiện">Đang thực hiện</option>
+                                <option value="Hoàn tất">Hoàn tất</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 16px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input type="text" name="TenNguoiPhuTrach" required class="stu-form-control" placeholder="Họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                        <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                        <button type="submit" class="stu-btn stu-btn-primary">Lưu phân công</button>
+                    </div>
+                </form>
+            </x-hop-thoai>
         @endif
-    });
-</script>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                @if(request('create') || $errors->any())
+                    window.STUModal?.open('createTaskModal');
+                @endif
+            });
+        </script>
 @endsection

@@ -83,6 +83,12 @@
                     <span>Tham gia biểu quyết</span>
                 </x-nut-bam>
             @endif
+            @if($role === 'RECTOR_OFFICE')
+                <x-nut-bam variant="primary" size="sm" href="{{ route('tasks.index', ['create' => 1]) }}">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>Giao nhiệm vụ mới</span>
+                </x-nut-bam>
+            @endif
             @if($role === 'EXECUTING_UNIT')
                 <x-nut-bam variant="primary" size="sm" href="{{ route('task-reports.index') }}">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>

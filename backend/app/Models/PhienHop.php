@@ -19,6 +19,8 @@ class PhienHop extends Model
 {
     use SoftDeletes;
 
+    public const ENDED_STATUSES = ['COMPLETED', 'Đã kết thúc'];
+
     protected $table = 'phien_hop';
     protected $primaryKey = 'MaPhienHop';
     public $timestamps = false;
@@ -115,5 +117,25 @@ class PhienHop extends Model
             'MaPhienHop',
             'MaChuongTrinh'
         );
+    }
+
+    /**
+     * Kiểm tra phiên họp đã kết thúc và chốt thời gian kết thúc chưa.
+     */
+    public function isEnded(): bool
+    {
+        $raw = mb_strtoupper(trim((string) ($this->getRawOriginal('TrangThai') ?? $this->TrangThai)), 'UTF-8');
+
+        return in_array($raw, ['COMPLETED', 'ĐÃ KẾT THÚC'], true);
+    }
+
+    public function scopeEnded($query)
+    {
+        return $query->whereIn('TrangThai', self::ENDED_STATUSES);
+    }
+
+    public function scopeNotEnded($query)
+    {
+        return $query->whereNotIn('TrangThai', array_merge(self::ENDED_STATUSES, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn']));
     }
 }

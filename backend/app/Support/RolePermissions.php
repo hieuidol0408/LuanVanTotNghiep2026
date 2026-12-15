@@ -22,8 +22,8 @@ class RolePermissions
      */
     public const MODULE_ROLES = [
         'dashboard' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
-        'meetings' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE'],
-        'meetings.history' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE'],
+        'meetings' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
+        'meetings.history' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'submissions' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'UNIT_REP'],
         'agendas' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'votes' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
@@ -31,7 +31,7 @@ class RolePermissions
         'tasks' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'EXECUTING_UNIT'],
         'task-reports' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'EXECUTING_UNIT'],
         'documents' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
-        'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE'],
+        'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'users' => ['ADMIN', 'CHAIR'],
     ];
 

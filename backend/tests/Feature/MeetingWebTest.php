@@ -32,8 +32,8 @@ class MeetingWebTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Danh sách Phiên Họp Hội Đồng Trường');
-        $response->assertSee('Hình thức họp');
-        $response->assertSee('Trạng thái họp');
+        $response->assertSee('Tất cả hình thức');
+        $response->assertSee('Tất cả trạng thái');
         $response->assertSee('Tạo phiên họp mới');
     }
 
@@ -49,29 +49,47 @@ class MeetingWebTest extends TestCase
         $response->assertSee('Tên phiên họp');
         $response->assertSee('Ngày tổ chức họp');
         $response->assertSee('Giờ bắt đầu');
-        $response->assertSee('Giờ kết thúc');
+        $response->assertDontSee('name="GioKetThuc"', false);
         $response->assertSee('Địa điểm tổ chức');
         $response->assertSee('Thành viên Hội đồng trường tham gia');
     }
 
     /**
-     * 3. Ràng buộc thời gian: Thời gian kết thúc phải sau thời gian bắt đầu.
+     * 3. Tạo mới phiên họp không cho nhập giờ kết thúc; kết thúc phiên họp mới cập nhật thời gian kết thúc (> giờ bắt đầu).
      */
-    public function test_meeting_store_validates_end_time_after_start_time(): void
+    public function test_meeting_store_omits_end_time_and_end_action_validates_after_start_time(): void
     {
         $memberIds = ThanhVienHdt::pluck('MaThanhVien')->take(3)->toArray();
+        $title = 'Phiên họp kiểm thử chốt kết thúc ' . uniqid();
 
-        $response = $this->post(route('meetings.store'), [
-            'TenPhienHop' => 'Phiên họp kiểm thử thời gian lỗi',
+        $createRes = $this->post(route('meetings.store'), [
+            'TenPhienHop' => $title,
             'NgayHop' => Carbon::now()->addDays(2)->toDateString(),
             'GioBatDau' => '14:00',
-            'GioKetThuc' => '10:00', // Kết thúc trước khi bắt đầu
             'DiaDiem' => 'Phòng họp A1',
             'HinhThuc' => 'Trực tiếp',
             'member_ids' => $memberIds,
         ]);
 
-        $response->assertSessionHasErrors(['GioKetThuc']);
+        $createRes->assertRedirect();
+        $meeting = PhienHop::where('TenPhienHop', $title)->firstOrFail();
+        $this->assertNull($meeting->ThoiGianKetThuc);
+
+        // Chốt giờ kết thúc trước giờ bắt đầu -> lỗi validation
+        $badEnd = $this->post(route('meetings.end', $meeting->MaPhienHop), [
+            'GioKetThuc' => '10:00',
+        ]);
+        $badEnd->assertSessionHasErrors(['GioKetThuc']);
+
+        // Chốt giờ kết thúc hợp lệ sau giờ bắt đầu
+        $okEnd = $this->post(route('meetings.end', $meeting->MaPhienHop), [
+            'GioKetThuc' => '16:30',
+        ]);
+        $okEnd->assertSessionHasNoErrors()->assertRedirect();
+
+        $meeting->refresh();
+        $this->assertEquals('Đã kết thúc', $meeting->TrangThai);
+        $this->assertEquals('16:30', date('H:i', strtotime($meeting->ThoiGianKetThuc)));
     }
 
     /**
@@ -830,14 +848,16 @@ class MeetingWebTest extends TestCase
         $this->actingAs($secretary);
         $resSecretary = $this->get(route('meetings.show', $meeting->MaPhienHop));
         $resSecretary->assertStatus(200);
-        $resSecretary->assertSee('Đơn vị & Cán bộ trình');
+        $resSecretary->assertSee('Nội dung chương trình');
+        $resSecretary->assertSee('Hồ sơ trình liên kết');
         $resSecretary->assertSee('Người đưa vào phiên');
 
-        // 2. Chủ tịch truy cập chi tiết phiên họp -> cũng nhìn thấy đầy đủ 2 cột thông tin này
+        // 2. Chủ tịch truy cập chi tiết phiên họp -> cũng nhìn thấy đầy đủ cột thông tin này
         $this->actingAs($chair);
         $resChair = $this->get(route('meetings.show', $meeting->MaPhienHop));
         $resChair->assertStatus(200);
-        $resChair->assertSee('Đơn vị & Cán bộ trình');
+        $resChair->assertSee('Nội dung chương trình');
+        $resChair->assertSee('Hồ sơ trình liên kết');
         $resChair->assertSee('Người đưa vào phiên');
 
         // 3. Thêm mới hồ sơ vào chương trình họp và xác nhận lưu đúng MaNguoiDung
@@ -857,7 +877,7 @@ class MeetingWebTest extends TestCase
         $addRes = $this->post(route('meetings.agenda.add', $meeting->MaPhienHop), [
             'MaHoSo' => $dossier->MaHoSo,
             'ThuTu' => $maxOrder,
-            'TrangThai' => 'Chờ thảo luận',
+            'TrangThai' => 'Chưa xem xét',
             'GhiChu' => 'Thử nghiệm lưu vết người đưa vào phiên',
         ]);
 
@@ -879,5 +899,52 @@ class MeetingWebTest extends TestCase
         // Dọn dẹp dữ liệu
         $agenda->forceDelete();
         $dossier->forceDelete();
+    }
+
+    /**
+     * 25. Chương trình họp hỗ trợ nhập trực tiếp Nội dung chương trình (không bắt buộc MaHoSo) và chặn thêm vào phiên đã kết thúc.
+     */
+    public function test_agenda_supports_direct_content_optional_dossier_and_blocks_ended_meeting(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $openMeeting = PhienHop::notEnded()->orderBy('MaPhienHop')->firstOrFail();
+        $endedMeeting = PhienHop::ended()->orderBy('MaPhienHop')->firstOrFail();
+
+        $this->get(route('agendas.index'))
+            ->assertOk()
+            ->assertSee('Nội dung chương trình')
+            ->assertSee('Hồ sơ trình liên kết');
+
+        $directContent = 'Thảo luận định hướng phát triển phòng thí nghiệm AI STU ' . uniqid();
+        $order = (int) \App\Models\ChuongTrinhHop::where('MaPhienHop', $openMeeting->MaPhienHop)->max('ThuTu') + 1;
+
+        $storeRes = $this->post(route('agendas.store'), [
+            'MaPhienHop' => $openMeeting->MaPhienHop,
+            'NoiDung' => $directContent,
+            'ThuTu' => $order,
+            'TrangThai' => 'Chưa xem xét',
+            'MaHoSo' => null,
+        ]);
+
+        $storeRes->assertSessionHasNoErrors()->assertRedirect();
+        $created = \App\Models\ChuongTrinhHop::where('NoiDung', $directContent)->first();
+        $this->assertNotNull($created);
+        $this->assertNull($created->MaHoSo);
+
+        $this->get(route('meetings.show', $openMeeting->MaPhienHop))
+            ->assertOk()
+            ->assertSee($directContent);
+
+        // Chặn thêm mục vào phiên họp đã kết thúc
+        $this->post(route('agendas.store'), [
+            'MaPhienHop' => $endedMeeting->MaPhienHop,
+            'NoiDung' => 'Không được thêm vào phiên đã kết thúc ' . uniqid(),
+            'ThuTu' => 99,
+            'TrangThai' => 'Chưa xem xét',
+        ])->assertSessionHasErrors(['MaPhienHop']);
+
+        $created->forceDelete();
     }
 }

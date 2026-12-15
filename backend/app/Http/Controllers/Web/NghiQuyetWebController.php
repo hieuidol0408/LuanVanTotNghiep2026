@@ -32,12 +32,13 @@ class NghiQuyetWebController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = NghiQuyet::with([
-            'phienHop',
-            'hoSoTrinh',
-            'nhiemVu.phanCongNhiemVu.baoCao',
-            'taiLieu',
-        ]);
+        $query = NghiQuyet::fromEndedMeetings()
+            ->with([
+                'phienHop',
+                'hoSoTrinh',
+                'nhiemVu.phanCongNhiemVu.baoCao',
+                'taiLieu',
+            ]);
 
         // 1. Tìm kiếm theo từ khóa & mã nghị quyết (#NQ-..., #1, 1, số hiệu, trích yếu, nội dung)
         if ($search = trim((string) $request->input('search'))) {
@@ -141,17 +142,17 @@ class NghiQuyetWebController extends Controller
             return redirect()->route('resolutions.index')->with('error', 'Bạn không có thẩm quyền soạn thảo Nghị quyết.');
         }
 
-        $meetings = PhienHop::orderBy('ThoiGianBatDau', 'desc')->get();
+        $meetings = PhienHop::ended()->orderBy('ThoiGianBatDau', 'desc')->get();
         $selectedMeetingId = $request->input('meeting_id') ?? $meetings->first()?->MaPhienHop;
 
-        // Lấy danh sách hồ sơ trình và nội dung biểu quyết của phiên họp để liên kết
-        $dossiers = HoSoTrinh::whereHas('chuongTrinhHop', function ($q) use ($selectedMeetingId) {
-            $q->where('MaPhienHop', $selectedMeetingId);
-        })->get();
+        // Lấy danh sách hồ sơ trình và nội dung biểu quyết của đúng phiên họp đã chọn
+        $dossiers = $selectedMeetingId
+            ? HoSoTrinh::whereHas('chuongTrinhHop', fn ($q) => $q->where('MaPhienHop', $selectedMeetingId))->get()
+            : collect([]);
 
-        $votings = NoiDungBieuQuyet::whereHas('chuongTrinhHop', function ($q) use ($selectedMeetingId) {
-            $q->where('MaPhienHop', $selectedMeetingId);
-        })->get();
+        $votings = $selectedMeetingId
+            ? NoiDungBieuQuyet::whereHas('chuongTrinhHop', fn ($q) => $q->where('MaPhienHop', $selectedMeetingId))->get()
+            : collect([]);
 
         $suggestedResolutionNumber = $this->suggestNextResolutionNumber();
 
@@ -213,10 +214,10 @@ class NghiQuyetWebController extends Controller
             'dossier_ids.*' => ['integer', 'exists:ho_so_trinh,MaHoSo'],
             'voting_ids' => ['nullable', 'array'],
             'voting_ids.*' => ['integer', 'exists:noi_dung_bieu_quyet,MaNoiDung'],
-            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx'],
-            'file_dinh_kem' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf'],
+            'file_dinh_kem' => ['nullable', 'file', 'max:20480', 'mimes:pdf'],
             'files' => ['nullable', 'array'],
-            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'files.*' => ['file', 'max:20480', 'mimes:pdf'],
         ], [
             'SoNghiQuyet.required' => 'Vui lòng nhập số hiệu nghị quyết (ví dụ: 15/NQ-HĐT).',
             'SoNghiQuyet.unique' => 'Số hiệu nghị quyết này đã tồn tại trong hệ thống.',
@@ -224,7 +225,24 @@ class NghiQuyetWebController extends Controller
             'NoiDung.required' => 'Vui lòng nhập toàn văn nội dung nghị quyết.',
             'MaPhienHop.required' => 'Vui lòng chọn phiên họp liên kết.',
             'NgayBanHanh.required' => 'Vui lòng chọn ngày ban hành.',
+            'file.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf).',
+            'file_dinh_kem.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf).',
+            'files.*.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf), không nhận file Word.',
         ]);
+
+        $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
+        if (! $meeting->isEnded()) {
+            $msg = 'Chỉ được phép tạo và ban hành Nghị quyết cho phiên họp đã kết thúc và đã chốt thời gian kết thúc.';
+            return back()->withInput()->with('error', $msg)->withErrors(['MaPhienHop' => $msg]);
+        }
+
+        if ($linkErr = $this->validateEvidenceBelongsToMeeting(
+            (int) $meeting->MaPhienHop,
+            $validated['dossier_ids'] ?? [],
+            $validated['voting_ids'] ?? []
+        )) {
+            return $linkErr;
+        }
 
         $trimmedTrichYeu = trim($validated['TrichYeu']);
         if (DuplicateNameChecker::exists(NghiQuyet::query(), 'TrichYeu', $trimmedTrichYeu)) {
@@ -270,7 +288,7 @@ class NghiQuyetWebController extends Controller
             'phienHop',
             'hoSoTrinh.donVi',
             'noiDungBieuQuyet.chuongTrinhHop.phienHop',
-            'taiLieu' => fn ($q) => $q->orderByDesc('tai_lieu.MaTaiLieu'),
+            'taiLieu' => fn ($q) => $q->orderBy('tai_lieu.MaTaiLieu', 'asc'),
             'nhiemVu.phanCongNhiemVu.donVi',
             'nhiemVu.phanCongNhiemVu.baoCao',
         ])->findOrFail($id);
@@ -339,10 +357,29 @@ class NghiQuyetWebController extends Controller
             'dossier_ids.*' => ['integer', 'exists:ho_so_trinh,MaHoSo'],
             'voting_ids' => ['nullable', 'array'],
             'voting_ids.*' => ['integer', 'exists:noi_dung_bieu_quyet,MaNoiDung'],
-            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf'],
             'files' => ['nullable', 'array'],
-            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'files.*' => ['file', 'max:20480', 'mimes:pdf'],
+        ], [
+            'file.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf).',
+            'files.*.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf), không nhận file Word.',
         ]);
+
+        $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
+        if (! $meeting->isEnded()) {
+            $msg = 'Chỉ được phép liên kết Nghị quyết với phiên họp đã kết thúc.';
+            return back()->withInput()->with('error', $msg)->withErrors(['MaPhienHop' => $msg]);
+        }
+
+        if ($request->boolean('sync_links')) {
+            if ($linkErr = $this->validateEvidenceBelongsToMeeting(
+                (int) $meeting->MaPhienHop,
+                $validated['dossier_ids'] ?? [],
+                $validated['voting_ids'] ?? []
+            )) {
+                return $linkErr;
+            }
+        }
 
         DB::transaction(function () use ($resolution, $validated, $request) {
             $this->releaseArchivedResolutionNumber($validated['SoNghiQuyet'], (int) $resolution->MaNghiQuyet);
@@ -384,12 +421,14 @@ class NghiQuyetWebController extends Controller
         $resolution = NghiQuyet::findOrFail($id);
 
         $request->validate([
-            'file' => ['required_without:files', 'nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'file' => ['required_without:files', 'nullable', 'file', 'max:20480', 'mimes:pdf'],
             'files' => ['nullable', 'array'],
-            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx'],
+            'files.*' => ['file', 'max:20480', 'mimes:pdf'],
             'LoaiTaiLieu' => ['nullable', 'string', 'max:100'],
         ], [
-            'file.required_without' => 'Vui lòng chọn ít nhất một tệp văn bản (.pdf, .doc, .docx) để đính kèm.',
+            'file.required_without' => 'Vui lòng chọn ít nhất một tệp PDF (.pdf) để đính kèm.',
+            'file.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf), không nhận file Word.',
+            'files.*.mimes' => 'Văn bản Nghị quyết đính kèm chỉ hỗ trợ định dạng PDF (.pdf), không nhận file Word.',
         ]);
 
         $resolutionDocQuery = TaiLieu::whereHas('nghiQuyet', fn ($q) => $q->where('nghi_quyet.MaNghiQuyet', $resolution->MaNghiQuyet));
@@ -464,6 +503,14 @@ class NghiQuyetWebController extends Controller
             'voting_ids.*' => ['integer', 'exists:noi_dung_bieu_quyet,MaNoiDung'],
         ]);
 
+        if ($linkErr = $this->validateEvidenceBelongsToMeeting(
+            (int) $resolution->MaPhienHop,
+            $validated['dossier_ids'] ?? [],
+            $validated['voting_ids'] ?? []
+        )) {
+            return $linkErr;
+        }
+
         DB::transaction(function () use ($resolution, $validated) {
             $this->syncResolutionLinks(
                 $resolution,
@@ -508,10 +555,51 @@ class NghiQuyetWebController extends Controller
     private function loadLinkableEntities(): array
     {
         return [
-            'meetings' => PhienHop::orderBy('ThoiGianBatDau', 'desc')->get(),
+            'meetings' => PhienHop::ended()->orderBy('ThoiGianBatDau', 'desc')->get(),
             'dossiers' => HoSoTrinh::with(['donVi', 'chuongTrinhHop'])->orderBy('MaHoSo', 'desc')->get(),
             'votings' => NoiDungBieuQuyet::with(['chuongTrinhHop.hoSoTrinh', 'chuongTrinhHop.phienHop'])->orderBy('MaNoiDung', 'desc')->get(),
         ];
+    }
+
+    /**
+     * Đảm bảo hồ sơ trình & biểu quyết liên kết thuộc đúng Phiên họp của Nghị quyết.
+     */
+    private function validateEvidenceBelongsToMeeting(int $meetingId, array $dossierIds, array $votingIds): ?RedirectResponse
+    {
+        $cleanDossiers = array_values(array_unique(array_filter(array_map('intval', $dossierIds))));
+        if (! empty($cleanDossiers)) {
+            $validDossierIds = DB::table('chuong_trinh_hop')
+                ->where('MaPhienHop', $meetingId)
+                ->whereNull('deleted_at')
+                ->whereNotNull('MaHoSo')
+                ->pluck('MaHoSo')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
+            foreach ($cleanDossiers as $dId) {
+                if (! in_array($dId, $validDossierIds, true)) {
+                    $msg = "Hồ sơ trình #{$dId} không thuộc chương trình họp của Phiên họp #{$meetingId}.";
+                    return back()->withInput()->with('error', $msg)->withErrors(['dossier_ids' => $msg]);
+                }
+            }
+        }
+
+        $cleanVotings = array_values(array_unique(array_filter(array_map('intval', $votingIds))));
+        if (! empty($cleanVotings)) {
+            $validVotingIds = NoiDungBieuQuyet::whereHas('chuongTrinhHop', fn ($q) => $q->where('MaPhienHop', $meetingId))
+                ->pluck('MaNoiDung')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
+            foreach ($cleanVotings as $vId) {
+                if (! in_array($vId, $validVotingIds, true)) {
+                    $msg = "Nội dung biểu quyết #BQ-{$vId} không thuộc Phiên họp #{$meetingId}.";
+                    return back()->withInput()->with('error', $msg)->withErrors(['voting_ids' => $msg]);
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

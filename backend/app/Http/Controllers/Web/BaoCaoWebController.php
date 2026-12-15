@@ -128,8 +128,9 @@ class BaoCaoWebController extends Controller
      */
     public function create(Request $request): View|RedirectResponse
     {
-        if (Auth::check() && ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'task-reports')) {
-            return redirect()->route('dashboard')->with('error', 'Vai trò của bạn không có quyền truy cập phân hệ Báo cáo tiến độ.');
+        if (Auth::check() && RolePermissions::currentRole() !== 'EXECUTING_UNIT') {
+            return redirect()->route('task-reports.index')
+                ->with('error', 'Chỉ Đơn vị thực hiện (Đơn vị chủ trì) mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
         }
         $user = Auth::user();
         $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
@@ -168,6 +169,10 @@ class BaoCaoWebController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
+        if (! $user || RolePermissions::currentRole() !== 'EXECUTING_UNIT') {
+            return redirect()->route('task-reports.index')
+                ->with('error', 'Chỉ Đơn vị thực hiện (Đơn vị chủ trì) mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
+        }
 
         // Chuẩn hóa tên trường giữa các phiên bản biểu mẫu (modal & form)
         if (!$request->has('NoiDung') && $request->has('NoiDungBaoCao')) {
@@ -198,10 +203,19 @@ class BaoCaoWebController extends Controller
 
         $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($request->MaPhanCong);
 
-        // Kiểm tra quyền nộp báo cáo: Đơn vị chỉ được nộp cho phân công của đơn vị mình
+        // Kiểm tra quyền nộp báo cáo: Đơn vị chỉ được nộp cho phân công chủ trì của đơn vị mình
         if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
             if ($assignment->MaDonVi != $user->MaDonVi) {
                 return back()->withInput()->with('error', 'Bạn không có quyền nộp báo cáo cho đơn vị khác.');
+            }
+        }
+
+        if (! in_array(mb_strtoupper(trim((string) $assignment->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)) {
+            $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
+                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                ->exists();
+            if ($hasLead) {
+                return back()->withInput()->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới được phép cập nhật báo cáo tiến độ.');
             }
         }
 

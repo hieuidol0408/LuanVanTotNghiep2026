@@ -23,7 +23,7 @@ class ResolutionTreeCompletenessTest extends TestCase
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
         $this->actingAs($secretary);
 
-        $meeting = PhienHop::orderBy('MaPhienHop')->firstOrFail();
+        $meeting = PhienHop::ended()->orderBy('MaPhienHop')->firstOrFail();
         $soNq = '99/NQ-REUSE-' . random_int(1000, 9999);
 
         $this->post(route('resolutions.store'), [
@@ -57,9 +57,26 @@ class ResolutionTreeCompletenessTest extends TestCase
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
         $this->actingAs($secretary);
 
-        $meeting = PhienHop::orderBy('MaPhienHop')->firstOrFail();
-        $dossier = HoSoTrinh::orderBy('MaHoSo')->firstOrFail();
-        $voting = NoiDungBieuQuyet::orderBy('MaNoiDung')->firstOrFail();
+        $meeting = PhienHop::ended()->orderBy('MaPhienHop')->firstOrFail();
+        $agenda = $meeting->chuongTrinhHop()->whereNotNull('MaHoSo')->first();
+        if (! $agenda) {
+            $dossier = HoSoTrinh::orderBy('MaHoSo')->firstOrFail();
+            $agenda = \App\Models\ChuongTrinhHop::create([
+                'MaPhienHop' => $meeting->MaPhienHop,
+                'MaHoSo' => $dossier->MaHoSo,
+                'NoiDung' => $dossier->TieuDe,
+                'ThuTu' => (int) $meeting->chuongTrinhHop()->max('ThuTu') + 1,
+                'TrangThai' => 'Đã xem xét',
+                'MaNguoiDung' => $secretary->MaNguoiDung,
+            ]);
+        } else {
+            $dossier = $agenda->hoSoTrinh;
+        }
+        $voting = $agenda->noiDungBieuQuyet()->first() ?? NoiDungBieuQuyet::create([
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Biểu quyết kiểm thử cây nghị quyết ' . uniqid(),
+            'TrangThai' => 'Đã đóng',
+        ]);
 
         $soNq = '88/NQ-TREE-' . random_int(1000, 9999);
         $pdf1 = UploadedFile::fake()->create('nghi_quyet_1.pdf', 120, 'application/pdf');

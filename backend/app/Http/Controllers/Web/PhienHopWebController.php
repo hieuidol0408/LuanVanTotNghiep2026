@@ -269,7 +269,6 @@ class PhienHopWebController extends Controller
             'TenPhienHop' => ['required', 'string', 'min:5', 'max:255'],
             'NgayHop' => ['required', 'date'],
             'GioBatDau' => ['required', 'string'],
-            'GioKetThuc' => ['required', 'string'],
             'DiaDiem' => ['required', 'string', 'min:3', 'max:255'],
             'HinhThuc' => ['required', 'string'],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
@@ -287,7 +286,6 @@ class PhienHopWebController extends Controller
             'NgayHop.required' => 'Vui lòng chọn ngày tổ chức họp.',
             'NgayHop.date' => 'Ngày tổ chức họp không hợp lệ.',
             'GioBatDau.required' => 'Vui lòng nhập giờ bắt đầu.',
-            'GioKetThuc.required' => 'Vui lòng nhập giờ kết thúc.',
             'DiaDiem.required' => 'Vui lòng nhập địa điểm tổ chức.',
             'DiaDiem.min' => 'Địa điểm tổ chức phải có ít nhất 3 ký tự.',
             'HinhThuc.required' => 'Vui lòng chọn hình thức tổ chức họp.',
@@ -310,7 +308,6 @@ class PhienHopWebController extends Controller
         $validated['TenPhienHop'] = $trimmedMeetingName;
 
         $rawStartTime = trim($validated['GioBatDau']);
-        $rawEndTime = trim($validated['GioKetThuc']);
 
         // [Tự động chuẩn hóa]: Trên trình duyệt Windows định dạng 12 giờ (SA/CH), nếu người dùng gõ "12:xx" trưa
         // nhưng ô input đang giữ trạng thái SA (AM) thì trình duyệt gửi chuỗi "00:xx" (nửa đêm).
@@ -321,13 +318,9 @@ class PhienHopWebController extends Controller
         }
 
         $startTimeStr = strlen($rawStartTime) === 5 ? "{$rawStartTime}:00" : $rawStartTime;
-        $endTimeStr = strlen($rawEndTime) === 5 ? "{$rawEndTime}:00" : $rawEndTime;
         $startDateTime = "{$validated['NgayHop']} {$startTimeStr}";
-        $endDateTime = "{$validated['NgayHop']} {$endTimeStr}";
 
         // [Bẫy lỗi nghiệp vụ]: Thời gian bắt đầu phiên họp không được nằm trong quá khứ so với thời điểm hiện tại.
-        // So sánh chính xác theo cấp độ phút (bỏ qua phần giây):
-        // Thí dụ: nếu hiện tại là 12:53 thì 12:51 hay 12:52 không cho, nhưng từ 12:53 trở đi (12:53, 12:54, 12:55...) thì cho phép.
         $nowMinute = strtotime(date('Y-m-d H:i:00'));
         $startTimestamp = strtotime($startDateTime);
 
@@ -342,26 +335,22 @@ class PhienHopWebController extends Controller
                 ]);
         }
 
-        // Kiểm tra ràng buộc thời gian kết thúc phải lớn hơn thời gian bắt đầu
-        if (strtotime($endDateTime) <= strtotime($startDateTime)) {
-            $errMsg = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.';
-            return back()
-                ->withInput()
-                ->with('error', $errMsg)
-                ->withErrors(['GioKetThuc' => $errMsg]);
-        }
+        // Dự tính khung giờ kiểm tra xung đột (2 giờ mặc định); KHÔNG lưu ThoiGianKetThuc khi mới tạo phiên họp
+        $conflictWindowEnd = date('Y-m-d H:i:s', $startTimestamp + 7200);
 
         // [BR-08] Kiểm tra chống xung đột thời gian phiên họp (Thư ký & HĐT không thể họp trùng lịch)
         $conflictingMeeting = PhienHop::whereNotIn('TrangThai', ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'])
-            ->where(function ($query) use ($startDateTime, $endDateTime) {
-                $query->where('ThoiGianBatDau', '<', $endDateTime)
-                      ->where('ThoiGianKetThuc', '>', $startDateTime);
+            ->where(function ($query) use ($startDateTime, $conflictWindowEnd) {
+                $query->where('ThoiGianBatDau', '<', $conflictWindowEnd)
+                      ->whereRaw('COALESCE(ThoiGianKetThuc, DATE_ADD(ThoiGianBatDau, INTERVAL 2 HOUR)) > ?', [$startDateTime]);
             })
             ->first();
 
         if ($conflictingMeeting) {
             $conflictStart = date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau));
-            $conflictEnd = date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc));
+            $conflictEnd = $conflictingMeeting->ThoiGianKetThuc
+                ? date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc))
+                : date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau) + 7200);
             $conflictDate = date('d/m/Y', strtotime($conflictingMeeting->NgayHop));
             $conflictMsg = "Xung đột lịch họp: Đã có phiên họp \"{$conflictingMeeting->TenPhienHop}\" diễn ra từ {$conflictStart} đến {$conflictEnd} ngày {$conflictDate}. Thư ký và Hội đồng trường không thể tham gia 2 cuộc họp trùng thời gian.";
             return back()
@@ -384,12 +373,12 @@ class PhienHopWebController extends Controller
         $memberIds = $validated['member_ids'];
         $guestIds = $request->input('guest_ids', []);
 
-        $phienHop = DB::transaction(function () use ($validated, $startDateTime, $endDateTime, $hinhThucVi, $creatorId, $memberIds, $guestIds, $request) {
+        $phienHop = DB::transaction(function () use ($validated, $startDateTime, $hinhThucVi, $creatorId, $memberIds, $guestIds, $request) {
             $meeting = PhienHop::create([
                 'TenPhienHop' => $validated['TenPhienHop'],
                 'NgayHop' => $validated['NgayHop'],
                 'ThoiGianBatDau' => $startDateTime,
-                'ThoiGianKetThuc' => $endDateTime,
+                'ThoiGianKetThuc' => null,
                 'DiaDiem' => $validated['DiaDiem'],
                 'HinhThuc' => $hinhThucVi,
                 'TrangThai' => 'Sắp diễn ra',
@@ -520,11 +509,12 @@ class PhienHopWebController extends Controller
             ->orderBy('HoTen')
             ->get();
 
-        // Danh sách hồ sơ trình có thể đưa vào chương trình họp (dựa trên khóa ngoại MaHoSo chưa gắn vào phiên này)
-        $existingDossierIds = $meeting->chuongTrinhHop->pluck('MaHoSo')->toArray();
+        // Danh sách hồ sơ trình đủ điều kiện có thể đưa vào chương trình họp (tùy chọn gắn kèm)
+        $existingDossierIds = $meeting->chuongTrinhHop->pluck('MaHoSo')->filter()->toArray();
         $availableDossiers = HoSoTrinh::with(['donVi', 'nguoiDung'])
+            ->whereIn('TrangThai', ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'])
             ->whereNotIn('MaHoSo', $existingDossierIds)
-            ->orderByDesc('MaHoSo')
+            ->orderBy('MaHoSo', 'asc')
             ->get();
 
         // Thống kê kết quả biểu quyết bảo mật (BR-09): Tính thống nhất theo số thành viên có quyền biểu quyết và có mặt (BR-07)
@@ -582,7 +572,7 @@ class PhienHopWebController extends Controller
             'TenPhienHop' => ['required', 'string', 'min:5', 'max:255'],
             'NgayHop' => ['required', 'date'],
             'GioBatDau' => ['required', 'string'],
-            'GioKetThuc' => ['required', 'string'],
+            'GioKetThuc' => ['nullable', 'string'],
             'DiaDiem' => ['required', 'string', 'min:3', 'max:255'],
             'HinhThuc' => ['required', 'string'],
             'TrangThai' => ['required', 'string'],
@@ -592,38 +582,54 @@ class PhienHopWebController extends Controller
             'TenPhienHop.min' => 'Tên phiên họp phải có ít nhất 5 ký tự.',
             'NgayHop.required' => 'Vui lòng chọn ngày tổ chức họp.',
             'GioBatDau.required' => 'Vui lòng nhập giờ bắt đầu.',
-            'GioKetThuc.required' => 'Vui lòng nhập giờ kết thúc.',
             'DiaDiem.required' => 'Vui lòng nhập địa điểm tổ chức.',
             'HinhThuc.required' => 'Vui lòng chọn hình thức tổ chức.',
             'TrangThai.required' => 'Vui lòng chọn trạng thái phiên họp.',
         ]);
 
         $startTimeStr = strlen($validated['GioBatDau']) === 5 ? "{$validated['GioBatDau']}:00" : $validated['GioBatDau'];
-        $endTimeStr = strlen($validated['GioKetThuc']) === 5 ? "{$validated['GioKetThuc']}:00" : $validated['GioKetThuc'];
         $startDateTime = "{$validated['NgayHop']} {$startTimeStr}";
-        $endDateTime = "{$validated['NgayHop']} {$endTimeStr}";
 
-        if (strtotime($endDateTime) <= strtotime($startDateTime)) {
-            $errMsg = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.';
-            return back()
-                ->withInput()
-                ->with('error', $errMsg)
-                ->withErrors(['GioKetThuc' => $errMsg]);
+        $isMarkedEnded = in_array(mb_strtoupper(trim($validated['TrangThai']), 'UTF-8'), ['ĐÃ KẾT THÚC', 'COMPLETED', 'ĐÃ DIỄN RA'], true)
+            || $meeting->isEnded();
+
+        $endDateTime = $meeting->ThoiGianKetThuc?->format('Y-m-d H:i:s');
+        if ($isMarkedEnded) {
+            if (! empty($validated['GioKetThuc'])) {
+                $endTimeStr = strlen($validated['GioKetThuc']) === 5 ? "{$validated['GioKetThuc']}:00" : $validated['GioKetThuc'];
+                $endDateTime = "{$validated['NgayHop']} {$endTimeStr}";
+                if (strtotime($endDateTime) <= strtotime($startDateTime)) {
+                    $errMsg = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.';
+                    return back()
+                        ->withInput()
+                        ->with('error', $errMsg)
+                        ->withErrors(['GioKetThuc' => $errMsg]);
+                }
+            } elseif (! $endDateTime) {
+                $endDateTime = now()->format('Y-m-d H:i:s');
+            }
+        } else {
+            // Phiên họp chưa kết thúc thì không lưu thời gian kết thúc trước
+            $endDateTime = null;
         }
+
+        $conflictWindowEnd = $endDateTime ?? date('Y-m-d H:i:s', strtotime($startDateTime) + 7200);
 
         // [BR-08] Kiểm tra chống xung đột thời gian phiên họp khi cập nhật
         if (! in_array($validated['TrangThai'], ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'])) {
             $conflictingMeeting = PhienHop::where('MaPhienHop', '!=', $id)
                 ->whereNotIn('TrangThai', ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'])
-                ->where(function ($query) use ($startDateTime, $endDateTime) {
-                    $query->where('ThoiGianBatDau', '<', $endDateTime)
-                          ->where('ThoiGianKetThuc', '>', $startDateTime);
+                ->where(function ($query) use ($startDateTime, $conflictWindowEnd) {
+                    $query->where('ThoiGianBatDau', '<', $conflictWindowEnd)
+                          ->whereRaw('COALESCE(ThoiGianKetThuc, DATE_ADD(ThoiGianBatDau, INTERVAL 2 HOUR)) > ?', [$startDateTime]);
                 })
                 ->first();
 
             if ($conflictingMeeting) {
                 $conflictStart = date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau));
-                $conflictEnd = date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc));
+                $conflictEnd = $conflictingMeeting->ThoiGianKetThuc
+                    ? date('H:i', strtotime($conflictingMeeting->ThoiGianKetThuc))
+                    : date('H:i', strtotime($conflictingMeeting->ThoiGianBatDau) + 7200);
                 $conflictDate = date('d/m/Y', strtotime($conflictingMeeting->NgayHop));
                 $conflictMsg = "Xung đột lịch họp: Đã có phiên họp \"{$conflictingMeeting->TenPhienHop}\" diễn ra từ {$conflictStart} đến {$conflictEnd} ngày {$conflictDate}.";
                 return back()
@@ -655,6 +661,42 @@ class PhienHopWebController extends Controller
 
         return redirect()->route('meetings.show', $meeting->MaPhienHop)
             ->with('success', 'Đã cập nhật lịch họp, thời gian kết thúc và thông tin phiên họp thành công!');
+    }
+
+    /**
+     * Kết thúc / đóng phiên họp và chốt Thời gian kết thúc thực tế (POST /meetings/{id}/end).
+     */
+    public function endMeeting(Request $request, int|string $id): RedirectResponse
+    {
+        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return back()->with('error', 'Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có quyền kết thúc phiên họp.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+
+        $rawEndTime = trim((string) $request->input('GioKetThuc', ''));
+        if ($rawEndTime !== '') {
+            $meetingDate = $meeting->NgayHop ? date('Y-m-d', strtotime($meeting->NgayHop)) : now()->toDateString();
+            $endTimeStr = strlen($rawEndTime) === 5 ? "{$rawEndTime}:00" : $rawEndTime;
+            $endDateTime = str_contains($rawEndTime, '-') ? $rawEndTime : "{$meetingDate} {$endTimeStr}";
+
+            if ($meeting->ThoiGianBatDau && strtotime($endDateTime) <= strtotime($meeting->ThoiGianBatDau)) {
+                $errMsg = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu phiên họp.';
+                return back()->withInput()->with('error', $errMsg)->withErrors(['GioKetThuc' => $errMsg]);
+            }
+        } else {
+            $endDateTime = now()->format('Y-m-d H:i:s');
+        }
+
+        $meeting->update([
+            'TrangThai' => 'Đã kết thúc',
+            'ThoiGianKetThuc' => $endDateTime,
+        ]);
+
+        $formattedEnd = date('H:i d/m/Y', strtotime($endDateTime));
+        return redirect()->route('meetings.show', $meeting->MaPhienHop)
+            ->with('success', "Đã chốt kết thúc phiên họp #{$meeting->MaPhienHop} lúc {$formattedEnd}. Từ thời điểm này có thể lập Nghị quyết phiên họp.");
     }
 
     /**
@@ -765,7 +807,7 @@ class PhienHopWebController extends Controller
         $attendee->delete();
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'members'])
-            ->with('success', "Đã bớt thành viên \"{$memberName}\" khỏi danh sách tham dự phiên họp thành công.");
+            ->with('success', "Đã ẩn thành viên \"{$memberName}\" khỏi danh sách tham dự phiên họp thành công.");
     }
 
     /**
@@ -896,34 +938,63 @@ class PhienHopWebController extends Controller
         $invite->delete();
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'guests'])
-            ->with('success', "Đã hủy lời mời và bớt khách mời \"{$guestName}\" khỏi phiên họp thành công.");
+            ->with('success', "Đã ẩn khách mời \"{$guestName}\" khỏi danh sách phiên họp thành công.");
     }
 
     /**
-     * [BR-08] Thêm hồ sơ trình vào chương trình họp (POST /meetings/{id}/agenda).
-     * Công dụng: Chặn thêm trùng hồ sơ trong cùng phiên họp; kiểm tra trùng số Thứ tự (ThuTu),
-     * nếu bỏ trống thì tự động tăng `max(ThuTu) + 1`.
+     * [BR-08] Thêm mục vào chương trình họp (POST /meetings/{id}/agenda).
+     * Công dụng: Cho phép nhập trực tiếp `NoiDung` chương trình họp và/hoặc gắn `MaHoSo` đủ điều kiện;
+     * chặn thêm vào phiên họp đã kết thúc/hủy, chống trùng hồ sơ và chống trùng ThuTu trong cùng phiên.
      */
     public function addAgendaItem(Request $request, int|string $id): RedirectResponse
     {
+        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return back()->with('error', 'Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có quyền cập nhật chương trình họp.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isEnded() || in_array($meeting->TrangThai, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'], true)) {
+            return back()->with('error', 'Không thể thêm mục chương trình vào phiên họp đã kết thúc hoặc đã hủy.');
+        }
+
         $validated = $request->validate([
-            'MaHoSo' => ['required', 'integer', 'exists:ho_so_trinh,MaHoSo'],
+            'NoiDung' => ['required_without:MaHoSo', 'nullable', 'string', 'min:3', 'max:2000'],
+            'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'ThuTu' => ['nullable', 'integer', 'min:1'],
-            'GhiChu' => ['nullable', 'string'],
+            'TrangThai' => ['nullable', 'string', 'in:' . implode(',', ChuongTrinhHop::STATUSES)],
+            'GhiChu' => ['nullable', 'string', 'max:1000'],
         ], [
+            'NoiDung.required_without' => 'Vui lòng nhập nội dung chương trình họp.',
+            'NoiDung.min' => 'Nội dung chương trình họp phải có ít nhất 3 ký tự.',
             'ThuTu.min' => 'Thứ tự xem xét phải lớn hơn hoặc bằng 1.',
         ]);
 
-        // [Ràng buộc 1] Chống đưa trùng hồ sơ vào phiên họp (BR-08)
-        $dossierExists = ChuongTrinhHop::where('MaPhienHop', $id)
-            ->where('MaHoSo', $validated['MaHoSo'])
-            ->exists();
-        if ($dossierExists) {
-            $msg = 'Hồ sơ trình này đã có trong chương trình họp của phiên này (Tuân thủ BR-08).';
-            return back()
-                ->withInput()
-                ->with('error', $msg)
-                ->withErrors(['MaHoSo' => $msg]);
+        $dossierId = ! empty($validated['MaHoSo']) ? (int) $validated['MaHoSo'] : null;
+        $noiDung = trim((string) ($validated['NoiDung'] ?? ''));
+
+        if ($dossierId !== null) {
+            $dossier = HoSoTrinh::findOrFail($dossierId);
+            if (! in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'], true)) {
+                $msg = 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.';
+                return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
+            }
+
+            // [Ràng buộc 1] Chống đưa trùng hồ sơ vào phiên họp (BR-08)
+            $dossierExists = ChuongTrinhHop::where('MaPhienHop', $id)
+                ->where('MaHoSo', $dossierId)
+                ->exists();
+            if ($dossierExists) {
+                $msg = 'Hồ sơ trình này đã có trong chương trình họp của phiên này (Tuân thủ BR-08).';
+                return back()
+                    ->withInput()
+                    ->with('error', $msg)
+                    ->withErrors(['MaHoSo' => $msg]);
+            }
+
+            if ($noiDung === '') {
+                $noiDung = $dossier->TieuDe;
+            }
         }
 
         // [Ràng buộc 2] Cột Thứ Tự không được trùng khi thêm mới trong cùng một phiên họp
@@ -933,7 +1004,7 @@ class PhienHopWebController extends Controller
                 ->where('ThuTu', $thuTu)
                 ->first();
             if ($orderConflict) {
-                $conflictName = $orderConflict->hoSoTrinh?->TieuDe ?? ('Hồ sơ #' . $orderConflict->MaHoSo);
+                $conflictName = $orderConflict->NoiDung ?: ($orderConflict->hoSoTrinh?->TieuDe ?? ('Mục #' . $orderConflict->ThuTu));
                 $msg = "Thứ tự xem xét #{$thuTu} đã được sử dụng cho mục: \"{$conflictName}\" trong phiên họp này. Vui lòng chọn số thứ tự khác hoặc để trống để hệ thống tự động tăng.";
                 return back()
                     ->withInput()
@@ -947,15 +1018,16 @@ class PhienHopWebController extends Controller
 
         ChuongTrinhHop::create([
             'MaPhienHop' => $id,
-            'MaHoSo' => $validated['MaHoSo'],
+            'MaHoSo' => $dossierId,
+            'NoiDung' => $noiDung,
             'ThuTu' => $thuTu,
-            'TrangThai' => 'Chưa xem xét',
+            'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
             'GhiChu' => $validated['GhiChu'] ?? null,
             'MaNguoiDung' => Auth::id(),
         ]);
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'agenda'])
-            ->with('success', "Đã đưa hồ sơ trình vào chương trình họp (Thứ tự: #{$thuTu}).");
+            ->with('success', "Đã thêm nội dung vào chương trình họp (Thứ tự: #{$thuTu}).");
     }
 
     /**
@@ -1069,6 +1141,6 @@ class PhienHopWebController extends Controller
         }
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs'])
-            ->with('success', 'Đã xóa tài liệu khỏi phiên họp thành công.');
+            ->with('success', 'Đã ẩn tài liệu khỏi phiên họp thành công.');
     }
 }

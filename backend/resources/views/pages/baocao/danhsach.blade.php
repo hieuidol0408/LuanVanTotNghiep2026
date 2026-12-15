@@ -16,7 +16,7 @@
                 Theo dõi, đánh giá và thẩm định các báo cáo tiến độ từ các đơn vị thực hiện theo BR-10
             </p>
         </div>
-        @if(Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+        @if(Auth::user() && Auth::user()->role === 'EXECUTING_UNIT')
             <div>
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createReportModal">
                     <i class="bi bi-journal-plus"></i>
@@ -85,10 +85,11 @@
             <tr>
                 <th style="width: 78px;">Mã BC</th>
                 <th>Nhiệm vụ &amp; Nghị quyết</th>
-                <th>Đơn vị báo cáo</th>
-                <th style="width: 115px;">Tiến độ</th>
-                <th style="width: 110px;">Ngày gửi</th>
-                <th style="width: 150px;">Trạng thái</th>
+                <th>Đơn vị &amp; Người báo cáo</th>
+                <th>Nội dung tiến độ &amp; Khó khăn</th>
+                <th style="width: 110px;">Tiến độ</th>
+                <th style="width: 105px;">Ngày báo cáo</th>
+                <th style="width: 170px;">Xác nhận &amp; Ghi chú</th>
                 <th class="col-actions" style="width: 126px;">Thao tác</th>
             </tr>
         </x-slot:thead>
@@ -97,6 +98,7 @@
                     @php
                         $assignment = $rpt->phanCongNhiemVu;
                         $task = $assignment?->nhiemVu;
+                        $progressText = $rpt->NoiDungTienDo ?: $rpt->NoiDung;
                     @endphp
                     <tr>
                         <td class="text-muted fw-semibold">#BC-{{ $rpt->MaBaoCao }}</td>
@@ -121,7 +123,20 @@
                             <div class="fw-semibold text-dark">{{ $assignment?->donVi?->TenDonVi ?? '--' }}</div>
                             <div class="small text-muted">
                                 <i class="bi bi-person me-1"></i>{{ $rpt->nguoiDung?->HoTen ?? 'Cán bộ' }}
+                                @if($assignment)
+                                    <span>&bull; #PC-{{ $assignment->MaPhanCong }}</span>
+                                @endif
                             </div>
+                        </td>
+                        <td style="max-width: 240px;">
+                            <div class="small text-dark" style="line-height: 1.4;">
+                                {{ $progressText ? \Illuminate\Support\Str::limit($progressText, 85) : '—' }}
+                            </div>
+                            @if($rpt->NoiDungKhoKhan)
+                                <div class="small text-danger mt-1" style="font-size: 11px; line-height: 1.35;">
+                                    Khó khăn: {{ \Illuminate\Support\Str::limit($rpt->NoiDungKhoKhan, 70) }}
+                                </div>
+                            @endif
                         </td>
                         <td>
                             <div class="d-flex align-items-center gap-2">
@@ -153,6 +168,16 @@
                                     <i class="bi bi-hourglass-split me-1"></i> Chờ kiểm tra
                                 </span>
                             @endif
+                            @if($rpt->NgayXacNhan)
+                                <div class="small text-muted mt-1" style="font-size: 11px;">
+                                    Ngày XN: {{ \Carbon\Carbon::parse($rpt->NgayXacNhan)->format('d/m/Y') }}
+                                </div>
+                            @endif
+                            @if($rpt->GhiChu)
+                                <div class="small text-muted mt-1" style="font-size: 11px;">
+                                    {{ \Illuminate\Support\Str::limit($rpt->GhiChu, 55) }}
+                                </div>
+                            @endif
                         </td>
                         <td class="col-actions">
                             <div class="stu-table-actions-group">
@@ -173,7 +198,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
+                        <td colspan="8" class="text-center py-5 text-muted">
                             <i class="bi bi-clipboard-x display-6 d-block mb-3 text-muted"></i>
                             Không có báo cáo tiến độ nào phù hợp.
                         </td>
@@ -186,7 +211,7 @@
     </div>
 </div>
 
-@if(Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+@if(Auth::user() && Auth::user()->role === 'EXECUTING_UNIT')
 <!-- MODAL FORM LƠ LỬNG: NỘP BÁO CÁO TIẾN ĐỘ -->
 <x-hop-thoai id="createReportModal" title="Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)" size="lg">
     <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data" id="modalCreateReportForm">

@@ -22,7 +22,8 @@ class NghiQuyetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = NghiQuyet::with(['phienHop', 'hoSoTrinh', 'noiDungBieuQuyet', 'nhiemVu.phanCongNhiemVu.baoCao']);
+        $query = NghiQuyet::fromEndedMeetings()
+            ->with(['phienHop', 'hoSoTrinh', 'noiDungBieuQuyet', 'nhiemVu.phanCongNhiemVu.baoCao']);
 
         // Tìm kiếm theo mã, số nghị quyết hoặc trích yếu
         if ($search = trim((string) $request->query('search'))) {
@@ -122,6 +123,16 @@ class NghiQuyetController extends Controller
             'content.required' => 'Vui lòng nhập toàn văn quyết nghị.',
             'meeting_id.required' => 'Vui lòng chọn phiên họp Hội đồng trường thông qua.',
         ]);
+
+        $meeting = PhienHop::find($validated['meeting_id']);
+        if (! $meeting || ! $meeting->isEnded()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Chỉ được phép tạo Nghị quyết cho phiên họp đã kết thúc.',
+                'data' => null,
+                'errors' => ['meeting_id' => ['Phiên họp được chọn chưa kết thúc.']],
+            ], 422);
+        }
 
         $trimmedTitle = trim($validated['title']);
         if (\App\Support\DuplicateNameChecker::exists(NghiQuyet::query(), 'TrichYeu', $trimmedTitle)) {

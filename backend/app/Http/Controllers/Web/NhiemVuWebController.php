@@ -36,7 +36,8 @@ class NhiemVuWebController extends Controller
         $user = Auth::user();
         $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
 
-        $query = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao']);
+        $query = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
+            ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings());
 
         // Phân quyền RBAC: Đơn vị thực hiện chỉ thấy nhiệm vụ đơn vị mình tham gia
         if ($isExecutingUnit && $user->MaDonVi) {
@@ -112,8 +113,9 @@ class NhiemVuWebController extends Controller
             });
         }
 
-        // Thống kê KPIs chính xác (bao gồm Cảnh báo sắp đến hạn / quá hạn)
-        $baseKpiQuery = NhiemVu::query();
+        // Thống kê KPIs chính xác (chỉ tính Nghị quyết thuộc phiên họp đã kết thúc)
+        $baseKpiQuery = NhiemVu::query()
+            ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings());
         if ($isExecutingUnit && $user->MaDonVi) {
             $baseKpiQuery->whereHas('phanCongNhiemVu', function ($q) use ($user) {
                 $q->where('MaDonVi', $user->MaDonVi);
@@ -143,15 +145,16 @@ class NhiemVuWebController extends Controller
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
 
-        // Tổng hợp tình hình thực hiện theo từng Nghị quyết
-        $resolutionSummaries = NghiQuyet::with([
-            'nhiemVu' => function ($q) use ($isExecutingUnit, $user) {
-                if ($isExecutingUnit && $user->MaDonVi) {
-                    $q->whereHas('phanCongNhiemVu', fn ($sub) => $sub->where('MaDonVi', $user->MaDonVi));
-                }
-                $q->with('phanCongNhiemVu.baoCao');
-            },
-        ])
+        // Tổng hợp tình hình thực hiện theo từng Nghị quyết (chỉ Nghị quyết của phiên họp đã kết thúc)
+        $resolutionSummaries = NghiQuyet::fromEndedMeetings()
+            ->with([
+                'nhiemVu' => function ($q) use ($isExecutingUnit, $user) {
+                    if ($isExecutingUnit && $user->MaDonVi) {
+                        $q->whereHas('phanCongNhiemVu', fn ($sub) => $sub->where('MaDonVi', $user->MaDonVi));
+                    }
+                    $q->with('phanCongNhiemVu.baoCao');
+                },
+            ])
             ->whereHas('nhiemVu', function ($q) use ($isExecutingUnit, $user) {
                 if ($isExecutingUnit && $user->MaDonVi) {
                     $q->whereHas('phanCongNhiemVu', fn ($sub) => $sub->where('MaDonVi', $user->MaDonVi));
@@ -186,9 +189,9 @@ class NhiemVuWebController extends Controller
      */
     public function create(Request $request): View|RedirectResponse
     {
-        $user = Auth::user();
-        if ($user && $user->role === 'EXECUTING_UNIT') {
-            return redirect()->route('tasks.index')->with('error', 'Đơn vị thực hiện không có quyền giao nhiệm vụ mới.');
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
+            return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền giao nhiệm vụ mới.');
         }
 
         $resolutions = NghiQuyet::availableForTaskAssignment();
@@ -206,8 +209,8 @@ class NhiemVuWebController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $user = Auth::user();
-        if ($user && $user->role === 'EXECUTING_UNIT') {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
             return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền thực hiện thao tác này.');
         }
 
@@ -339,7 +342,8 @@ class NhiemVuWebController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $user = Auth::user();
-        if ($user && $user->role === 'EXECUTING_UNIT') {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
             return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền chỉnh sửa thông tin nhiệm vụ.');
         }
 
@@ -511,7 +515,7 @@ class NhiemVuWebController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $user = Auth::user();
-        if ($user && !in_array($user->role, ['SECRETARY', 'CHAIR', 'ADMIN'])) {
+        if ($user && !in_array($user->role, ['SECRETARY', 'CHAIR', 'ADMIN', 'RECTOR_OFFICE'])) {
             return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền ẩn nhiệm vụ.');
         }
 
@@ -532,5 +536,180 @@ class NhiemVuWebController extends Controller
             DB::rollBack();
             return back()->with('error', 'Lỗi khi ẩn nhiệm vụ: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Trang quản lý & phân công đơn vị thực hiện nhiệm vụ theo bảng `phan_cong_nhiem_vu` (GET /tasks/assignments).
+     */
+    public function assignments(Request $request): View|RedirectResponse
+    {
+        if (Auth::check() && ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'tasks')) {
+            return redirect()->route('dashboard')->with('error', 'Vai trò của bạn không có quyền truy cập phân hệ Phân công nhiệm vụ.');
+        }
+
+        $user = Auth::user();
+        $role = RolePermissions::currentRole();
+        $isExecutingUnit = $role === 'EXECUTING_UNIT';
+        $canManageAssignments = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true);
+
+        $tasksQuery = NhiemVu::with('nghiQuyet')
+            ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings())
+            ->orderBy('MaNhiemVu', 'asc');
+        if ($isExecutingUnit && $user?->MaDonVi) {
+            $tasksQuery->whereHas('phanCongNhiemVu', fn ($q) => $q->where('MaDonVi', $user->MaDonVi));
+        }
+        $tasks = $tasksQuery->get();
+
+        $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+
+        $selectedTaskId = $request->filled('task_id') ? (int) $request->input('task_id') : null;
+        $selectedTask = $selectedTaskId ? $tasks->firstWhere('MaNhiemVu', $selectedTaskId) : null;
+
+        $query = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi', 'baoCao'])
+            ->whereHas('nhiemVu.nghiQuyet', fn ($q) => $q->fromEndedMeetings());
+
+        if ($isExecutingUnit && $user?->MaDonVi) {
+            $query->where('MaDonVi', $user->MaDonVi);
+        }
+
+        if ($selectedTaskId) {
+            $query->where('MaNhiemVu', $selectedTaskId);
+        }
+
+        if ($donViId = $request->input('don_vi_id')) {
+            if ($donViId !== 'ALL') {
+                $query->where('MaDonVi', (int) $donViId);
+            }
+        }
+
+        if ($roleFilter = $request->input('role_filter')) {
+            if ($roleFilter === 'LEAD') {
+                $query->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì']);
+            } elseif ($roleFilter === 'COOP') {
+                $query->whereIn('VaiTroThucHien', ['PHỐI HỢP', 'Đơn vị phối hợp']);
+            }
+        }
+
+        if ($search = trim((string) $request->input('search'))) {
+            $assignId = SearchCodeHelper::extractNumericId($search, ['pc']);
+            $taskIdSearch = SearchCodeHelper::extractNumericId($search, ['nv']);
+
+            $query->where(function ($q) use ($search, $assignId, $taskIdSearch) {
+                $q->where('TenNguoiPhuTrach', 'like', "%{$search}%")
+                    ->orWhereHas('nhiemVu', fn ($tq) => $tq->where('TenNhiemVu', 'like', "%{$search}%"))
+                    ->orWhereHas('donVi', fn ($dq) => $dq->where('TenDonVi', 'like', "%{$search}%"));
+
+                if ($assignId !== null) {
+                    $q->orWhere('MaPhanCong', $assignId);
+                }
+                if ($taskIdSearch !== null) {
+                    $q->orWhere('MaNhiemVu', $taskIdSearch);
+                }
+            });
+        }
+
+        $assignments = $query->orderBy('MaPhanCong', 'asc')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('pages.nhiemvu.phancong', compact(
+            'assignments',
+            'tasks',
+            'departments',
+            'selectedTaskId',
+            'selectedTask',
+            'canManageAssignments'
+        ));
+    }
+
+    /**
+     * Form Phân công nhiệm vụ riêng theo bảng `phan_cong_nhiem_vu` (POST /tasks/assignments).
+     */
+    public function storeAssignment(Request $request): RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
+            return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền phân công đơn vị thực hiện nhiệm vụ.');
+        }
+
+        $validated = $request->validate([
+            'MaNhiemVu' => ['required', 'integer', 'exists:nhiem_vu,MaNhiemVu'],
+            'MaDonVi' => ['required', 'integer', 'exists:don_vi,MaDonVi'],
+            'VaiTroThucHien' => ['required', 'string', 'in:Đơn vị chủ trì,Đơn vị phối hợp,CHỦ TRÌ,PHỐI HỢP'],
+            'TenNguoiPhuTrach' => ['required', 'string', 'max:255'],
+            'TrangThaiThucHien' => ['nullable', 'string', 'in:Chưa thực hiện,Đang thực hiện,Hoàn tất'],
+        ], [
+            'MaNhiemVu.required' => 'Vui lòng chọn nhiệm vụ cần phân công.',
+            'MaDonVi.required' => 'Vui lòng chọn đơn vị thực hiện.',
+            'VaiTroThucHien.required' => 'Vui lòng chọn vai trò thực hiện.',
+            'TenNguoiPhuTrach.required' => 'Vui lòng nhập tên người phụ trách.',
+        ]);
+
+        $normalizedRole = in_array(mb_strtoupper($validated['VaiTroThucHien'], 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)
+            ? 'CHỦ TRÌ'
+            : 'PHỐI HỢP';
+
+        DB::transaction(function () use ($validated, $normalizedRole) {
+            // Nếu gán đơn vị chủ trì mới và đã có đơn vị chủ trì khác, chuyển chủ trì cũ thành phối hợp hoặc cập nhật đúng đơn vị
+            if ($normalizedRole === 'CHỦ TRÌ') {
+                PhanCongNhiemVu::where('MaNhiemVu', $validated['MaNhiemVu'])
+                    ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                    ->where('MaDonVi', '!=', $validated['MaDonVi'])
+                    ->update(['VaiTroThucHien' => 'PHỐI HỢP']);
+            }
+
+            $existing = PhanCongNhiemVu::where('MaNhiemVu', $validated['MaNhiemVu'])
+                ->where('MaDonVi', $validated['MaDonVi'])
+                ->first();
+
+            if ($existing) {
+                $existing->update([
+                    'VaiTroThucHien' => $normalizedRole,
+                    'TenNguoiPhuTrach' => trim($validated['TenNguoiPhuTrach']),
+                    'TrangThaiThucHien' => $validated['TrangThaiThucHien'] ?? $existing->TrangThaiThucHien,
+                ]);
+            } else {
+                PhanCongNhiemVu::create([
+                    'MaNhiemVu' => $validated['MaNhiemVu'],
+                    'MaDonVi' => $validated['MaDonVi'],
+                    'VaiTroThucHien' => $normalizedRole,
+                    'TrangThaiThucHien' => $validated['TrangThaiThucHien'] ?? 'Chưa thực hiện',
+                    'TenNguoiPhuTrach' => trim($validated['TenNguoiPhuTrach']),
+                ]);
+            }
+        });
+
+        return redirect()->route('tasks.assignments.index', ['task_id' => $validated['MaNhiemVu']])
+            ->with('success', 'Đã lưu phân công đơn vị thực hiện nhiệm vụ thành công!');
+    }
+
+    /**
+     * Gỡ phân công đơn vị phối hợp chưa phát sinh báo cáo tiến độ (DELETE /tasks/assignments/{assignmentId}).
+     */
+    public function destroyAssignment(Request $request, int $assignmentId): RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
+            return back()->with('error', 'Bạn không có quyền gỡ phân công nhiệm vụ.');
+        }
+
+        $assignment = PhanCongNhiemVu::withCount('baoCao')->findOrFail($assignmentId);
+        if (in_array(mb_strtoupper($assignment->VaiTroThucHien, 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)) {
+            return back()->with('error', 'Không thể gỡ Đơn vị chủ trì (BR-10 bắt buộc mỗi nhiệm vụ có 1 đơn vị chủ trì).');
+        }
+        if ($assignment->bao_cao_count > 0) {
+            return back()->with('error', 'Không thể gỡ phân công đã phát sinh báo cáo tiến độ.');
+        }
+
+        $taskId = $assignment->MaNhiemVu;
+        $assignment->delete();
+
+        if ($request->input('redirect_to') === 'assignments' || str_contains((string) url()->previous(), '/tasks/assignments')) {
+            return redirect()->route('tasks.assignments.index', array_filter(['task_id' => $request->input('task_id')]))
+                ->with('success', 'Đã gỡ phân công đơn vị phối hợp khỏi nhiệm vụ.');
+        }
+
+        return redirect()->route('tasks.show', $taskId)
+            ->with('success', 'Đã gỡ phân công đơn vị phối hợp khỏi nhiệm vụ.');
     }
 }

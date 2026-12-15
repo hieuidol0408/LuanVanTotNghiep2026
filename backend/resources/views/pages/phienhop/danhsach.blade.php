@@ -90,7 +90,7 @@
 
 <!-- BẢNG DỮ LIỆU PHIÊN HỌP (KHÔNG TRÀN & STICKY ACTION COLUMN) -->
 <x-bang-du-lieu 
-    :headers="['Mã', 'Tên phiên họp', 'Thời gian', 'Địa điểm & Hình thức', 'Người tạo', 'Trạng thái', 'Hồ sơ / TV']"
+    :headers="['Mã phiên', 'Tên phiên họp', 'Ngày họp & Thời gian', 'Địa điểm & Hình thức', 'Trạng thái', 'Ghi chú']"
     :hasActions="true"
     actionTitle="Thao tác"
     :empty="$meetings->isEmpty()"
@@ -106,19 +106,19 @@
                 <a href="{{ route('meetings.show', $meeting->MaPhienHop) }}" style="font-weight: 600; color: var(--color-primary); display: block;" title="{{ $meeting->TenPhienHop }}">
                     {{ $meeting->TenPhienHop }}
                 </a>
-                @if($meeting->GhiChu)
-                    <div class="stu-truncate" style="font-size: 11px; color: var(--color-text-muted);" title="{{ $meeting->GhiChu }}">
-                        Ghi chú: {{ $meeting->GhiChu }}
-                    </div>
-                @endif
+                <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
+                    <span>{{ $meeting->chuong_trinh_hop_count ?? 0 }} nội dung CT</span>
+                    <span style="margin: 0 4px;">&bull;</span>
+                    <span>{{ $meeting->tham_du_count ?? 0 }} thành viên tham dự</span>
+                </div>
             </td>
             <td style="white-space: nowrap;">
                 <div style="font-weight: 500;">
-                    {{ $meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : 'Chưa định ngày' }}
+                    {{ $meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : ($meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : 'Chưa định ngày') }}
                 </div>
                 <div style="font-size: 11px; color: var(--color-text-muted);">
                     {{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '' }} - 
-                    {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '' }}
+                    {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : 'Chưa kết thúc' }}
                 </div>
             </td>
             <td style="font-size: var(--font-size-xs);">
@@ -127,20 +127,11 @@
                     {{ $meeting->HinhThuc }}
                 </span>
             </td>
-            <td style="font-size: var(--font-size-xs); white-space: nowrap;">
-                <div style="font-weight: 600; color: var(--color-text-primary);">
-                    {{ $meeting->nguoiDung?->HoTen ?? 'ThS. Nguyễn Thị Thư Ký' }}
-                </div>
-                <div style="font-size: 11px; color: var(--color-text-muted);">
-                    ID: #{{ $meeting->MaNguoiDung ?? 3 }}
-                </div>
-            </td>
             <td>
                 <x-nhan-trang-thai :status="$meeting->TrangThai" />
             </td>
-            <td style="font-size: var(--font-size-xs); white-space: nowrap;">
-                <div><strong>{{ $meeting->chuong_trinh_hop_count ?? 0 }}</strong> hồ sơ</div>
-                <div style="color: var(--color-text-muted);"><strong>{{ $meeting->tham_du_count ?? 0 }}</strong> thành viên</div>
+            <td class="stu-max-w-xs" style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
+                <div class="stu-truncate" title="{{ $meeting->GhiChu }}">{{ $meeting->GhiChu ?: '—' }}</div>
             </td>
             <td class="col-actions">
                 <div class="stu-actions-2x2">
@@ -208,7 +199,7 @@
         />
         <div id="modalTenPhienHopError" class="stu-form-error" style="display: none; margin-top: -10px; margin-bottom: 12px; font-size: 12px; color: var(--color-danger);"></div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
             <!-- Ngày họp -->
             <x-bieu-mau.o-nhap 
                 type="date" 
@@ -220,7 +211,7 @@
                 required 
             />
 
-            <!-- Giờ bắt đầu (để trống khi mở để người dùng tự nhập) -->
+            <!-- Giờ bắt đầu (Không nhập giờ kết thúc lúc tạo mới - chỉ chốt khi kết thúc phiên họp) -->
             <x-bieu-mau.o-nhap 
                 type="time" 
                 name="GioBatDau" 
@@ -228,17 +219,7 @@
                 label="Giờ bắt đầu" 
                 value="{{ old('GioBatDau', '') }}" 
                 required 
-            />
-
-            <!-- Giờ kết thúc (để trống khi mở để người dùng tự nhập) -->
-            <x-bieu-mau.o-nhap 
-                type="time" 
-                name="GioKetThuc" 
-                id="modalGioKetThucInput"
-                label="Giờ kết thúc" 
-                value="{{ old('GioKetThuc', '') }}" 
-                required 
-                hint="Phải lớn hơn giờ bắt đầu"
+                hint="Thời gian kết thúc sẽ chốt khi kết thúc phiên họp"
             />
         </div>
         <div id="modalTimeRangeError" class="stu-form-error" style="display: none; margin-top: -8px; margin-bottom: 12px; font-size: 12px; color: var(--color-danger);"></div>
@@ -420,9 +401,8 @@
             });
         }
 
-        // Tự động hỗ trợ & đồng bộ giờ kết thúc trong modal
+        // Tự động hỗ trợ giờ bắt đầu trong modal (không cho nhập giờ kết thúc lúc mới tạo)
         const modalStartInputEl = document.getElementById('modalGioBatDauInput');
-        const modalEndInputEl = document.getElementById('modalGioKetThucInput');
         const modalDateInputEl = document.getElementById('modalNgayHopInput');
         const modalTimeErrorEl = document.getElementById('modalTimeRangeError');
 
@@ -431,16 +411,8 @@
             const now = new Date();
             const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-            // Tự động hỗ trợ: Nếu người dùng gõ 12 giờ trưa nhưng dính SA thành 00:xx
             if (modalDateInputEl && modalDateInputEl.value === todayStr && this.value.startsWith('00:') && now.getHours() >= 6) {
                 this.value = '12:' + this.value.substring(3);
-            }
-
-            // Nếu giờ kết thúc đã có giá trị mà nhỏ hơn hoặc bằng giờ bắt đầu, tự động điều chỉnh
-            if (modalEndInputEl && this.value && modalEndInputEl.value && modalEndInputEl.value <= this.value) {
-                const [h, m] = this.value.split(':').map(Number);
-                const endH = Math.min(23, h + 2);
-                modalEndInputEl.value = `${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
             }
         });
 
@@ -451,7 +423,6 @@
                 const titleEl = document.getElementById('modalTenPhienHopInput');
                 const dateEl = document.getElementById('modalNgayHopInput');
                 const startEl = document.getElementById('modalGioBatDauInput');
-                const endEl = document.getElementById('modalGioKetThucInput');
                 const locEl = document.getElementById('modalDiaDiemInput');
 
                 const titleErr = document.getElementById('modalTenPhienHopError');
@@ -484,16 +455,10 @@
                     hasErr = true;
                 }
 
-                // 3. Kiểm tra giờ bắt đầu và giờ kết thúc
+                // 3. Kiểm tra giờ bắt đầu
                 if (!startEl || !startEl.value) {
                     if (timeErr) {
                         timeErr.textContent = 'Vui lòng chọn giờ bắt đầu phiên họp.';
-                        timeErr.style.display = 'block';
-                    }
-                    hasErr = true;
-                } else if (!endEl || !endEl.value) {
-                    if (timeErr) {
-                        timeErr.textContent = 'Vui lòng chọn giờ kết thúc phiên họp.';
                         timeErr.style.display = 'block';
                     }
                     hasErr = true;
@@ -503,13 +468,11 @@
                         const now = new Date();
                         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-                        // Tự động chuẩn hóa 00:xx -> 12:xx nếu người dùng chọn 12:xx trưa trên máy 12h
                         if (dateEl.value === todayStr && startEl.value.startsWith('00:') && now.getHours() >= 6) {
                             startEl.value = '12:' + startEl.value.substring(3);
                         }
 
                         const startDateTime = new Date(`${dateEl.value}T${startEl.value.length === 5 ? startEl.value + ':00' : startEl.value}`);
-                        // So sánh theo cấp độ phút: đưa 'now' về mốc đầu phút (giây = 0, mili giây = 0)
                         const currentMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
 
                         if (startDateTime < currentMinute) {
@@ -519,15 +482,6 @@
                             }
                             hasErr = true;
                         }
-                    }
-
-                    // Giờ kết thúc phải lớn hơn giờ bắt đầu
-                    if (endEl.value <= startEl.value) {
-                        if (timeErr) {
-                            timeErr.textContent = 'Giờ kết thúc bắt buộc phải diễn ra sau Giờ bắt đầu.';
-                            timeErr.style.display = 'block';
-                        }
-                        hasErr = true;
                     }
                 }
 

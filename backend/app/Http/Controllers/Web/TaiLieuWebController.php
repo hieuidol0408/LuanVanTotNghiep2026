@@ -65,8 +65,7 @@ class TaiLieuWebController extends Controller
             $perPage = 10;
         }
 
-        $documents = $query->orderByDesc('NgayTaiLen')
-            ->orderByDesc('MaTaiLieu')
+        $documents = $query->orderBy('MaTaiLieu', 'asc')
             ->paginate($perPage)
             ->withQueryString();
 

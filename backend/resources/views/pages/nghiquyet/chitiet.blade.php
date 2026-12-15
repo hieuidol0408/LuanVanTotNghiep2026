@@ -72,8 +72,8 @@
                 </form>
             @endif
 
-            {{-- Phân rã nhiệm vụ thi hành (Thư ký / Chủ tịch) --}}
-            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+            {{-- Phân rã nhiệm vụ thi hành (Thư ký / Chủ tịch / VP Hiệu trưởng) --}}
+            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
                 <a href="{{ route('tasks.create', ['resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-outline" style="height: 38px;">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Phân rã nhiệm vụ (BR-10)</span>
@@ -133,7 +133,7 @@
                                 type="file"
                                 name="files[]"
                                 multiple
-                                accept=".pdf,.doc,.docx"
+                                accept=".pdf"
                                 required
                                 class="stu-form-control"
                                 style="height: 36px; font-size: 12px; padding: 5px 10px; background: #fff;"
@@ -222,7 +222,7 @@
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                         <span>Các Nhiệm vụ phân rã thi hành ({{ $totalTasks }})</span>
                     </h3>
-                    @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                    @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
                         <a href="{{ route('tasks.create', ['resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-secondary stu-btn-sm">
                             + Giao nhiệm vụ mới
                         </a>
@@ -419,7 +419,7 @@
             <div class="stu-form-group stu-mb-4" style="margin-top: 12px; width: 100%; max-width: 100%; box-sizing: border-box;">
                 <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Phiên họp Hội đồng trường ban hành <span style="color: var(--color-danger);">*</span></label>
                 <div style="position: relative; width: 100%; max-width: 100%; box-sizing: border-box;">
-                    <select name="MaPhienHop" class="stu-form-control" required style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: #F8FAFC;">
+                    <select name="MaPhienHop" class="stu-form-control" required onchange="window.filterResolutionEvidenceByMeeting && window.filterResolutionEvidenceByMeeting('editLinkEvidenceBox', this.value)" style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: #F8FAFC;">
                         @php
                             $groupedMeetings = collect($meetings ?? [])->groupBy(function($m) {
                                 $date = $m->NgayHop ?: $m->ThoiGianBatDau;
@@ -474,12 +474,12 @@
                 'currentMeetingId' => old('MaPhienHop', $resolution->MaPhienHop),
             ])
 
-            {{-- Đính kèm thêm văn bản / bản scan --}}
+            {{-- Đính kèm thêm văn bản / bản scan (chỉ PDF) --}}
             <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Đính kèm thêm văn bản (.pdf, .doc, .docx)
+                    Đính kèm thêm văn bản (Chỉ nhận .pdf)
                 </label>
-                <input type="file" name="files[]" multiple class="stu-form-control" accept=".pdf,.doc,.docx" style="height: 38px; font-size: 12px; padding: 6px 12px;">
+                <input type="file" name="files[]" multiple class="stu-form-control" accept=".pdf" style="height: 38px; font-size: 12px; padding: 6px 12px;">
             </div>
         </form>
 

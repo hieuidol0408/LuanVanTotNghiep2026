@@ -170,7 +170,8 @@ class HoSoTrinhController extends Controller
         }
 
         // Quy tắc BR-DOS-03: Không cho sửa khi hồ sơ đã nộp hoặc đang thẩm tra
-        if (! in_array($dossier->TrangThai, ['DRAFT', 'REVISION_REQUIRED'])) {
+        $rawStatus = strtoupper((string) ($dossier->getRawOriginal('TrangThai') ?? $dossier->TrangThai));
+        if (! in_array($rawStatus, ['DRAFT', 'REVISION_REQUIRED'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hồ sơ đã được nộp hoặc đang trong quá trình xử lý, không thể chỉnh sửa.',
@@ -217,7 +218,8 @@ class HoSoTrinhController extends Controller
             ], 404);
         }
 
-        if (! in_array($dossier->TrangThai, ['DRAFT', 'REVISION_REQUIRED'])) {
+        $rawStatus = strtoupper((string) ($dossier->getRawOriginal('TrangThai') ?? $dossier->TrangThai));
+        if (! in_array($rawStatus, ['DRAFT', 'REVISION_REQUIRED'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hồ sơ hiện không ở trạng thái dự thảo để nộp.',
@@ -344,6 +346,8 @@ class HoSoTrinhController extends Controller
             'SCHEDULED' => 'Đã xếp lịch họp',
         ];
 
+        $rawStatus = strtoupper((string) ($dossier->getRawOriginal('TrangThai') ?: $dossier->TrangThai));
+
         return [
             'id' => (string) $dossier->MaHoSo,
             'code' => $dossier->ma_ho_so_hien_thi,
@@ -351,8 +355,8 @@ class HoSoTrinhController extends Controller
             'summary' => $dossier->NoiDungTomTat,
             'submitted_date' => $dossier->NgayTrinh ? date('Y-m-d', strtotime($dossier->NgayTrinh)) : '',
             'field' => $dossier->LinhVuc,
-            'status' => $dossier->TrangThai,
-            'status_label' => $statusLabels[$dossier->TrangThai] ?? $dossier->TrangThai,
+            'status' => $rawStatus,
+            'status_label' => $statusLabels[$rawStatus] ?? $dossier->TrangThai,
             'notes' => $dossier->GhiChu ?? '',
             'department_id' => $dossier->MaDonVi,
             'department' => $dossier->donVi?->TenDonVi ?? 'Chưa xác định',

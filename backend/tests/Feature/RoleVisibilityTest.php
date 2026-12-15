@@ -104,7 +104,7 @@ class RoleVisibilityTest extends TestCase
         }
     }
 
-    public function test_rector_office_cannot_see_submit_or_create_task_buttons(): void
+    public function test_rector_office_rbac_and_navigation_rules(): void
     {
         $rector = User::where('email', 'vphieutruong@stu.edu.vn')->firstOrFail();
         $this->actingAs($rector);
@@ -114,15 +114,29 @@ class RoleVisibilityTest extends TestCase
             ->assertSee('Quản lý Nghị quyết')
             ->assertSee('Theo dõi thực hiện nghị quyết')
             ->assertSee('Báo cáo tiến độ')
+            ->assertDontSee('Quản lý phiên họp')
+            ->assertDontSee('Tra cứu lịch sử phiên họp')
+            ->assertDontSee('Thành viên Hội đồng')
             ->assertDontSee('Quản lý Biểu quyết')
             ->assertDontSee('Quản lý người dùng');
 
+        $this->get('/meetings')->assertRedirect(route('dashboard'));
+        $this->get('/meetings/history')->assertRedirect(route('dashboard'));
+        $this->get('/members')->assertRedirect(route('dashboard'));
+
         $this->get('/tasks')
             ->assertOk()
-            ->assertDontSee('Giao nhiệm vụ mới');
+            ->assertSee('Giao nhiệm vụ mới')
+            ->assertSee('Phân công đơn vị');
+
+        $this->get('/tasks/create')
+            ->assertOk();
 
         $this->get('/task-reports')
             ->assertOk()
             ->assertDontSee('Nộp báo cáo tiến độ');
+
+        $this->get('/task-reports/create')
+            ->assertRedirect(route('task-reports.index'));
     }
 }

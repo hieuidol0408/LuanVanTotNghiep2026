@@ -114,7 +114,7 @@
     {{-- Bảng dữ liệu Hồ sơ trình --}}
     <x-bang-du-lieu 
         cardTitle="Danh sách Hồ sơ trình (Tổng: {{ $submissions->total() }} hồ sơ)"
-        :headers="['Mã hồ sơ', 'Tiêu đề hồ sơ', 'Đơn vị trình', 'Lĩnh vực', 'Trạng thái', 'Ngày trình']" 
+        :headers="['Mã hồ sơ', 'Tiêu đề & Tóm tắt', 'Đơn vị & Người trình', 'Lĩnh vực', 'Trạng thái', 'Ngày trình', 'Ghi chú']" 
         :hasActions="true"
         actionTitle="Thao tác"
     >
@@ -140,10 +140,13 @@
                     @endif
                     @include('pages.nghiquyet._linked_resolutions_pills', ['resolutions' => $item->nghiQuyet])
                 </td>
-                <td style="font-size: 13px; max-width: 180px; line-height: 1.4;">
-                    <span style="font-weight: 500;">{{ $item->donVi?->TenDonVi ?? 'Chưa xác định' }}</span>
+                <td style="font-size: 13px; max-width: 190px; line-height: 1.4;">
+                    <div style="font-weight: 500;">{{ $item->donVi?->TenDonVi ?? 'Chưa xác định' }}</div>
+                    @if($item->nguoiDung)
+                        <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 2px;">{{ $item->nguoiDung->HoTen }}</div>
+                    @endif
                 </td>
-                <td style="font-size: 13px; max-width: 180px; line-height: 1.4;">
+                <td style="font-size: 13px; max-width: 170px; line-height: 1.4;">
                     <span class="stu-badge stu-badge-light" style="white-space: normal; text-align: left; line-height: 1.3;">{{ $item->LinhVuc ?? 'Tổng hợp' }}</span>
                 </td>
                 <td style="white-space: nowrap;">
@@ -151,6 +154,9 @@
                 </td>
                 <td style="white-space: nowrap; font-size: 12px; color: var(--color-text-muted);">
                     {{ $item->NgayTrinh ? \Carbon\Carbon::parse($item->NgayTrinh)->format('d/m/Y') : 'Chưa gửi' }}
+                </td>
+                <td style="font-size: 12px; color: var(--color-text-muted); max-width: 160px;">
+                    {{ $item->GhiChu ? \Illuminate\Support\Str::limit($item->GhiChu, 70) : '—' }}
                 </td>
                 <td class="col-actions">
                     <div class="stu-actions-2x2">
@@ -186,7 +192,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="7" style="text-align: center; padding: 48px; color: var(--color-text-muted);">
+                <td colspan="8" style="text-align: center; padding: 48px; color: var(--color-text-muted);">
                     <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin: 0 auto 12px; color: var(--color-border);"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <div style="font-weight: 600; font-size: 15px;">Không tìm thấy hồ sơ trình nào</div>
                     <div style="font-size: 13px; margin-top: 4px;">Chưa có dữ liệu phù hợp với điều kiện tìm kiếm hiện tại.</div>

@@ -117,48 +117,58 @@
     {{-- Bảng danh sách nội dung biểu quyết --}}
     <x-bang-du-lieu 
         cardTitle="Danh sách Nội dung biểu quyết (Tổng: {{ $votings->total() }})"
-        :headers="['Mã BQ', 'Nội dung câu hỏi biểu quyết', 'Phiên họp liên quan', 'Hình thức', 'Trạng thái', 'Kết quả tổng hợp']" 
+        :headers="['Mã BQ', 'Nội dung biểu quyết', 'Chương trình & Phiên họp', 'Thời gian mở / đóng', 'Trạng thái', 'Kết quả', 'Ghi chú']" 
         :hasActions="true"
         actionTitle="Thao tác"
     >
         @forelse($votings as $v)
             @php
                 $meta = json_decode($v->GhiChu ?? '{}', true) ?: [];
-                $vType = $meta['voting_type'] ?? 'SECRET';
+                $plainNote = is_array($meta) && array_key_exists('notes', $meta)
+                    ? ($meta['notes'] ?: null)
+                    : (! str_starts_with(trim((string) $v->GhiChu), '{') ? $v->GhiChu : null);
                 $isOpening = in_array($v->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở']);
             @endphp
             <tr>
                 <td style="font-weight: 700; color: var(--color-primary); white-space: nowrap;">
                     #BQ-{{ str_pad($v->MaNoiDung, 3, '0', STR_PAD_LEFT) }}
                 </td>
-                <td style="max-width: 340px;">
+                <td style="max-width: 320px;">
                     <a href="{{ route('votes.show', $v->MaNoiDung) }}" style="font-weight: 600; color: var(--color-text-primary); text-decoration: none; line-height: 1.5; display: block;" class="hover:text-primary">
                         {{ $v->NoiDung }}
                     </a>
-                    @if($v->chuongTrinhHop)
-                        <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
-                            Thuộc mục chương trình họp: <strong>Mục số {{ $v->chuongTrinhHop->ThuTu }}</strong>
+                    @if($v->taiLieu && $v->taiLieu->isNotEmpty())
+                        <div style="margin-top: 4px;">
+                            <span class="stu-badge stu-badge-info" style="font-size: 10.5px; padding: 1px 7px;">
+                                📎 {{ $v->taiLieu->count() }} tệp đính kèm
+                            </span>
                         </div>
                     @endif
                     @include('pages.nghiquyet._linked_resolutions_pills', ['resolutions' => $v->nghiQuyet])
                 </td>
-                <td style="max-width: 200px; font-size: 13px; line-height: 1.4;">
-                    <div style="font-weight: 500;">
+                <td style="max-width: 220px; font-size: 12.5px; line-height: 1.4;">
+                    @if($v->chuongTrinhHop)
+                        <div style="font-weight: 600; color: var(--color-primary);">
+                            #CT-{{ $v->MaChuongTrinh }} (Thứ tự #{{ $v->chuongTrinhHop->ThuTu }})
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--color-text-primary);">
+                            {{ Str::limit($v->chuongTrinhHop->NoiDung ?: ($v->chuongTrinhHop->hoSoTrinh?->TieuDe ?? ''), 55) }}
+                        </div>
+                    @endif
+                    <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 2px;">
                         {{ $v->chuongTrinhHop?->phienHop?->TenPhienHop ?? 'Phiên họp #' . ($v->chuongTrinhHop?->MaPhienHop ?? '—') }}
-                    </div>
-                    <div style="font-size: 11px; color: var(--color-text-muted);">
-                        {{ $v->chuongTrinhHop?->phienHop?->NgayHop ? \Carbon\Carbon::parse($v->chuongTrinhHop->phienHop->NgayHop)->format('d/m/Y') : '' }}
+                        {{ $v->chuongTrinhHop?->phienHop?->NgayHop ? '(' . \Carbon\Carbon::parse($v->chuongTrinhHop->phienHop->NgayHop)->format('d/m/Y') . ')' : '' }}
                     </div>
                 </td>
-                <td style="white-space: nowrap; font-size: 12px;">
-                    @if($vType === 'SECRET')
-                        <span class="stu-badge stu-badge-light" style="color: #0369a1; border-color: #bae6fd; background: #f0f9ff;">
-                            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right: 3px;"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                            Bỏ phiếu kín (BR-09)
-                        </span>
-                    @else
-                        <span class="stu-badge stu-badge-light">Công khai</span>
-                    @endif
+                <td style="white-space: nowrap; font-size: 11.5px; line-height: 1.5;">
+                    <div>
+                        <span style="color: var(--color-text-muted);">Mở:</span>
+                        <strong>{{ $v->ThoiGianMo ? \Carbon\Carbon::parse($v->ThoiGianMo)->format('d/m/Y H:i') : 'Chưa mở' }}</strong>
+                    </div>
+                    <div>
+                        <span style="color: var(--color-text-muted);">Đóng:</span>
+                        <span>{{ $v->ThoiGianDong ? \Carbon\Carbon::parse($v->ThoiGianDong)->format('d/m/Y H:i') : '—' }}</span>
+                    </div>
                 </td>
                 <td style="text-align: center; white-space: nowrap;">
                     @if($isOpening)
@@ -181,6 +191,9 @@
                     @else
                         <span style="font-size: 12px; color: var(--color-text-muted);">{{ $v->ketQuaBieuQuyet->count() }} phiếu đã gửi</span>
                     @endif
+                </td>
+                <td style="max-width: 170px; font-size: 12px; color: var(--color-text-muted);">
+                    {{ $plainNote ? Str::limit($plainNote, 70) : '—' }}
                 </td>
                 <td class="col-actions">
                     <div class="stu-table-actions-group">
@@ -220,7 +233,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="7" style="text-align: center; padding: 48px; color: var(--color-text-muted);">
+                <td colspan="8" style="text-align: center; padding: 48px; color: var(--color-text-muted);">
                     <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin: 0 auto 12px; color: var(--color-border);"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <div style="font-weight: 600; font-size: 15px;">Chưa có nội dung biểu quyết nào</div>
                     <div style="font-size: 13px; margin-top: 4px;">Các câu hỏi biểu quyết sẽ xuất hiện khi Thư ký khởi tạo trong phiên họp tương ứng.</div>
@@ -237,11 +250,11 @@
     {{-- Modal Tạo Nội dung Biểu quyết mới (Chỉ CHAIR & SECRETARY; không cấp cho ADMIN) --}}
     @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
         <x-hop-thoai id="createVoteModal" title="Khởi Tạo Nội Dung Biểu Quyết Mới" size="lg">
-            <form method="POST" action="{{ route('votes.store') }}" style="width: 100%; max-width: 100%; box-sizing: border-box;">
+            <form method="POST" action="{{ route('votes.store') }}" enctype="multipart/form-data" style="width: 100%; max-width: 100%; box-sizing: border-box;">
                 @csrf
                 <div class="stu-form-group" style="margin-bottom: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
                     <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                        <span>Mục chương trình họp &amp; Hồ sơ liên kết <span style="color: #dc2626;">*</span></span>
+                        <span>Chương trình họp &amp; Hồ sơ liên kết <span style="color: #dc2626;">*</span></span>
                         <span style="font-size: 11px; font-weight: normal; color: var(--color-text-muted); text-transform: none;">Theo chương trình nghị sự</span>
                     </label>
 
@@ -253,7 +266,7 @@
                             class="stu-form-control"
                             style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;"
                         >
-                            <option value="">-- Chọn mục chương trình họp cần biểu quyết --</option>
+                            <option value="">-- Chọn chương trình họp cần biểu quyết --</option>
                             @php
                                 $groupedAgendas = ($agendaItems ?? collect([]))->groupBy('MaPhienHop');
                             @endphp
@@ -266,20 +279,20 @@
                                 <optgroup label="🏛️ {{ Str::limit($mTitle, 55) }} {{ $mDate ? "({$mDate})" : '' }}">
                                     @foreach($items as $item)
                                         @php
-                                            $dossierTitle = $item->hoSoTrinh?->TieuDe ?? 'Nội dung thảo luận chương trình';
-                                            $dossierCode = $item->hoSoTrinh?->ma_ho_so_hien_thi ?? ('#HS-' . $item->MaHoSo);
-                                            $submitter = $item->hoSoTrinh?->nguoiTrinh?->HoTen ?? ($item->hoSoTrinh?->donVi?->TenDonVi ?? 'Ban Giám hiệu');
+                                            $agendaContent = $item->NoiDung ?: ($item->hoSoTrinh?->TieuDe ?? 'Nội dung chương trình');
+                                            $dossierCode = $item->hoSoTrinh?->ma_ho_so_hien_thi ?? ('#CT-' . $item->MaChuongTrinh);
+                                            $submitter = $item->hoSoTrinh?->nguoiDung?->HoTen ?? ($item->hoSoTrinh?->donVi?->TenDonVi ?? 'Thư ký HĐT');
                                         @endphp
                                         <option 
                                             value="{{ $item->MaChuongTrinh }}"
-                                            {{ old('MaChuongTrinh') == $item->MaChuongTrinh ? 'selected' : '' }}
+                                            {{ old('MaChuongTrinh', request('agenda_id')) == $item->MaChuongTrinh ? 'selected' : '' }}
                                             data-meeting="{{ $mTitle }}"
                                             data-order="{{ $item->ThuTu }}"
                                             data-code="{{ $dossierCode }}"
-                                            data-title="{{ $dossierTitle }}"
+                                            data-title="{{ $agendaContent }}"
                                             data-submitter="{{ $submitter }}"
                                         >
-                                            Mục {{ $item->ThuTu }} ({{ $dossierCode }}): {{ Str::limit($dossierTitle, 75) }}
+                                            #{{ $item->ThuTu }} ({{ $dossierCode }}): {{ Str::limit($agendaContent, 75) }}
                                         </option>
                                     @endforeach
                                 </optgroup>
@@ -294,9 +307,6 @@
                                 <span id="previewOrderBadge" style="background: #15803D; color: #ffffff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;"></span>
                                 <span id="previewCodeBadge" style="background: rgba(0, 58, 140, 0.1); color: var(--color-primary); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;"></span>
                             </div>
-                            <button type="button" id="btnAutoFillQuestion" class="stu-btn stu-btn-outline" style="height: 26px; padding: 0 8px; font-size: 11px; border-color: #86EFAC; color: #166534; background: #ffffff;">
-                                💡 Gợi ý tự động điền câu hỏi
-                            </button>
                         </div>
                         <div id="previewTitle" style="font-weight: 600; color: #166534; line-height: 1.4; margin-bottom: 4px;"></div>
                         <div style="display: flex; align-items: center; gap: 12px; font-size: 12px; color: #15803D;">
@@ -327,6 +337,23 @@
                     </small>
                 </div>
 
+                <div class="stu-form-group" style="margin-bottom: 20px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                    <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
+                        Tài liệu đính kèm biểu quyết (Có thể chọn nhiều tệp)
+                    </label>
+                    <input 
+                        type="file" 
+                        name="files[]" 
+                        multiple
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg"
+                        class="stu-form-control"
+                        style="height: 38px; font-size: 12px; padding: 6px 12px;"
+                    >
+                    <small style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: block;">
+                        Hỗ trợ tải lên nhiều tệp tài liệu tham khảo (.pdf, .docx, .xlsx, .pptx, ảnh — tối đa 20MB/tệp).
+                    </small>
+                </div>
+
                 <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--color-border);">
                     <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
                     <button type="submit" class="stu-btn stu-btn-primary" style="box-shadow: 0 1px 3px rgba(0, 58, 140, 0.2);">
@@ -354,37 +381,24 @@
                 const previewTitle = document.getElementById('previewTitle');
                 const previewMeeting = document.getElementById('previewMeeting');
                 const previewSubmitter = document.getElementById('previewSubmitter');
-                const btnAutoFill = document.getElementById('btnAutoFillQuestion');
-                const inputNoiDung = document.getElementById('createVoteNoiDungInput');
 
                 if (selectAgenda && previewCard) {
                     selectAgenda.addEventListener('change', function () {
                         const opt = selectAgenda.options[selectAgenda.selectedIndex];
                         if (opt && opt.value) {
-                            orderBadge.textContent = 'Mục ' + (opt.dataset.order || '1');
+                            orderBadge.textContent = 'Thứ tự #' + (opt.dataset.order || '1');
                             codeBadge.textContent = opt.dataset.code || '#HS';
                             previewTitle.textContent = opt.dataset.title || '';
                             previewMeeting.textContent = '🏛️ ' + (opt.dataset.meeting || '');
                             previewSubmitter.textContent = '👤 Trình: ' + (opt.dataset.submitter || 'Đơn vị');
                             previewCard.style.display = 'block';
-
-                            // Tự động gợi ý câu hỏi nếu chưa nhập
-                            if (inputNoiDung && !inputNoiDung.value.trim()) {
-                                inputNoiDung.value = 'Biểu quyết thông qua: ' + (opt.dataset.title || '');
-                            }
                         } else {
                             previewCard.style.display = 'none';
                         }
                     });
 
-                    if (btnAutoFill && inputNoiDung) {
-                        btnAutoFill.addEventListener('click', function () {
-                            const opt = selectAgenda.options[selectAgenda.selectedIndex];
-                            if (opt && opt.dataset.title) {
-                                inputNoiDung.value = 'Biểu quyết thông qua: ' + opt.dataset.title;
-                                inputNoiDung.focus();
-                            }
-                        });
+                    if (selectAgenda.value) {
+                        selectAgenda.dispatchEvent(new Event('change'));
                     }
                 }
             });

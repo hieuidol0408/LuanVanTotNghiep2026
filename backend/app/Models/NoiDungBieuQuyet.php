@@ -78,6 +78,11 @@ class NoiDungBieuQuyet extends Model
         return $this->belongsToMany(NghiQuyet::class, 'nghi_quyet_bieu_quyet', 'MaNoiDung', 'MaNghiQuyet');
     }
 
+    public function taiLieu(): BelongsToMany
+    {
+        return $this->belongsToMany(TaiLieu::class, 'tai_lieu_bieu_quyet', 'MaNoiDung', 'MaTaiLieu');
+    }
+
     /**
      * Đọc an toàn metadata JSON trong cột GhiChu (giữ nguyên ghi chú văn bản thuần nếu có).
      */

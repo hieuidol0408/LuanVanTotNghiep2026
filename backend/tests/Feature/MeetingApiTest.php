@@ -68,8 +68,8 @@ class MeetingApiTest extends TestCase
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
 
         $payload = [
-            'title' => 'Phiên họp bất thường Hội đồng trường STU tháng 12/2026',
-            'meeting_date' => '2026-12-20',
+            'title' => 'Phiên họp bất thường Hội đồng trường STU ' . uniqid(),
+            'meeting_date' => '2027-01-20',
             'start_time' => '09:00',
             'end_time' => '11:30',
             'location' => 'Phòng họp Hội đồng trường A202',
@@ -82,11 +82,11 @@ class MeetingApiTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.title', $payload['title'])
-            ->assertJsonPath('data.status', 'PREPARING');
+            ->assertJsonPath('data.status', 'Đang chuẩn bị');
 
         $this->assertDatabaseHas('phien_hop', [
             'TenPhienHop' => $payload['title'],
-            'TrangThai' => 'PREPARING',
+            'TrangThai' => 'Đang chuẩn bị',
         ]);
     }
 

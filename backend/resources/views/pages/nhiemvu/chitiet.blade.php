@@ -15,11 +15,14 @@
         $isOverdue = $task->isOverdue();
         $isDueSoon = $task->isDueSoon();
         $alertInfo = $deadlineAlert ?? $task->deadlineAlertInfo();
-        $leadAssignment = $task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ');
-        $coopAssignments = $task->phanCongNhiemVu->where('VaiTroThucHien', 'PHỐI HỢP');
+        $leadAssignment = $task->phanCongNhiemVu->first(fn ($pc) => in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true))
+            ?: $task->phanCongNhiemVu->first();
+        $coopAssignments = $task->phanCongNhiemVu->filter(fn ($pc) => in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['PHỐI HỢP', 'ĐƠN VỊ PHỐI HỢP'], true));
         $coopDeptIds = $coopAssignments->pluck('MaDonVi')->map(fn ($v) => (int) $v)->all();
         $isReviewer = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'VICE_CHAIR', 'ADMIN']);
-        $canEditTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']);
+        $canEditTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN', 'RECTOR_OFFICE']);
+        $canCompleteTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']);
+        $canSubmitProgress = Auth::user() && Auth::user()->role === 'EXECUTING_UNIT';
     @endphp
 
     {{-- Page Header --}}
@@ -75,14 +78,14 @@
 
         {{-- Thanh nút thao tác --}}
         <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap;">
-            @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+            @if(! $isCompleted && $canSubmitProgress)
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createTaskReportModal">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Nộp báo cáo tiến độ</span>
                 </button>
             @endif
 
-            @if(! $isCompleted && $canEditTask)
+            @if(! $isCompleted && $canCompleteTask)
                 <form method="POST" action="{{ route('tasks.complete', $task->MaNhiemVu) }}" style="margin: 0;" onsubmit="return confirm('Xác nhận nhiệm vụ này đã hoàn thành toàn bộ yêu cầu theo Nghị quyết?');">
                     @csrf
                     <button type="submit" class="stu-btn stu-btn-success" style="height: 38px; font-weight: 600;">
@@ -93,6 +96,10 @@
             @endif
 
             @if($canEditTask)
+                <button type="button" class="stu-btn stu-btn-outline" style="height: 38px;" data-modal-open="assignTaskUnitModal">
+                    <i class="bi bi-diagram-3"></i>
+                    <span>Phân công đơn vị</span>
+                </button>
                 <button type="button" class="stu-btn stu-btn-secondary" style="height: 38px;" data-modal-open="editTaskModal">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Chỉnh sửa</span>
@@ -111,7 +118,7 @@
                     Nhiệm vụ này đang ở trạng thái <strong>{{ $alertInfo['label'] }}</strong> (Hạn hoàn thành: {{ $task->NgayHoanThanh ? \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') : '--' }}).
                 </span>
             </div>
-            @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+            @if(! $isCompleted && $canSubmitProgress)
                 <button type="button" class="stu-btn stu-btn-sm {{ $isOverdue ? 'stu-btn-danger' : 'stu-btn-outline' }}" data-modal-open="createTaskReportModal">
                     Cập nhật tiến độ ngay
                 </button>
@@ -211,7 +218,7 @@
                             Nhật ký Báo cáo Tiến độ ({{ $allReports->count() }})
                         </h3>
                     </div>
-                    @if(! $isCompleted && Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
+                    @if(! $isCompleted && $canSubmitProgress)
                         <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" style="font-weight: 600;" data-modal-open="createTaskReportModal">
                             <i class="bi bi-plus-lg me-1"></i> Nộp báo cáo mới
                         </button>
@@ -343,6 +350,10 @@
                         {{ $leadAssignment->donVi->TenDonVi }}
                     </div>
                     <div style="font-size: 12.5px; color: var(--color-text-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <i class="bi bi-hash text-secondary"></i>
+                        <span>Mã phân công: <strong>#PC-{{ $leadAssignment->MaPhanCong }}</strong></span>
+                    </div>
+                    <div style="font-size: 12.5px; color: var(--color-text-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
                         <i class="bi bi-person text-primary"></i>
                         <span>Người phụ trách: <strong style="color: var(--color-text-main);">{{ $leadAssignment->TenNguoiPhuTrach ?: 'Chưa cập nhật' }}</strong></span>
                     </div>
@@ -370,8 +381,9 @@
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                         @foreach($coopAssignments as $coop)
                             <div style="padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
-                                <div style="font-weight: 600; font-size: 13px; color: var(--color-text-main);">
-                                    {{ $coop->donVi?->TenDonVi ?? 'Đơn vị phối hợp' }}
+                                <div style="font-weight: 600; font-size: 13px; color: var(--color-text-main); display: flex; justify-content: space-between; gap: 6px;">
+                                    <span>{{ $coop->donVi?->TenDonVi ?? 'Đơn vị phối hợp' }}</span>
+                                    <span style="font-size: 11px; color: var(--color-text-muted);">#PC-{{ $coop->MaPhanCong }}</span>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--color-text-muted);">
                                     <span>{{ $coop->TenNguoiPhuTrach ?: 'Cán bộ liên lạc' }}</span>
@@ -399,7 +411,53 @@
     </div>
 </div>
 
-@if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']))
+@if($canEditTask)
+    {{-- Modal Phân công đơn vị riêng cho Nhiệm vụ này --}}
+    <x-hop-thoai id="assignTaskUnitModal" title="Phân Công Đơn Vị Cho Nhiệm Vụ #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}" size="md">
+        <form method="POST" action="{{ route('tasks.assignments.store') }}">
+            @csrf
+            <input type="hidden" name="MaNhiemVu" value="{{ $task->MaNhiemVu }}">
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị thực hiện <span style="color: var(--color-danger);">*</span></label>
+                <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                    <option value="">-- Chọn đơn vị --</option>
+                    @foreach($departments ?? [] as $dept)
+                        <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Vai trò thực hiện <span style="color: var(--color-danger);">*</span></label>
+                    <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <option value="Đơn vị chủ trì">Đơn vị chủ trì</option>
+                        <option value="Đơn vị phối hợp" selected>Đơn vị phối hợp</option>
+                    </select>
+                </div>
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Trạng thái thực hiện</label>
+                    <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                        <option value="Chưa thực hiện">Chưa thực hiện</option>
+                        <option value="Đang thực hiện">Đang thực hiện</option>
+                        <option value="Hoàn tất">Hoàn tất</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 16px;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span></label>
+                <input type="text" name="TenNguoiPhuTrach" required class="stu-form-control" placeholder="Họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-border); padding-top: 14px;">
+                <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                <button type="submit" class="stu-btn stu-btn-primary">Lưu phân công</button>
+            </div>
+        </form>
+    </x-hop-thoai>
+
     {{-- Modal Chỉnh sửa Nhiệm vụ --}}
     <x-hop-thoai id="editTaskModal" title="Cập nhật Thông tin Nhiệm vụ #{{ $task->MaNhiemVu }}" size="lg">
         <form method="POST" action="{{ route('tasks.update', $task->MaNhiemVu) }}">
@@ -523,8 +581,8 @@
     </x-hop-thoai>
 @endif
 
-@if(Auth::user() && in_array(Auth::user()->role, ['EXECUTING_UNIT', 'CHAIR', 'SECRETARY', 'ADMIN']))
-{{-- MODAL NỔI: NỘP BÁO CÁO TIẾN ĐỘ NHIỆM VỤ (BR-10) --}}
+@if($canSubmitProgress)
+{{-- MODAL NỔI: NỘP BÁO CÁO TIẾN ĐỘ NHIỆM VỤ (BR-10 - Chỉ Đơn vị chủ trì thực hiện) --}}
 <x-hop-thoai id="createTaskReportModal" title="Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)" size="lg">
     <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data">
         @csrf

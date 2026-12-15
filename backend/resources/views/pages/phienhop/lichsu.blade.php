@@ -194,7 +194,7 @@
 
 <!-- BẢNG KẾT QUẢ TRA CỨU LỊCH SỬ PHIÊN HỌP (DÙNG COMPONENT CHUẨN X-BANG-DU-LIEU) -->
 <x-bang-du-lieu 
-    :headers="['Mã', 'Thông tin phiên họp & Khóa', 'Thời gian tổ chức', 'Địa điểm & Hình thức', 'Chủ trì / Người tạo', 'Kết quả phiên họp', 'Trạng thái']"
+    :headers="['Mã phiên', 'Tên phiên họp', 'Ngày họp & Thời gian', 'Địa điểm & Hình thức', 'Kết quả phiên họp', 'Trạng thái', 'Ghi chú']"
     :hasActions="true"
     actionTitle="Thao tác"
     :empty="$meetings->isEmpty()"
@@ -223,73 +223,51 @@
                 @endif
             </td>
 
-            <!-- Cột Thông tin phiên họp -->
+            <!-- Cột Tên phiên họp -->
             <td class="stu-max-w-xs">
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 3px;">
-                    <span class="stu-badge stu-badge-neutral" style="font-size: 10px; padding: 1px 6px; font-weight: 600;">
-                        {{ str_contains($meeting->TenPhienHop, 'Khóa') ? 'Khóa IV' : 'Nhiệm kỳ 2020-2025' }}
-                    </span>
-                    @if(str_contains(mb_strtolower($meeting->TenPhienHop), 'bất thường'))
-                        <span class="stu-badge stu-badge-warning" style="font-size: 9.5px; padding: 1px 5px;">Bất thường</span>
-                    @elseif(str_contains(mb_strtolower($meeting->TenPhienHop), 'chuyên đề'))
-                        <span class="stu-badge stu-badge-info" style="font-size: 9.5px; padding: 1px 5px;">Chuyên đề</span>
-                    @else
-                        <span class="stu-badge stu-badge-success" style="font-size: 9.5px; padding: 1px 5px;">Thường kỳ</span>
-                    @endif
-                </div>
                 <a href="{{ route('meetings.show', $meeting->MaPhienHop) }}" style="font-weight: 600; color: var(--color-primary); display: block;" title="{{ $meeting->TenPhienHop }}">
                     {{ $meeting->TenPhienHop }}
                 </a>
-                @if($meeting->GhiChu)
-                    <div class="stu-truncate" style="font-size: 11px; color: var(--color-text-muted); margin-top: 2px;" title="{{ $meeting->GhiChu }}">
-                        Ghi chú: {{ $meeting->GhiChu }}
-                    </div>
-                @endif
             </td>
 
-            <!-- Cột Thời gian -->
+            <!-- Cột Ngày họp & Thời gian -->
             <td style="white-space: nowrap;">
                 <div style="font-weight: 600; color: var(--color-text-main);">
-                    {{ $meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : ($meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : '—') }}
+                    {{ $meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : ($meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : '—') }}
                 </div>
                 <div style="font-size: 11px; color: var(--color-text-muted);">
-                    {{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '08:30' }} - 
-                    {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '11:30' }}
+                    {{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '—' }} - 
+                    {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : 'Chưa kết thúc' }}
                 </div>
             </td>
 
             <!-- Cột Địa điểm & Hình thức -->
             <td style="font-size: var(--font-size-xs);">
-                <div style="font-weight: 500;">{{ $meeting->DiaDiem ?: 'Phòng họp Hội đồng trường' }}</div>
+                <div style="font-weight: 500;">{{ $meeting->DiaDiem ?: '—' }}</div>
                 <span class="stu-badge stu-badge-info" style="margin-top: 4px; padding: 2px 6px;">
-                    {{ $meeting->HinhThuc ?: 'Trực tiếp' }}
+                    {{ $meeting->HinhThuc ?: '—' }}
                 </span>
-            </td>
-
-            <!-- Cột Chủ trì / Người tạo -->
-            <td style="font-size: var(--font-size-xs); white-space: nowrap;">
-                <div style="font-weight: 600; color: var(--color-text-main);">
-                    {{ $meeting->nguoiDung?->HoTen ?? 'PGS.TS. Trần Văn Chủ Tịch' }}
-                </div>
-                <div style="font-size: 11px; color: var(--color-text-muted);">
-                    Chủ tịch Hội đồng trường
-                </div>
             </td>
 
             <!-- Cột Kết quả phiên họp -->
             <td style="font-size: var(--font-size-xs); white-space: nowrap;">
                 <div style="font-weight: 600; color: #059669; display: flex; align-items: center; gap: 4px;">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span><strong>{{ $meeting->nghi_quyet_count ?? ($meeting->nghiQuyet?->count() ?: 1) }}</strong> Nghị quyết</span>
+                    <span><strong>{{ $meeting->nghi_quyet_count ?? ($meeting->nghiQuyet?->count() ?? 0) }}</strong> Nghị quyết</span>
                 </div>
                 <div style="color: var(--color-text-muted); font-size: 11px; margin-top: 2px;">
-                    {{ $meeting->chuong_trinh_hop_count ?? 3 }} hồ sơ đã duyệt
+                    {{ $meeting->chuong_trinh_hop_count ?? 0 }} nội dung CT
                 </div>
             </td>
 
             <!-- Cột Trạng thái -->
             <td style="white-space: nowrap;">
                 <x-nhan-trang-thai :status="$meeting->TrangThai" />
+            </td>
+
+            <!-- Cột Ghi chú -->
+            <td class="stu-max-w-xs" style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
+                <div class="stu-truncate" title="{{ $meeting->GhiChu }}">{{ $meeting->GhiChu ?: '—' }}</div>
             </td>
 
             <!-- Cột Thao tác -->

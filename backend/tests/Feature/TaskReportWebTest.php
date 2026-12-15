@@ -8,16 +8,19 @@ use App\Models\NghiQuyet;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class TaskReportWebTest extends TestCase
 {
+    use DatabaseTransactions;
+
     /**
-     * 1. Danh sách báo cáo tiến độ hiển thị thành công.
+     * 1. Danh sách báo cáo tiến độ hiển thị thành công; chỉ EXECUTING_UNIT thấy nút Nộp báo cáo tiến độ.
      */
     public function test_task_reports_index_renders_successfully(): void
     {
-        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
         $this->actingAs($secretary);
 
         $response = $this->get(route('task-reports.index'));
@@ -26,38 +29,52 @@ class TaskReportWebTest extends TestCase
         $response->assertSee('Báo cáo Tiến độ &amp; Đôn đốc Thực hiện', false);
         $response->assertSee('Trạng thái thẩm định');
         $response->assertSee('Đơn vị thực hiện');
-        $response->assertSee('Nộp báo cáo tiến độ');
+        $response->assertDontSee('Nộp báo cáo tiến độ');
+
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($execUnit)
+            ->get(route('task-reports.index'))
+            ->assertOk()
+            ->assertSee('Nộp báo cáo tiến độ');
     }
 
     /**
-     * 2. Form nộp báo cáo tiến độ hiển thị đầy đủ các trường BR-10.
+     * 2. Form nộp báo cáo tiến độ chỉ mở cho EXECUTING_UNIT được giao, chặn CHAIR/SECRETARY/ADMIN/RECTOR_OFFICE.
      */
-    public function test_task_reports_create_renders_form(): void
+    public function test_task_reports_create_renders_form_for_executing_unit_only(): void
     {
-        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $this->actingAs($secretary);
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ kiểm tra tiến độ đơn vị chủ trì ' . uniqid(),
+            'NoiDung' => 'Nội dung thực hiện kiểm tra biểu mẫu nộp báo cáo.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(20)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+        $assignment = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $execUnit->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Nguyễn Phụ Trách',
+        ]);
 
-        // Đảm bảo có ít nhất 1 nhiệm vụ và phân công
-        $task = NhiemVu::where('TrangThai', '!=', 'COMPLETED')->first();
-        if (!$task) {
-            $res = NghiQuyet::first();
-            $task = NhiemVu::create([
-                'MaNghiQuyet' => $res ? $res->MaNghiQuyet : null,
-                'TenNhiemVu' => 'Nhiệm vụ kiểm tra tiến độ',
-                'NgayGiao' => now()->toDateString(),
-                'NgayHoanThanh' => now()->addDays(20)->toDateString(),
-                'TrangThai' => 'IN_PROGRESS',
-            ]);
-            $dept = DonVi::first();
-            PhanCongNhiemVu::create([
-                'MaNhiemVu' => $task->MaNhiemVu,
-                'MaDonVi' => $dept->MaDonVi,
-                'VaiTroThucHien' => 'CHỦ TRÌ',
-                'TrangThaiThucHien' => 'Đang thực hiện',
-                'TenNguoiPhuTrach' => 'Nguyễn Phụ Trách',
-            ]);
+        // Thư ký / Chủ tịch / Admin / Văn phòng HT bị chặn mở form nộp báo cáo
+        foreach (['thuky_hdt@stu.edu.vn', 'chutich_hdt@stu.edu.vn', 'admin@stu.edu.vn', 'vphieutruong@stu.edu.vn'] as $email) {
+            $nonExec = User::where('email', $email)->firstOrFail();
+            $this->actingAs($nonExec)
+                ->get(route('task-reports.create', ['task_id' => $task->MaNhiemVu]))
+                ->assertRedirect(route('task-reports.index'));
+            $this->post(route('task-reports.store'), [
+                'MaPhanCong' => $assignment->MaPhanCong,
+                'TienDo' => 50,
+                'NoiDung' => 'Thử nộp không đúng vai trò.',
+            ])->assertSessionHas('error');
         }
 
+        $this->actingAs($execUnit);
         $response = $this->get(route('task-reports.create', ['task_id' => $task->MaNhiemVu]));
 
         $response->assertStatus(200);
@@ -69,33 +86,29 @@ class TaskReportWebTest extends TestCase
     }
 
     /**
-     * 3. Nộp báo cáo tiến độ thành công và chuyển trạng thái nhiệm vụ sang IN_PROGRESS.
+     * 3. Đơn vị thực hiện (CHỦ TRÌ) nộp báo cáo tiến độ thành công.
      */
     public function test_task_reports_store_creates_report(): void
     {
-        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $this->actingAs($secretary);
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($execUnit);
 
-        $assignment = PhanCongNhiemVu::with('nhiemVu')->first();
-        if (!$assignment) {
-            $res = NghiQuyet::first();
-            $task = NhiemVu::create([
-                'MaNghiQuyet' => $res ? $res->MaNghiQuyet : null,
-                'TenNhiemVu' => 'Nhiệm vụ test store report',
-                'NoiDung' => 'Nội dung thực hiện nhiệm vụ kiểm tra',
-                'NgayGiao' => now()->toDateString(),
-                'NgayHoanThanh' => now()->addDays(15)->toDateString(),
-                'TrangThai' => 'ASSIGNED',
-            ]);
-            $dept = DonVi::first();
-            $assignment = PhanCongNhiemVu::create([
-                'MaNhiemVu' => $task->MaNhiemVu,
-                'MaDonVi' => $dept->MaDonVi,
-                'VaiTroThucHien' => 'CHỦ TRÌ',
-                'TrangThaiThucHien' => 'Chưa thực hiện',
-                'TenNguoiPhuTrach' => 'Trưởng ban',
-            ]);
-        }
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ test store report ' . uniqid(),
+            'NoiDung' => 'Nội dung thực hiện nhiệm vụ kiểm tra',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+            'TrangThai' => 'ASSIGNED',
+        ]);
+        $assignment = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $execUnit->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+            'TenNguoiPhuTrach' => 'Trưởng khoa CNTT',
+        ]);
 
         $data = [
             'MaPhanCong' => $assignment->MaPhanCong,
@@ -205,10 +218,28 @@ class TaskReportWebTest extends TestCase
      */
     public function test_task_reports_validation_progress_range(): void
     {
-        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $this->actingAs($secretary);
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($execUnit);
 
-        $assignment = PhanCongNhiemVu::first();
+        $assignment = PhanCongNhiemVu::where('MaDonVi', $execUnit->MaDonVi)->first();
+        if (! $assignment) {
+            $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+            $task = NhiemVu::create([
+                'MaNghiQuyet' => $res->MaNghiQuyet,
+                'TenNhiemVu' => 'Nhiệm vụ validation tiến độ ' . uniqid(),
+                'NoiDung' => 'Nội dung kiểm tra.',
+                'NgayGiao' => now()->toDateString(),
+                'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+                'TrangThai' => 'IN_PROGRESS',
+            ]);
+            $assignment = PhanCongNhiemVu::create([
+                'MaNhiemVu' => $task->MaNhiemVu,
+                'MaDonVi' => $execUnit->MaDonVi,
+                'VaiTroThucHien' => 'CHỦ TRÌ',
+                'TrangThaiThucHien' => 'Đang thực hiện',
+                'TenNguoiPhuTrach' => 'Trưởng đơn vị',
+            ]);
+        }
 
         // Test tiến độ > 100%
         $response = $this->post(route('task-reports.store'), [

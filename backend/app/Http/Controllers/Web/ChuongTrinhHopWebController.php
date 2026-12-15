@@ -30,11 +30,13 @@ class ChuongTrinhHopWebController extends Controller
         $user = Auth::user();
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
 
-        // 1. Danh sách phiên họp phục vụ bộ lọc và thêm mới
+        // 1. Danh sách phiên họp phục vụ bộ lọc và thêm mới (chỉ cho phép thêm vào phiên chưa kết thúc)
         $meetings = PhienHop::orderBy('MaPhienHop', 'asc')->get();
+        $openMeetings = PhienHop::notEnded()->orderBy('MaPhienHop', 'asc')->get();
 
-        // Danh sách hồ sơ trình đưa vào chương trình họp (BR-08)
+        // Danh sách hồ sơ trình đủ điều kiện đưa vào chương trình họp (tùy chọn liên kết - BR-08)
         $availableDossiers = HoSoTrinh::with('donVi')
+            ->whereIn('TrangThai', ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'])
             ->orderBy('MaHoSo', 'asc')
             ->get();
 
@@ -60,7 +62,8 @@ class ChuongTrinhHopWebController extends Controller
             $matchedDossierIds = SearchCodeHelper::findMatchingDossierIds($search);
 
             $query->where(function ($q) use ($search, $agendaId, $meetingId, $matchedDossierIds) {
-                $q->where('GhiChu', 'like', "%{$search}%")
+                $q->where('NoiDung', 'like', "%{$search}%")
+                    ->orWhere('GhiChu', 'like', "%{$search}%")
                     ->orWhereHas('hoSoTrinh', function ($hq) use ($search, $matchedDossierIds) {
                         $hq->where('TieuDe', 'like', "%{$search}%")
                             ->orWhere('NoiDungTomTat', 'like', "%{$search}%")
@@ -120,6 +123,7 @@ class ChuongTrinhHopWebController extends Controller
         return view('pages.chuongtrinhhop.danhsach', compact(
             'agendas',
             'meetings',
+            'openMeetings',
             'availableDossiers',
             'selectedMeeting',
             'totalAgendas',
@@ -142,28 +146,51 @@ class ChuongTrinhHopWebController extends Controller
 
         $validated = $request->validate([
             'MaPhienHop' => ['required', 'integer', 'exists:phien_hop,MaPhienHop'],
-            'MaHoSo' => ['required', 'integer', 'exists:ho_so_trinh,MaHoSo'],
+            'NoiDung' => ['required_without:MaHoSo', 'nullable', 'string', 'min:3', 'max:2000'],
+            'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'ThuTu' => ['nullable', 'integer', 'min:1'],
-            'TrangThai' => ['nullable', 'string'],
+            'TrangThai' => ['nullable', 'string', 'in:' . implode(',', ChuongTrinhHop::STATUSES)],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
         ], [
             'MaPhienHop.required' => 'Vui lòng chọn phiên họp.',
             'MaPhienHop.exists' => 'Phiên họp được chọn không tồn tại.',
-            'MaHoSo.required' => 'Vui lòng chọn hồ sơ trình đưa vào chương trình.',
+            'NoiDung.required_without' => 'Vui lòng nhập nội dung chương trình họp.',
+            'NoiDung.min' => 'Nội dung chương trình họp phải có ít nhất 3 ký tự.',
             'MaHoSo.exists' => 'Hồ sơ trình được chọn không tồn tại.',
             'ThuTu.min' => 'Thứ tự xem xét phải lớn hơn hoặc bằng 1.',
         ]);
 
-        // [Ràng buộc 1] Chống đưa trùng 1 hồ sơ nhiều lần vào cùng một phiên họp (BR-08)
-        $dossierExists = ChuongTrinhHop::where('MaPhienHop', $validated['MaPhienHop'])
-            ->where('MaHoSo', $validated['MaHoSo'])
-            ->exists();
-        if ($dossierExists) {
-            $msg = 'Hồ sơ trình này đã có trong chương trình nghị sự của phiên họp này (Tuân thủ BR-08).';
-            return back()
-                ->withInput()
-                ->with('error', $msg)
-                ->withErrors(['MaHoSo' => $msg]);
+        $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
+        if ($meeting->isEnded() || in_array($meeting->TrangThai, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'], true)) {
+            $msg = 'Không thể thêm nội dung chương trình vào phiên họp đã kết thúc hoặc đã hủy.';
+            return back()->withInput()->with('error', $msg)->withErrors(['MaPhienHop' => $msg]);
+        }
+
+        $dossierId = ! empty($validated['MaHoSo']) ? (int) $validated['MaHoSo'] : null;
+        $noiDung = trim((string) ($validated['NoiDung'] ?? ''));
+
+        if ($dossierId !== null) {
+            $dossier = HoSoTrinh::findOrFail($dossierId);
+            if (! in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'], true)) {
+                $msg = 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.';
+                return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
+            }
+
+            // [Ràng buộc 1] Chống đưa trùng 1 hồ sơ nhiều lần vào cùng một phiên họp (BR-08)
+            $dossierExists = ChuongTrinhHop::where('MaPhienHop', $validated['MaPhienHop'])
+                ->where('MaHoSo', $dossierId)
+                ->exists();
+            if ($dossierExists) {
+                $msg = 'Hồ sơ trình này đã có trong chương trình nghị sự của phiên họp này (Tuân thủ BR-08).';
+                return back()
+                    ->withInput()
+                    ->with('error', $msg)
+                    ->withErrors(['MaHoSo' => $msg]);
+            }
+
+            if ($noiDung === '') {
+                $noiDung = $dossier->TieuDe;
+            }
         }
 
         // [Ràng buộc 2] Cột Thứ Tự không được trùng khi thêm mới trong cùng một phiên họp
@@ -174,7 +201,7 @@ class ChuongTrinhHopWebController extends Controller
                 ->first();
 
             if ($orderConflict) {
-                $conflictName = $orderConflict->hoSoTrinh?->TieuDe ?? ('Hồ sơ #' . $orderConflict->MaHoSo);
+                $conflictName = $orderConflict->NoiDung ?: ($orderConflict->hoSoTrinh?->TieuDe ?? ('Mục #' . $orderConflict->ThuTu));
                 $msg = "Thứ tự xem xét #{$thuTu} đã được sử dụng cho mục: \"{$conflictName}\" trong phiên họp này. Vui lòng chọn số thứ tự khác hoặc để trống để hệ thống tự động tăng.";
                 return back()
                     ->withInput()
@@ -188,7 +215,8 @@ class ChuongTrinhHopWebController extends Controller
 
         ChuongTrinhHop::create([
             'MaPhienHop' => $validated['MaPhienHop'],
-            'MaHoSo' => $validated['MaHoSo'],
+            'MaHoSo' => $dossierId,
+            'NoiDung' => $noiDung,
             'ThuTu' => $thuTu,
             'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
             'GhiChu' => $validated['GhiChu'] ?? null,
@@ -212,13 +240,16 @@ class ChuongTrinhHopWebController extends Controller
 
         $validated = $request->validate([
             'ThuTu' => ['required', 'integer', 'min:1'],
-            'TrangThai' => ['required', 'string', 'in:Chưa xem xét,Đang thảo luận,Đã thông qua,Tạm hoãn'],
+            'TrangThai' => ['required', 'string', 'in:' . implode(',', ChuongTrinhHop::STATUSES)],
+            'NoiDung' => ['nullable', 'string', 'min:3', 'max:2000'],
+            'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
         ], [
             'ThuTu.required' => 'Vui lòng nhập thứ tự xem xét.',
             'ThuTu.integer' => 'Thứ tự xem xét phải là số nguyên.',
             'ThuTu.min' => 'Thứ tự xem xét phải lớn hơn hoặc bằng 1.',
             'TrangThai.required' => 'Vui lòng chọn trạng thái xử lý.',
+            'NoiDung.min' => 'Nội dung chương trình họp phải có ít nhất 3 ký tự.',
         ]);
 
         $newOrder = (int) $validated['ThuTu'];
@@ -230,7 +261,7 @@ class ChuongTrinhHopWebController extends Controller
             ->first();
 
         if ($duplicate) {
-            $conflictName = $duplicate->hoSoTrinh?->TieuDe ?? ('Hồ sơ #' . $duplicate->MaHoSo);
+            $conflictName = $duplicate->NoiDung ?: ($duplicate->hoSoTrinh?->TieuDe ?? ('Mục #' . $duplicate->ThuTu));
             $msg = "Thứ tự xem xét #{$newOrder} đã được sử dụng cho mục: \"{$conflictName}\" trong phiên họp này. Vui lòng chọn số thứ tự khác để tránh trùng lặp.";
             return back()
                 ->withInput()
@@ -238,9 +269,30 @@ class ChuongTrinhHopWebController extends Controller
                 ->withErrors(['ThuTu' => $msg]);
         }
 
+        $dossierId = array_key_exists('MaHoSo', $validated)
+            ? (! empty($validated['MaHoSo']) ? (int) $validated['MaHoSo'] : null)
+            : $agenda->MaHoSo;
+
+        if ($dossierId !== null && $dossierId !== (int) $agenda->MaHoSo) {
+            $dossierExists = ChuongTrinhHop::where('MaPhienHop', $agenda->MaPhienHop)
+                ->where('MaHoSo', $dossierId)
+                ->where('MaChuongTrinh', '!=', $agenda->MaChuongTrinh)
+                ->exists();
+            if ($dossierExists) {
+                $msg = 'Hồ sơ trình này đã được gắn vào mục khác trong cùng phiên họp (BR-08).';
+                return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
+            }
+        }
+
+        $noiDung = array_key_exists('NoiDung', $validated) && trim((string) $validated['NoiDung']) !== ''
+            ? trim((string) $validated['NoiDung'])
+            : ($agenda->NoiDung ?: ($agenda->hoSoTrinh?->TieuDe ?? ''));
+
         $agenda->update([
             'ThuTu' => $newOrder,
             'TrangThai' => $validated['TrangThai'],
+            'NoiDung' => $noiDung,
+            'MaHoSo' => $dossierId,
             'GhiChu' => $validated['GhiChu'] ?? null,
         ]);
 

@@ -90,8 +90,9 @@ class BangDieuHanhWebController extends Controller
             ->take(4)
             ->get();
 
-        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Tối đa 4 nghị quyết)
-        $recentResolutions = NghiQuyet::with('phienHop')
+        // 3. DANH SÁCH NGHỊ QUYẾT GẦN ĐÂY (Chỉ hiển thị Nghị quyết của phiên họp đã kết thúc)
+        $recentResolutions = NghiQuyet::fromEndedMeetings()
+            ->with('phienHop')
             ->orderByDesc('NgayBanHanh')
             ->orderByDesc('MaNghiQuyet')
             ->take(4)

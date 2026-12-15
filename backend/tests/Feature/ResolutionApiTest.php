@@ -48,9 +48,10 @@ class ResolutionApiTest extends TestCase
     public function test_secretary_can_create_draft_resolution(): void
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $meeting = PhienHop::first();
-        $dossier = HoSoTrinh::first();
-        $vote = NoiDungBieuQuyet::first();
+        $meeting = PhienHop::ended()->firstOrFail();
+        $agendaWithDossier = $meeting->chuongTrinhHop()->whereNotNull('MaHoSo')->first();
+        $dossier = $agendaWithDossier?->hoSoTrinh;
+        $vote = $meeting->noiDungBieuQuyet()->first();
 
         $payload = [
             'resolution_number' => '99/NQ-HĐT-' . uniqid(),
@@ -82,7 +83,7 @@ class ResolutionApiTest extends TestCase
     public function test_unit_rep_cannot_create_resolution(): void
     {
         $unitRep = User::where('email', 'daotao@stu.edu.vn')->first();
-        $meeting = PhienHop::first();
+        $meeting = PhienHop::ended()->firstOrFail();
 
         $response = $this->actingAs($unitRep, 'sanctum')->postJson('/api/v1/resolutions', [
             'resolution_number' => '00/NQ-INVALID',
@@ -100,7 +101,7 @@ class ResolutionApiTest extends TestCase
     public function test_chair_can_sign_resolution(): void
     {
         $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->first();
-        $meeting = PhienHop::first();
+        $meeting = PhienHop::ended()->firstOrFail();
 
         $nq = NghiQuyet::create([
             'SoNghiQuyet' => 'TEST-SIGN-' . uniqid(),
@@ -161,7 +162,7 @@ class ResolutionApiTest extends TestCase
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
         $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->first();
-        $meeting = PhienHop::first();
+        $meeting = PhienHop::ended()->firstOrFail();
 
         // 1. Thư ký lưu dự thảo biên bản
         $saveRes = $this->actingAs($secretary, 'sanctum')->postJson("/api/v1/meetings/{$meeting->MaPhienHop}/minutes", [
@@ -180,5 +181,22 @@ class ResolutionApiTest extends TestCase
         $getRes->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.minutes_status', 'APPROVED');
+    }
+
+    public function test_resolution_api_blocks_non_ended_meeting(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
+        $openMeeting = PhienHop::notEnded()->firstOrFail();
+
+        $res = $this->actingAs($secretary, 'sanctum')->postJson('/api/v1/resolutions', [
+            'resolution_number' => '99/NQ-OPEN-' . uniqid(),
+            'title' => 'Nghị quyết chặn tạo khi phiên họp chưa kết thúc',
+            'content' => 'Nội dung test.',
+            'meeting_id' => $openMeeting->MaPhienHop,
+            'issued_date' => now()->toDateString(),
+        ]);
+
+        $res->assertStatus(422)
+            ->assertJsonPath('success', false);
     }
 }

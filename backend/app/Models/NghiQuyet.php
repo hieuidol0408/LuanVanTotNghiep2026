@@ -99,6 +99,14 @@ class NghiQuyet extends Model
     }
 
     /**
+     * Chỉ lấy các Nghị quyết thuộc những Phiên họp đã kết thúc.
+     */
+    public function scopeFromEndedMeetings($query)
+    {
+        return $query->whereHas('phienHop', fn ($q) => $q->ended());
+    }
+
+    /**
      * Tổng hợp tình hình thực hiện các nhiệm vụ phân rã từ Nghị quyết này.
      */
     public function executionSummary(): array
@@ -153,7 +161,8 @@ class NghiQuyet extends Model
      */
     public static function availableForTaskAssignment(): Collection
     {
-        return static::orderByDesc('MaNghiQuyet')
-            ->get(['MaNghiQuyet', 'SoNghiQuyet', 'TrichYeu', 'TrangThai', 'NgayBanHanh']);
+        return static::fromEndedMeetings()
+            ->orderByDesc('MaNghiQuyet')
+            ->get(['MaNghiQuyet', 'SoNghiQuyet', 'TrichYeu', 'TrangThai', 'NgayBanHanh', 'MaPhienHop']);
     }
 }

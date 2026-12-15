@@ -66,6 +66,7 @@
                         <th style="width: 70px;">Mã TV</th>
                         <th>Họ và tên</th>
                         <th>Chức vụ HĐT</th>
+                        <th>Nhiệm kỳ &amp; Thời gian</th>
                         <th>Đơn vị công tác</th>
                         <th>Quyền biểu quyết</th>
                         <th>Email liên hệ</th>
@@ -76,11 +77,13 @@
                 </x-slot:thead>
 
                 @forelse($members as $m)
+                    @php
+                        $startDate = $m->NgayBatDau ?: $m->NgayBatDauThamGia;
+                    @endphp
                     <tr>
                         <td class="text-muted fw-semibold">#TV-{{ $m->MaThanhVien }}</td>
                         <td>
                             <div class="fw-bold text-dark">{{ $m->nguoiDung?->HoTen ?? 'Thành viên' }}</div>
-                            <div class="small text-muted">{{ $m->NhiemKy ?? 'Khóa IV (2020-2025)' }}</div>
                         </td>
                         <td>
                             @php
@@ -93,6 +96,14 @@
                             @else
                                 <span class="badge bg-light text-dark border">{{ $chucVu }}</span>
                             @endif
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ $m->NhiemKy ?: '—' }}</div>
+                            <div class="small text-muted">
+                                {{ $startDate ? \Carbon\Carbon::parse($startDate)->format('d/m/Y') : '—' }}
+                                &rarr;
+                                {{ $m->NgayKetThuc ? \Carbon\Carbon::parse($m->NgayKetThuc)->format('d/m/Y') : 'Nay' }}
+                            </div>
                         </td>
                         <td>
                             <div class="text-dark">{{ $m->nguoiDung?->donVi?->TenDonVi ?? 'Hội đồng trường' }}</div>
@@ -127,7 +138,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ (auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY'])) ? 7 : 6 }}" class="text-center py-5 text-muted">
+                        <td colspan="{{ (auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY'])) ? 8 : 7 }}" class="text-center py-5 text-muted">
                             Chưa có dữ liệu thành viên.
                         </td>
                     </tr>

@@ -134,7 +134,7 @@ class DuplicateNameValidationTest extends TestCase
         $this->actingAs($secretary);
 
         $existing = NghiQuyet::firstOrFail();
-        $meeting = PhienHop::firstOrFail();
+        $meeting = PhienHop::ended()->firstOrFail();
 
         $res = $this->post(route('resolutions.store'), [
             'SoNghiQuyet' => '99/NQ-UNIQUE-' . uniqid(),

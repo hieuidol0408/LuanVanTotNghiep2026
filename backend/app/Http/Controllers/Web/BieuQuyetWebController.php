@@ -7,6 +7,7 @@ use App\Models\ChuongTrinhHop;
 use App\Models\KetQuaBieuQuyet;
 use App\Models\NoiDungBieuQuyet;
 use App\Models\PhienHop;
+use App\Models\TaiLieu;
 use App\Models\ThamDu;
 use App\Models\ThanhVienHdt;
 use App\Models\UyQuyenBieuQuyet;
@@ -15,6 +16,7 @@ use App\Support\RolePermissions;
 use App\Support\SearchCodeHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -40,6 +42,7 @@ class BieuQuyetWebController extends Controller
             'chuongTrinhHop.phienHop',
             'ketQuaBieuQuyet',
             'nghiQuyet',
+            'taiLieu',
         ]);
 
         // 1. Tìm kiếm theo nội dung hoặc mã biểu quyết (#BQ-001, #1, 1)
@@ -144,12 +147,17 @@ class BieuQuyetWebController extends Controller
         $validated = $request->validate([
             'MaChuongTrinh' => ['required', 'integer', 'exists:chuong_trinh_hop,MaChuongTrinh'],
             'NoiDung' => ['required', 'string', 'min:5', 'max:255'],
+            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
+            'files' => ['nullable', 'array'],
+            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
         ], [
-            'MaChuongTrinh.required' => 'Vui lòng chọn mục chương trình họp liên kết.',
-            'MaChuongTrinh.exists' => 'Mục chương trình họp không hợp lệ.',
+            'MaChuongTrinh.required' => 'Vui lòng chọn chương trình họp liên kết.',
+            'MaChuongTrinh.exists' => 'Chương trình họp không hợp lệ.',
             'NoiDung.required' => 'Vui lòng nhập câu hỏi / nội dung biểu quyết.',
             'NoiDung.min' => 'Nội dung biểu quyết phải có ít nhất 5 ký tự.',
             'NoiDung.max' => 'Nội dung biểu quyết không được vượt quá 255 ký tự.',
+            'files.*.mimes' => 'Chỉ chấp nhận tệp tài liệu biểu quyết định dạng PDF, Word, Excel, PowerPoint hoặc ảnh (.png, .jpg).',
+            'files.*.max' => 'Dung lượng mỗi tệp không được vượt quá 20MB.',
         ]);
 
         $trimmedContent = trim($validated['NoiDung']);
@@ -168,14 +176,20 @@ class BieuQuyetWebController extends Controller
             'created_by_name' => $user?->HoTen ?? 'Người tạo biểu quyết',
         ];
 
-        $vote = NoiDungBieuQuyet::create([
-            'NoiDung' => $trimmedContent,
-            'ThoiGianMo' => null,
-            'ThoiGianDong' => now()->addMinutes(30),
-            'TrangThai' => 'Chưa mở',
-            'GhiChu' => json_encode($meta, JSON_UNESCAPED_UNICODE),
-            'MaChuongTrinh' => $validated['MaChuongTrinh'],
-        ]);
+        $vote = DB::transaction(function () use ($trimmedContent, $meta, $validated, $request) {
+            $createdVote = NoiDungBieuQuyet::create([
+                'NoiDung' => $trimmedContent,
+                'ThoiGianMo' => null,
+                'ThoiGianDong' => now()->addMinutes(30),
+                'TrangThai' => 'Chưa mở',
+                'GhiChu' => json_encode($meta, JSON_UNESCAPED_UNICODE),
+                'MaChuongTrinh' => $validated['MaChuongTrinh'],
+            ]);
+
+            $this->storeAndAttachVoteDocuments($createdVote, $request);
+
+            return $createdVote;
+        });
 
         return redirect()->route('votes.show', $vote->MaNoiDung)
             ->with('success', 'Đã khởi tạo nội dung biểu quyết mới thành công!');
@@ -193,6 +207,7 @@ class BieuQuyetWebController extends Controller
             'chuongTrinhHop.phienHop.thamDu.thanhVienHdt.nguoiDung',
             'ketQuaBieuQuyet',
             'nghiQuyet.phienHop',
+            'taiLieu' => fn ($q) => $q->orderBy('tai_lieu.MaTaiLieu', 'asc'),
         ])->findOrFail($id);
 
         $user = Auth::user();
@@ -584,5 +599,123 @@ class BieuQuyetWebController extends Controller
         ]);
 
         return back()->with('success', 'Tiếp nhận văn bản ủy quyền biểu quyết thành công (Tuân thủ BR-04).');
+    }
+
+    /**
+     * Đính kèm một hoặc nhiều tài liệu phục vụ nội dung biểu quyết (POST /votes/{id}/documents).
+     */
+    public function attachDocument(Request $request, int|string $id): RedirectResponse
+    {
+        if ($deny = $this->denyIfNotModerator('đính kèm tài liệu biểu quyết')) {
+            return $deny;
+        }
+
+        $vote = NoiDungBieuQuyet::findOrFail($id);
+
+        $request->validate([
+            'file' => ['required_without:files', 'nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
+            'files' => ['nullable', 'array'],
+            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
+            'LoaiTaiLieu' => ['nullable', 'string', 'max:100'],
+        ], [
+            'file.required_without' => 'Vui lòng chọn ít nhất một tập tin tài liệu để đính kèm.',
+            'files.*.mimes' => 'Chỉ chấp nhận tệp định dạng PDF, Word, Excel, PowerPoint hoặc ảnh (.png, .jpg).',
+        ]);
+
+        $voteDocQuery = TaiLieu::whereHas('bieuQuyet', fn ($q) => $q->where('noi_dung_bieu_quyet.MaNoiDung', $vote->MaNoiDung));
+        $incomingFiles = array_merge(
+            $request->hasFile('file') ? [$request->file('file')] : [],
+            $request->hasFile('files') ? (array) $request->file('files') : []
+        );
+
+        foreach ($incomingFiles as $incoming) {
+            if ($incoming instanceof UploadedFile) {
+                $docName = trim($incoming->getClientOriginalName());
+                if (DuplicateNameChecker::exists($voteDocQuery, 'TenTaiLieu', $docName)) {
+                    $msg = "Tài liệu có tên \"{$docName}\" đã tồn tại trong nội dung biểu quyết này.";
+                    return back()->with('error', $msg)->withErrors(['files' => $msg]);
+                }
+            }
+        }
+
+        $docType = trim((string) $request->input('LoaiTaiLieu')) ?: 'Tài liệu biểu quyết';
+        $attachedCount = DB::transaction(fn () => $this->storeAndAttachVoteDocuments($vote, $request, $docType));
+
+        if ($attachedCount === 0) {
+            return back()->with('error', 'Không có tệp hợp lệ nào được tải lên.');
+        }
+
+        return back()->with('success', "Đã đính kèm thành công {$attachedCount} tài liệu cho nội dung biểu quyết!");
+    }
+
+    /**
+     * Gỡ tài liệu đính kèm khỏi nội dung biểu quyết (DELETE /votes/{id}/documents/{docId}).
+     */
+    public function detachDocument(int|string $id, int|string $docId): RedirectResponse
+    {
+        if ($deny = $this->denyIfNotModerator('gỡ tài liệu biểu quyết')) {
+            return $deny;
+        }
+
+        $vote = NoiDungBieuQuyet::findOrFail($id);
+
+        DB::transaction(function () use ($vote, $docId) {
+            $vote->taiLieu()->detach($docId);
+
+            $stillReferenced = DB::table('tai_lieu_bieu_quyet')->where('MaTaiLieu', $docId)->exists()
+                || DB::table('tai_lieu_nghi_quyet')->where('MaTaiLieu', $docId)->exists()
+                || DB::table('tai_lieu_phien_hop')->where('MaTaiLieu', $docId)->exists()
+                || DB::table('tai_lieu_ho_so')->where('MaTaiLieu', $docId)->exists()
+                || DB::table('tai_lieu_bao_cao')->where('MaTaiLieu', $docId)->exists();
+
+            if (! $stillReferenced) {
+                TaiLieu::where('MaTaiLieu', $docId)->delete();
+            }
+        });
+
+        return back()->with('success', 'Đã gỡ tài liệu khỏi nội dung biểu quyết.');
+    }
+
+    /**
+     * Lưu và gắn một hoặc nhiều tệp tài liệu vào bảng trung gian `tai_lieu_bieu_quyet`.
+     */
+    private function storeAndAttachVoteDocuments(NoiDungBieuQuyet $vote, Request $request, string $docType = 'Tài liệu biểu quyết'): int
+    {
+        $uploadedFiles = [];
+        if ($request->hasFile('file') && $request->file('file') instanceof UploadedFile) {
+            $uploadedFiles[] = $request->file('file');
+        }
+        if ($request->hasFile('files')) {
+            foreach ((array) $request->file('files') as $item) {
+                if ($item instanceof UploadedFile) {
+                    $uploadedFiles[] = $item;
+                }
+            }
+        }
+
+        $count = 0;
+        foreach ($uploadedFiles as $idx => $file) {
+            $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
+            $fileName = 'BQ_' . $vote->MaNoiDung . '_' . time() . '_' . ($idx + 1) . '_' . $safeName;
+            $path = $file->storeAs('documents/votes', $fileName, 'public');
+
+            $taiLieu = TaiLieu::create([
+                'TenTaiLieu' => $file->getClientOriginalName(),
+                'LoaiTaiLieu' => $docType,
+                'DuongDan' => '/storage/' . $path,
+                'DinhDang' => strtolower($file->getClientOriginalExtension()),
+                'DungLuong' => $file->getSize(),
+                'NgayTaiLen' => now(),
+                'MaNguoiDung' => Auth::id() ?? 1,
+            ]);
+
+            DB::table('tai_lieu_bieu_quyet')->insertOrIgnore([
+                'MaTaiLieu' => $taiLieu->MaTaiLieu,
+                'MaNoiDung' => $vote->MaNoiDung,
+            ]);
+            $count++;
+        }
+
+        return $count;
     }
 }

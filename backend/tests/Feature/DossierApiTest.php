@@ -29,7 +29,7 @@ class DossierApiTest extends TestCase
         $this->assertNotNull($unitRep);
 
         $payload = [
-            'title' => 'Tờ trình về việc mở ngành đào tạo Công nghệ Vi mạch bán dẫn',
+            'title' => 'Tờ trình mở ngành đào tạo Công nghệ Vi mạch ' . uniqid(),
             'summary' => 'Đề xuất thành lập ngành đào tạo chuyên sâu về thiết kế và kiểm thử vi mạch bán dẫn.',
             'field' => 'Đào tạo & Công nghệ cao',
             'notes' => 'Hồ sơ chuẩn bị cho năm học 2026-2027',
@@ -56,7 +56,7 @@ class DossierApiTest extends TestCase
     {
         $unitRep = User::where('email', 'daotao@stu.edu.vn')->first();
         $dossier = HoSoTrinh::create([
-            'TieuDe' => 'Tờ trình điều chỉnh mức học phí năm 2026',
+            'TieuDe' => 'Tờ trình điều chỉnh mức học phí API ' . uniqid(),
             'NoiDungTomTat' => 'Điều chỉnh học phí theo lộ trình tự chủ',
             'NgayTrinh' => now()->toDateString(),
             'LinhVuc' => 'Tài chính',

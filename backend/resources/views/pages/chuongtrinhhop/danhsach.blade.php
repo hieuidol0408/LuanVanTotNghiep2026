@@ -113,10 +113,9 @@
         <div>
             <select name="status" class="stu-form-control" style="height: 38px;">
                 <option value="ALL">-- Tất cả trạng thái --</option>
-                <option value="Chưa xem xét" {{ request('status') == 'Chưa xem xét' ? 'selected' : '' }}>Chưa xem xét</option>
-                <option value="Đang xem xét" {{ request('status') == 'Đang xem xét' ? 'selected' : '' }}>Đang xem xét</option>
-                <option value="Đã thông qua" {{ request('status') == 'Đã thông qua' ? 'selected' : '' }}>Đã thông qua</option>
-                <option value="Hoãn lại" {{ request('status') == 'Hoãn lại' ? 'selected' : '' }}>Hoãn lại</option>
+                @foreach(\App\Models\ChuongTrinhHop::STATUSES as $st)
+                    <option value="{{ $st }}" {{ request('status') == $st ? 'selected' : '' }}>{{ $st }}</option>
+                @endforeach
             </select>
         </div>
 
@@ -140,7 +139,7 @@
 
 <!-- BẢNG DỮ LIỆU CHƯƠNG TRÌNH HỌP -->
 <x-bang-du-lieu 
-    :headers="['Thứ tự', 'Phiên họp', 'Hồ sơ trình xem xét', 'Đơn vị & Cán bộ trình', 'Người đưa vào phiên', 'Trạng thái', 'Ghi chú']"
+    :headers="['Mã CT', 'Thứ tự', 'Phiên họp', 'Nội dung chương trình', 'Hồ sơ trình liên kết', 'Người đưa vào phiên', 'Trạng thái', 'Ghi chú']"
     :hasActions="true"
     actionTitle="Thao tác"
     :empty="$agendas->isEmpty()"
@@ -162,6 +161,9 @@
             $badgeClass = str_contains($roleLabel, 'Chủ tịch') ? 'stu-badge-primary' : 'stu-badge-info';
         @endphp
         <tr>
+            <td style="font-weight: 700; color: var(--color-text-muted); white-space: nowrap;">
+                #{{ $agenda->MaChuongTrinh }}
+            </td>
             <td style="font-weight: 700; color: var(--color-primary); text-align: center; width: 65px;">
                 <span class="stu-badge stu-badge-primary" style="font-size: 12px; padding: 4px 8px;">
                     #{{ $agenda->ThuTu }}
@@ -170,7 +172,7 @@
             <td style="max-width: 200px;">
                 @if($meeting)
                     <a href="{{ route('meetings.show', $meeting->MaPhienHop) }}" style="font-weight: 600; color: var(--color-primary); display: block;" title="{{ $meeting->TenPhienHop }}">
-                        {{ Str::limit($meeting->TenPhienHop, 40) }}
+                        #{{ $meeting->MaPhienHop }} - {{ Str::limit($meeting->TenPhienHop, 40) }}
                     </a>
                     <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 2px;">
                         <i class="bi bi-calendar3"></i> {{ $meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : 'Chưa định ngày' }}
@@ -181,31 +183,31 @@
                 @endif
             </td>
             <td class="stu-max-w-xs">
+                <div style="font-weight: 600; color: #1E293B; line-height: 1.4;">
+                    {{ $agenda->NoiDung ?: ($dossier?->TieuDe ?: '—') }}
+                </div>
+                @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
+                    <div style="margin-top: 4px;">
+                        <span class="stu-badge stu-badge-success" style="font-size: 10px; padding: 1px 6px;">
+                            <i class="bi bi-check2-square"></i> {{ $agenda->noiDungBieuQuyet->count() }} biểu quyết
+                        </span>
+                    </div>
+                @endif
+            </td>
+            <td class="stu-max-w-xs">
                 @if($dossier)
-                    <a href="{{ route('submissions.show', $dossier->MaHoSo) }}" style="font-weight: 600; color: #1E293B; display: block;" title="{{ $dossier->TieuDe }}">
+                    <a href="{{ route('submissions.show', $dossier->MaHoSo) }}" style="font-weight: 600; color: var(--color-primary); display: block;" title="{{ $dossier->TieuDe }}">
                         {{ $dossier->TieuDe }}
                     </a>
-                    <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px;">
-                        <span style="font-size: 11px; color: var(--color-text-muted);">Mã: {{ $dossier->ma_ho_so_hien_thi }}</span>
-                        @if($dossier->LinhVuc)
-                            <span class="stu-badge stu-badge-info" style="font-size: 10px; padding: 1px 6px;">{{ $dossier->LinhVuc }}</span>
-                        @endif
-                        @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
-                            <span class="stu-badge stu-badge-success" style="font-size: 10px; padding: 1px 6px;">
-                                <i class="bi bi-check2-square"></i> {{ $agenda->noiDungBieuQuyet->count() }} biểu quyết
-                            </span>
+                    <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap;">
+                        <span style="font-size: 11px; color: var(--color-text-muted);">{{ $dossier->ma_ho_so_hien_thi }}</span>
+                        @if($dossier->donVi)
+                            <span style="font-size: 11px; color: var(--color-text-muted);">&bull; {{ $dossier->donVi->TenDonVi }}</span>
                         @endif
                     </div>
                 @else
-                    <span style="color: var(--color-text-muted);">Hồ sơ #{{ $agenda->MaHoSo }}</span>
+                    <span style="font-size: 12px; color: var(--color-text-muted);">Không gắn hồ sơ</span>
                 @endif
-            </td>
-            <td style="font-size: var(--font-size-xs); white-space: nowrap;">
-                <div style="font-weight: 600; color: #1E293B;">{{ $dossier?->donVi?->TenDonVi ?: '-' }}</div>
-                <div style="font-size: 11px; color: var(--color-text-muted); display: flex; align-items: center; gap: 3px; margin-top: 2px;">
-                    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    <span>{{ $dossier?->nguoiDung?->HoTen ?: 'Cán bộ đơn vị' }}</span>
-                </div>
             </td>
             <td style="font-size: var(--font-size-xs); white-space: nowrap;">
                 <div style="font-weight: 600; color: #1E293B;">{{ $adder?->HoTen ?: 'Thư ký Hội đồng trường' }}</div>
@@ -235,8 +237,13 @@
                         </a>
                     @endif
 
-                    {{-- Hàng 2 (Dưới): Nút Xem Hồ sơ & Nút Ẩn --}}
-                    @if($dossier)
+                    {{-- Hàng 2 (Dưới): Tạo biểu quyết & Nút Ẩn --}}
+                    @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                        <a href="{{ route('votes.index', ['create' => 1, 'agenda_id' => $agenda->MaChuongTrinh]) }}" class="stu-btn-2x2 btn-primary" title="Khởi tạo nội dung biểu quyết cho chương trình họp này">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Biểu quyết</span>
+                        </a>
+                    @elseif($dossier)
                         <a href="{{ route('submissions.show', $dossier->MaHoSo) }}" class="stu-btn-2x2 btn-view" title="Xem hồ sơ trình: {{ $dossier->TieuDe }}">
                             <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             <span>Hồ sơ</span>
@@ -263,18 +270,18 @@
     </div>
 
 @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
-    {{-- Modal Thêm Mục Chương trình Họp Mới --}}
-    <x-hop-thoai id="createAgendaModal" title="Đưa Hồ Sơ Trình Vào Chương Trình Họp (BR-08)" size="md">
+    {{-- Modal Thêm Mục Chương trình Họp Mới (Đầy đủ các thuộc tính bảng chuong_trinh_hop) --}}
+    <x-hop-thoai id="createAgendaModal" title="Thêm Nội Dung Chương Trình Họp (BR-08)" size="md">
         <form method="POST" action="{{ route('agendas.store') }}">
             @csrf
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
-                    Phiên họp Hội đồng trường <span style="color: #dc2626;">*</span>
+                    Phiên họp Hội đồng trường (Mã phiên họp) <span style="color: #dc2626;">*</span>
                 </label>
                 <select name="MaPhienHop" required class="stu-form-control" style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: #F8FAFC;">
-                    <option value="">-- Chọn phiên họp --</option>
+                    <option value="">-- Chọn phiên họp chưa kết thúc --</option>
                     @php
-                        $groupedMeetings = collect($meetings ?? [])->groupBy(function($m) {
+                        $groupedMeetings = collect($openMeetings ?? [])->groupBy(function($m) {
                             $date = $m->NgayHop ?: $m->ThoiGianBatDau;
                             return $date ? date('Y', strtotime($date)) : 'Khác';
                         });
@@ -297,12 +304,19 @@
 
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
-                    Hồ sơ trình <span style="color: #dc2626;">*</span>
+                    Nội dung chương trình họp <span style="color: #dc2626;">*</span>
                 </label>
-                <select name="MaHoSo" required class="stu-form-control">
-                    <option value="">-- Chọn hồ sơ trình --</option>
+                <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control" placeholder="Nhập trực tiếp nội dung vấn đề cần xem xét/thảo luận tại phiên họp...">{{ old('NoiDung') }}</textarea>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
+                    Hồ sơ trình liên kết (Mã hồ sơ — Tùy chọn)
+                </label>
+                <select name="MaHoSo" class="stu-form-control">
+                    <option value="">-- Không gắn hồ sơ trình (chỉ thảo luận theo nội dung) --</option>
                     @foreach($availableDossiers ?? [] as $d)
-                        <option value="{{ $d->MaHoSo }}">
+                        <option value="{{ $d->MaHoSo }}" {{ old('MaHoSo') == $d->MaHoSo ? 'selected' : '' }}>
                             [{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }} ({{ $d->donVi?->TenDonVi }})
                         </option>
                     @endforeach
@@ -314,9 +328,9 @@
                     <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                         Thứ tự xem xét (Tự động nếu để trống)
                     </label>
-                    <input type="number" name="ThuTu" min="1" class="stu-form-control" placeholder="Ví dụ: 1, 2, 3...">
+                    <input type="number" name="ThuTu" min="1" value="{{ old('ThuTu') }}" class="stu-form-control" placeholder="Ví dụ: 1, 2, 3...">
                     <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
-                        * Ràng buộc: Không được trùng thứ tự với các mục đã có trong cùng phiên họp
+                        * Ràng buộc: Không trùng thứ tự trong cùng phiên họp
                     </div>
                 </div>
 
@@ -325,10 +339,9 @@
                         Trạng thái xử lý
                     </label>
                     <select name="TrangThai" class="stu-form-control">
-                        <option value="Chưa xem xét" selected>Chưa xem xét</option>
-                        <option value="Đang thảo luận">Đang thảo luận</option>
-                        <option value="Đã thông qua">Đã thông qua</option>
-                        <option value="Tạm hoãn">Tạm hoãn</option>
+                        @foreach(\App\Models\ChuongTrinhHop::STATUSES as $st)
+                            <option value="{{ $st }}" {{ $st === 'Chưa xem xét' ? 'selected' : '' }}>{{ $st }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -337,30 +350,49 @@
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                     Ghi chú kịch bản / Thời lượng dự kiến
                 </label>
-                <textarea name="GhiChu" rows="2" class="stu-form-control" placeholder="Ví dụ: Báo cáo 15 phút, thảo luận 20 phút..."></textarea>
+                <textarea name="GhiChu" rows="2" class="stu-form-control" placeholder="Ví dụ: Báo cáo 15 phút, thảo luận 20 phút...">{{ old('GhiChu') }}</textarea>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--color-border);">
                 <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy</button>
-                <button type="submit" class="stu-btn stu-btn-primary">Đưa vào chương trình</button>
+                <button type="submit" class="stu-btn stu-btn-primary">Lưu chương trình họp</button>
             </div>
         </form>
     </x-hop-thoai>
 
     {{-- Danh sách Modal Cập nhật từng Mục Chương trình Họp --}}
     @foreach($agendas as $agenda)
-        <x-hop-thoai id="editAgendaModal-{{ $agenda->MaChuongTrinh }}" title="Cập Nhật Mục Chương Trình Họp #{{ $agenda->ThuTu }}" size="md">
+        <x-hop-thoai id="editAgendaModal-{{ $agenda->MaChuongTrinh }}" title="Cập Nhật Chương Trình Họp #{{ $agenda->MaChuongTrinh }}" size="md">
             <form method="POST" action="{{ route('agendas.update', $agenda->MaChuongTrinh) }}">
                 @csrf
                 @method('PUT')
 
                 <div style="background: var(--color-bg-subtle); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;">
                     <div style="color: var(--color-text-muted); margin-bottom: 4px;">
-                        <strong>Phiên họp:</strong> {{ $agenda->phienHop?->TenPhienHop ?? ('#' . $agenda->MaPhienHop) }}
+                        <strong>Mã chương trình:</strong> #{{ $agenda->MaChuongTrinh }}
+                        &bull; <strong>Phiên họp:</strong> #{{ $agenda->MaPhienHop }} - {{ $agenda->phienHop?->TenPhienHop ?? '' }}
                     </div>
-                    <div style="color: var(--color-primary); font-weight: 700;">
-                        <strong>Hồ sơ trình:</strong> {{ $agenda->hoSoTrinh?->TieuDe ?? ('Hồ sơ #' . $agenda->MaHoSo) }}
-                    </div>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
+                        Nội dung chương trình họp <span style="color: #dc2626;">*</span>
+                    </label>
+                    <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control">{{ $agenda->NoiDung ?: $agenda->hoSoTrinh?->TieuDe }}</textarea>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
+                        Hồ sơ trình liên kết (Mã hồ sơ — Tùy chọn)
+                    </label>
+                    <select name="MaHoSo" class="stu-form-control">
+                        <option value="">-- Không gắn hồ sơ trình --</option>
+                        @foreach($availableDossiers ?? [] as $d)
+                            <option value="{{ $d->MaHoSo }}" {{ (int) $agenda->MaHoSo === (int) $d->MaHoSo ? 'selected' : '' }}>
+                                [{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
@@ -379,7 +411,7 @@
                             Trạng thái xử lý <span style="color: #dc2626;">*</span>
                         </label>
                         <select name="TrangThai" required class="stu-form-control">
-                            @foreach(['Chưa xem xét', 'Đang thảo luận', 'Đã thông qua', 'Tạm hoãn'] as $st)
+                            @foreach(\App\Models\ChuongTrinhHop::STATUSES as $st)
                                 <option value="{{ $st }}" {{ $agenda->TrangThai === $st ? 'selected' : '' }}>{{ $st }}</option>
                             @endforeach
                         </select>

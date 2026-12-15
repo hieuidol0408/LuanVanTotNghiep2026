@@ -1,0 +1,258 @@
+@extends('layouts.chinh')
+
+@section('title', ($selectedTask ? 'Phân Công Đơn Vị Cho Nhiệm Vụ #NV-' . str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) : 'Phân Công Đơn Vị Thực Hiện Nhiệm Vụ') . ' - Hội đồng trường STU')
+
+@section('content')
+<div class="stu-page-container">
+    @if($selectedTask)
+        <x-thanh-dieu-huong :items="[
+            'Theo dõi thực hiện nghị quyết' => route('tasks.index'),
+            '#NV-' . str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) => route('tasks.show', $selectedTask->MaNhiemVu),
+            'Phân công đơn vị' => null
+        ]" />
+    @else
+        <x-thanh-dieu-huong :items="[
+            'Theo dõi thực hiện nghị quyết' => route('tasks.index'),
+            'Phân công đơn vị' => null
+        ]" />
+    @endif
+
+    <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6" style="gap: 12px; flex-wrap: wrap;">
+        <div>
+            <h1 class="stu-page-title" style="font-size: 22px; font-weight: 800; color: var(--color-primary); margin: 0;">
+                @if($selectedTask)
+                    Phân Công Đơn Vị Cho Nhiệm Vụ #NV-{{ str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
+                @else
+                    Phân Công Đơn Vị Thực Hiện Nhiệm Vụ
+                @endif
+            </h1>
+            <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">
+                @if($selectedTask)
+                    {{ $selectedTask->TenNhiemVu }} — Gán đơn vị chủ trì, đơn vị phối hợp và người phụ trách đầu mối (bảng <code>phan_cong_nhiem_vu</code>).
+                @else
+                    Quản lý phân công đơn vị chủ trì, đơn vị phối hợp và người phụ trách thực hiện nhiệm vụ theo Nghị quyết (BR-10).
+                @endif
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            @if($selectedTask)
+                <a href="{{ route('tasks.show', $selectedTask->MaNhiemVu) }}" class="stu-btn stu-btn-outline" style="height: 36px;">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Quay lại #NV-{{ str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}</span>
+                </a>
+                <a href="{{ route('tasks.assignments.index') }}" class="stu-btn stu-btn-ghost" style="height: 36px;">
+                    <span>Xem tất cả phân công</span>
+                </a>
+            @else
+                <a href="{{ route('tasks.index') }}" class="stu-btn stu-btn-ghost" style="height: 36px;">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Quay lại danh sách nhiệm vụ</span>
+                </a>
+            @endif
+        </div>
+    </div>
+
+    @if($canManageAssignments)
+        {{-- Card Form Phân công đơn vị (1 bảng = 1 Form: phan_cong_nhiem_vu) --}}
+        <div class="stu-card stu-mb-6" style="padding: 20px 22px; border-top: 3px solid var(--color-primary); background: #ffffff;">
+            <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0 0 14px 0; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-diagram-3"></i>
+                <span>Biểu mẫu Phân Công Đơn Vị Thực Hiện Nhiệm Vụ</span>
+            </h3>
+
+            <form method="POST" action="{{ route('tasks.assignments.store') }}">
+                @csrf
+                <input type="hidden" name="redirect_to" value="assignments">
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                            Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="">-- Chọn nhiệm vụ cần phân công --</option>
+                            @foreach($tasks as $tItem)
+                                <option value="{{ $tItem->MaNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 55) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                            Đơn vị thực hiện (<code>don_vi</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="">-- Chọn đơn vị --</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->MaDonVi }}" {{ (string) old('MaDonVi') === (string) $dept->MaDonVi ? 'selected' : '' }}>
+                                    {{ $dept->TenDonVi }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                            Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Đơn vị chủ trì</option>
+                            <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien', 'Đơn vị phối hợp') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                            Trạng thái thực hiện
+                        </label>
+                        <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                            <option value="Chưa thực hiện" {{ old('TrangThaiThucHien') === 'Chưa thực hiện' ? 'selected' : '' }}>Chưa thực hiện</option>
+                            <option value="Đang thực hiện" {{ old('TrangThaiThucHien') === 'Đang thực hiện' ? 'selected' : '' }}>Đang thực hiện</option>
+                            <option value="Hoàn tất" {{ old('TrangThaiThucHien') === 'Hoàn tất' ? 'selected' : '' }}>Hoàn tất</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;">
+                    <div class="stu-form-group" style="margin-bottom: 0; flex: 1 1 280px;">
+                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input type="text" name="TenNguoiPhuTrach" value="{{ old('TenNguoiPhuTrach') }}" required class="stu-form-control" placeholder="Nhập họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
+                    </div>
+                    <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px;">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Lưu phân công đơn vị</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
+
+    {{-- Bộ lọc & Bảng danh sách Phân công nhiệm vụ --}}
+    <div class="stu-card" style="padding: 18px 20px; background: #ffffff;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+            <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0;">
+                Danh sách Phân Công Đơn Vị ({{ $assignments->total() }})
+            </h3>
+
+            <form method="GET" action="{{ route('tasks.assignments.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Mã #PC-, #NV-, người phụ trách..." class="stu-form-control" style="height: 34px; width: 220px; font-size: 12.5px;">
+                <select name="task_id" class="stu-form-control" style="height: 34px; width: 210px; font-size: 12.5px;">
+                    <option value="">-- Tất cả nhiệm vụ --</option>
+                    @foreach($tasks as $tItem)
+                        <option value="{{ $tItem->MaNhiemVu }}" {{ (string) $selectedTaskId === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                            #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 32) }}
+                        </option>
+                    @endforeach
+                </select>
+                <select name="don_vi_id" class="stu-form-control" style="height: 34px; width: 170px; font-size: 12.5px;">
+                    <option value="ALL">-- Tất cả đơn vị --</option>
+                    @foreach($departments as $dept)
+                        <option value="{{ $dept->MaDonVi }}" {{ (string) request('don_vi_id') === (string) $dept->MaDonVi ? 'selected' : '' }}>
+                            {{ $dept->TenDonVi }}
+                        </option>
+                    @endforeach
+                </select>
+                <select name="role_filter" class="stu-form-control" style="height: 34px; width: 150px; font-size: 12.5px;">
+                    <option value="">-- Tất cả vai trò --</option>
+                    <option value="LEAD" {{ request('role_filter') === 'LEAD' ? 'selected' : '' }}>Đơn vị chủ trì</option>
+                    <option value="COOP" {{ request('role_filter') === 'COOP' ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                </select>
+                <button type="submit" class="stu-btn stu-btn-primary stu-btn-sm" style="height: 34px;">Lọc</button>
+                <a href="{{ route('tasks.assignments.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="height: 34px;">Đặt lại</a>
+            </form>
+        </div>
+
+        <div class="stu-table-wrapper">
+            <table class="stu-table">
+                <thead>
+                    <tr>
+                        <th style="width: 85px;">Mã PC</th>
+                        <th>Nhiệm vụ &amp; Nghị quyết</th>
+                        <th>Đơn vị thực hiện</th>
+                        <th style="width: 140px;">Vai trò thực hiện</th>
+                        <th>Người phụ trách</th>
+                        <th style="width: 135px;">Trạng thái</th>
+                        <th style="width: 145px; text-align: right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($assignments as $pc)
+                        @php
+                            $isLead = in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
+                            $hasReports = $pc->baoCao && $pc->baoCao->isNotEmpty();
+                        @endphp
+                        <tr>
+                            <td style="font-weight: 800; color: var(--color-primary);">#PC-{{ $pc->MaPhanCong }}</td>
+                            <td>
+                                @if($pc->nhiemVu)
+                                    <a href="{{ route('tasks.show', $pc->MaNhiemVu) }}" style="font-weight: 700; color: var(--color-text-primary); text-decoration: none;">
+                                        #NV-{{ str_pad($pc->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} — {{ $pc->nhiemVu->TenNhiemVu }}
+                                    </a>
+                                    @if($pc->nhiemVu->nghiQuyet)
+                                        <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 2px;">
+                                            Căn cứ: {{ $pc->nhiemVu->nghiQuyet->SoNghiQuyet }}
+                                        </div>
+                                    @endif
+                                @else
+                                    <span class="text-muted">--</span>
+                                @endif
+                            </td>
+                            <td style="font-weight: 600;">{{ $pc->donVi?->TenDonVi ?? 'Đơn vị #' . $pc->MaDonVi }}</td>
+                            <td>
+                                @if($isLead)
+                                    <span class="stu-badge stu-badge-primary" style="font-weight: 700;">Đơn vị chủ trì</span>
+                                @else
+                                    <span class="stu-badge stu-badge-light">Đơn vị phối hợp</span>
+                                @endif
+                            </td>
+                            <td>{{ $pc->TenNguoiPhuTrach ?: '--' }}</td>
+                            <td>
+                                @php
+                                    $statusText = $pc->TrangThaiThucHien ?: 'Chưa thực hiện';
+                                    $statusBadge = match (mb_strtoupper($statusText, 'UTF-8')) {
+                                        'HOÀN TẤT', 'COMPLETED' => 'stu-badge-success',
+                                        'ĐANG THỰC HIỆN', 'IN_PROGRESS' => 'stu-badge-info',
+                                        default => 'stu-badge-neutral',
+                                    };
+                                @endphp
+                                <span class="stu-badge {{ $statusBadge }}">{{ $statusText }}</span>
+                            </td>
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                    <a href="{{ route('tasks.show', $pc->MaNhiemVu) }}" class="stu-btn stu-btn-outline stu-btn-xs">Xem NV</a>
+                                    @if($canManageAssignments && ! $isLead && ! $hasReports)
+                                        <form method="POST" action="{{ route('tasks.assignments.destroy', $pc->MaPhanCong) }}" style="margin: 0;" onsubmit="return confirm('Bạn có chắc muốn gỡ phân công đơn vị phối hợp này?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="redirect_to" value="assignments">
+                                            @if($selectedTaskId)
+                                                <input type="hidden" name="task_id" value="{{ $selectedTaskId }}">
+                                            @endif
+                                            <button type="submit" class="stu-btn stu-btn-danger stu-btn-xs">Gỡ</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 28px; color: var(--color-text-muted);">
+                                Chưa có bản ghi phân công đơn vị nào phù hợp.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="stu-mt-4">
+            {{ $assignments->links() }}
+        </div>
+    </div>
+</div>
+@endsection

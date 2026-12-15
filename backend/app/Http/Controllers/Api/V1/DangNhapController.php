@@ -84,7 +84,7 @@ class DangNhapController extends Controller
     /**
      * Chuẩn hóa đối tượng User trả về cho Frontend
      */
-    private function formatUserResponse(User $user): array
+    private function formatUserResponse(NguoiDung $user): array
     {
         $roleInfo = $this->getRoleDetails($user->role);
 

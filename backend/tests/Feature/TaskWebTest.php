@@ -113,8 +113,21 @@ class TaskWebTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee($task->TenNhiemVu);
         $response->assertSee('Tiến độ thực hiện hiện tại');
-        $response->assertSee('Nộp báo cáo tiến độ');
+        $response->assertDontSee('Nộp báo cáo tiến độ');
+        $response->assertDontSee('Nộp báo cáo mới');
         $response->assertSee('Quy định BR-10');
+
+        // Kiểm tra Đơn vị chủ trì (EXECUTING_UNIT) nhìn thấy nút Nộp báo cáo tiến độ
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $leadAssignment = PhanCongNhiemVu::where('MaDonVi', $execUnit->MaDonVi)
+            ->where('VaiTroThucHien', 'LIKE', '%CHỦ%')
+            ->first();
+        if ($leadAssignment) {
+            $this->actingAs($execUnit)
+                ->get(route('tasks.show', $leadAssignment->MaNhiemVu))
+                ->assertOk()
+                ->assertSee('Nộp báo cáo tiến độ');
+        }
     }
 
     /**
@@ -375,7 +388,7 @@ class TaskWebTest extends TestCase
     public function test_newly_created_resolution_appears_in_task_resolution_dropdowns_and_links_cleanly(): void
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $meeting = \App\Models\PhienHop::first();
+        $meeting = \App\Models\PhienHop::ended()->firstOrFail();
         $dept = DonVi::first();
         $existingResolution = NghiQuyet::first();
         $this->actingAs($secretary);
@@ -454,8 +467,8 @@ class TaskWebTest extends TestCase
     public function test_overdue_task_can_still_update_progress_and_displays_completed_late_label(): void
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
-        $res = NghiQuyet::firstOrFail();
-        $dept = DonVi::firstOrFail();
+        $execUnit = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
         $this->actingAs($secretary);
 
         $task = NhiemVu::create([
@@ -471,14 +484,14 @@ class TaskWebTest extends TestCase
 
         $assignment = PhanCongNhiemVu::create([
             'MaNhiemVu' => $task->MaNhiemVu,
-            'MaDonVi' => $dept->MaDonVi,
+            'MaDonVi' => $execUnit->MaDonVi,
             'VaiTroThucHien' => 'CHỦ TRÌ',
             'TrangThaiThucHien' => 'Đang thực hiện',
             'TenNguoiPhuTrach' => 'TS. Kiểm Thử Quá Hạn',
         ]);
 
-        // Quá hạn vẫn nộp báo cáo cập nhật tiến độ 60% được
-        $this->post(route('task-reports.store'), [
+        // Quá hạn vẫn nộp báo cáo cập nhật tiến độ 60% được (bởi Đơn vị thực hiện)
+        $this->actingAs($execUnit)->post(route('task-reports.store'), [
             'MaPhanCong' => $assignment->MaPhanCong,
             'TienDo' => 60,
             'NoiDung' => 'Đang khắc phục phần việc bị trễ hạn, đạt 60%.',
@@ -489,7 +502,7 @@ class TaskWebTest extends TestCase
         $this->assertEquals(60, $task->currentProgress());
 
         // Chốt hoàn thành sau hạn chót 3 ngày -> hiển thị nhãn Hoàn thành trễ hạn
-        $this->post(route('tasks.complete', $task->MaNhiemVu))->assertRedirect();
+        $this->actingAs($secretary)->post(route('tasks.complete', $task->MaNhiemVu))->assertRedirect();
 
         $task->refresh();
         $this->assertTrue($task->isCompleted());
@@ -513,5 +526,76 @@ class TaskWebTest extends TestCase
             ->assertJsonPath('data.status_label', 'Hoàn thành trễ hạn')
             ->assertJsonPath('data.is_completed_late', true)
             ->assertJsonPath('data.completed_late_days', 3);
+    }
+
+    /**
+     * 12. Văn phòng Hiệu trưởng có thể tạo nhiệm vụ từ nghị quyết đã ban hành và quản lý Phân công đơn vị (phan_cong_nhiem_vu).
+     */
+    public function test_rector_office_can_create_task_and_manage_unit_assignments(): void
+    {
+        $rector = User::where('email', 'vphieutruong@stu.edu.vn')->firstOrFail();
+        $resolution = NghiQuyet::fromEndedMeetings()->firstOrFail();
+        $depts = DonVi::take(2)->get();
+        $this->assertCount(2, $depts);
+
+        $this->actingAs($rector);
+
+        $taskTitle = 'Nhiệm vụ VP Hiệu trưởng giao từ NQ ' . uniqid();
+        $this->post(route('tasks.store'), [
+            'MaNghiQuyet' => $resolution->MaNghiQuyet,
+            'TenNhiemVu' => $taskTitle,
+            'NoiDung' => 'Mô tả chi tiết nhiệm vụ Văn phòng Hiệu trưởng khởi tạo.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+            'chu_tri_don_vi_id' => $depts[0]->MaDonVi,
+            'chu_tri_nguoi_phu_trach' => 'Trưởng đơn vị chủ trì',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $task = NhiemVu::where('TenNhiemVu', $taskTitle)->firstOrFail();
+
+        // Giao thêm đơn vị phối hợp bằng form Phân công nhiệm vụ riêng
+        $this->post(route('tasks.assignments.store'), [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[1]->MaDonVi,
+            'VaiTroThucHien' => 'PHỐI HỢP',
+            'TenNguoiPhuTrach' => 'Cán bộ phối hợp',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('phan_cong_nhiem_vu', [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[1]->MaDonVi,
+            'VaiTroThucHien' => 'PHỐI HỢP',
+        ]);
+
+        $coopAssignment = PhanCongNhiemVu::where('MaNhiemVu', $task->MaNhiemVu)
+            ->where('MaDonVi', $depts[1]->MaDonVi)
+            ->firstOrFail();
+
+        $this->delete(route('tasks.assignments.destroy', $coopAssignment->MaPhanCong))
+            ->assertRedirect();
+
+        $this->assertSoftDeleted('phan_cong_nhiem_vu', [
+            'MaPhanCong' => $coopAssignment->MaPhanCong,
+        ]);
+
+        // Trang Phân công đơn vị riêng (GET /tasks/assignments & /tasks/{id}/assignments) không bị 404
+        $this->get(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]))
+            ->assertOk()
+            ->assertSee('Phân Công Đơn Vị Cho Nhiệm Vụ #NV-' . str_pad((string) $task->MaNhiemVu, 3, '0', STR_PAD_LEFT))
+            ->assertSee('Biểu mẫu Phân Công Đơn Vị Thực Hiện Nhiệm Vụ');
+
+        $this->get(route('tasks.assignments.for-task', $task->MaNhiemVu))
+            ->assertRedirect(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]));
+
+        // Lưu từ trang /tasks/assignments sẽ quay lại chính trang /tasks/assignments?task_id=...
+        $this->post(route('tasks.assignments.store'), [
+            'redirect_to' => 'assignments',
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $depts[1]->MaDonVi,
+            'VaiTroThucHien' => 'Đơn vị phối hợp',
+            'TenNguoiPhuTrach' => 'Cán bộ trang phân công',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+        ])->assertRedirect(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]));
     }
 }
