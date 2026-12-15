@@ -131,12 +131,12 @@
         </div>
     @endif
 
-    {{-- Main Grid Layout: 2 cột (Trái 2fr, Phải 1fr) --}}
-    <div class="stu-grid" style="grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
+    {{-- Main Grid Layout: 2 cột (Trái 2fr, Phải 1fr, xếp 1 cột dưới 960px) --}}
+    <div class="stu-detail-grid-2-1">
         {{-- CỘT TRÁI (2fr): Tiến độ, Chi tiết nhiệm vụ, Nhật ký báo cáo --}}
-        <div>
+        <div style="min-width: 0;">
             {{-- Card 1: Tiến độ thực hiện hiện tại --}}
-            <div class="stu-card stu-mb-6" style="padding: 22px 24px; border-radius: 12px; border: 1px solid var(--color-border); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="stu-card stu-mb-6" style="padding: 22px 24px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 43, 91, 0.08); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
@@ -164,7 +164,7 @@
             </div>
 
             {{-- Card 2: Mô tả & Yêu cầu nhiệm vụ --}}
-            <div class="stu-card stu-mb-6" style="padding: 24px; border-radius: 12px; border: 1px solid var(--color-border); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="stu-card stu-mb-6" style="padding: 24px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border);">
                     <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 43, 91, 0.08); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -174,12 +174,12 @@
                     </h3>
                 </div>
 
-                <div style="font-size: 14px; line-height: 1.7; color: #334155; white-space: pre-line; margin-bottom: 18px;">
+                <div style="font-size: 14px; line-height: 1.7; color: var(--color-text-body); white-space: pre-line; margin-bottom: 18px;">
                     {{ $task->NoiDung ?: 'Chưa có mô tả chi tiết cho nhiệm vụ này.' }}
                 </div>
 
                 {{-- Hộp thông tin căn cứ & Thời hạn cân đối 3 cột --}}
-                <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 18px; align-items: start;">
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; background: var(--color-bg-subtle); border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 18px; align-items: start;">
                     <div>
                         <div style="font-size: 11.5px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 4px;">Nghị quyết căn cứ:</div>
                         @if($task->nghiQuyet)
@@ -213,7 +213,7 @@
             </div>
 
             {{-- Card 3: Nhật ký Báo cáo Tiến độ --}}
-            <div class="stu-card" style="padding: 24px; border-radius: 12px; border: 1px solid var(--color-border); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="stu-card" style="padding: 24px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 43, 91, 0.08); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
@@ -233,7 +233,7 @@
                 <div class="stu-table-responsive" style="overflow-x: auto;">
                     <table class="stu-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
                         <thead>
-                            <tr style="background: #F8FAFC; border-bottom: 2px solid #E2E8F0; text-align: left;">
+                            <tr style="background: var(--color-bg-subtle); border-bottom: 2px solid #E2E8F0; text-align: left;">
                                 <th style="padding: 10px 12px; font-weight: 700; color: var(--color-text-muted); font-size: 12px; text-transform: uppercase;">Thời gian</th>
                                 <th style="padding: 10px 12px; font-weight: 700; color: var(--color-text-muted); font-size: 12px; text-transform: uppercase;">Đơn vị / Người báo cáo</th>
                                 <th style="padding: 10px 12px; font-weight: 700; color: var(--color-text-muted); font-size: 12px; text-transform: uppercase; width: 110px;">Tiến độ</th>
@@ -267,7 +267,7 @@
                                         </div>
                                     </td>
                                     <td style="padding: 12px;">
-                                        <div style="color: #334155; line-height: 1.4;">{{ Str::limit($rpt->NoiDung, 60) }}</div>
+                                        <div style="color: var(--color-text-body); line-height: 1.4;">{{ Str::limit($rpt->NoiDung, 60) }}</div>
                                         @if($rpt->NoiDungKhoKhan)
                                             <div style="font-size: 12px; color: var(--color-danger); margin-top: 4px; display: flex; align-items: flex-start; gap: 4px;">
                                                 <i class="bi bi-exclamation-triangle" style="margin-top: 1px;"></i>
@@ -279,7 +279,7 @@
                                                 @foreach($rpt->taiLieu as $doc)
                                                     <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}"
                                                        class="btn-view-doc"
-                                                       style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #0F172A; font-size: 11px; text-decoration: none;"
+                                                       style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: var(--color-bg-subtle); border: 1px solid #CBD5E1; color: var(--color-text-main); font-size: 11px; text-decoration: none;"
                                                        title="Xem trước tệp minh chứng"
                                                        data-doc-id="{{ $doc->MaTaiLieu }}"
                                                        data-doc-title="{{ $doc->TenTaiLieu }}"
@@ -344,7 +344,7 @@
         {{-- CỘT PHẢI (1fr): Đơn vị chủ trì, Đơn vị phối hợp, Hướng dẫn nghiệp vụ BR-10 --}}
         <div>
             {{-- Card Đơn vị Chủ trì --}}
-            <div class="stu-card stu-mb-4" style="padding: 20px; border-radius: 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="stu-card stu-mb-4" style="padding: 20px; border-radius: 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); background: var(--color-bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                     <i class="bi bi-award-fill"></i>
                     <span>Đơn vị Chủ trì (BR-10)</span>
@@ -376,7 +376,7 @@
             </div>
 
             {{-- Card Đơn vị Phối hợp --}}
-            <div class="stu-card stu-mb-4" style="padding: 20px; border-radius: 12px; border: 1px solid var(--color-border); background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div class="stu-card stu-mb-4" style="padding: 20px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <div style="font-size: 11.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
                     <i class="bi bi-people-fill"></i>
                     <span>Đơn vị Phối hợp ({{ $coopAssignments->count() }})</span>
@@ -385,10 +385,10 @@
                 @if($coopAssignments->isNotEmpty())
                     <div style="display: flex; flex-direction: column; gap: 10px;">
                         @foreach($coopAssignments as $coop)
-                            <div style="padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
-                                <div style="font-weight: 600; font-size: 13px; color: var(--color-text-main); display: flex; justify-content: space-between; gap: 6px;">
-                                    <span>{{ $coop->donVi?->TenDonVi ?? 'Đơn vị phối hợp' }}</span>
-                                    <span style="font-size: 11px; color: var(--color-text-muted);">#PC-{{ $coop->MaPhanCong }}</span>
+                            <div style="padding: 10px 12px; background: var(--color-bg-subtle); border: 1px solid #E2E8F0; border-radius: 8px;">
+                                <div style="font-weight: 600; font-size: 13px; color: var(--color-text-main); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                                    <span style="min-width: 0; word-break: break-word;">{{ $coop->donVi?->TenDonVi ?? 'Đơn vị phối hợp' }}</span>
+                                    <span style="font-size: 11px; color: var(--color-text-muted); white-space: nowrap; flex-shrink: 0;">#PC-{{ $coop->MaPhanCong }}</span>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--color-text-muted);">
                                     <span>{{ $coop->TenNguoiPhuTrach ?: 'Cán bộ liên lạc' }}</span>
@@ -519,7 +519,7 @@
             </div>
 
             {{-- Tiến độ thực hiện (%) đồng bộ trực tiếp với Báo cáo tiến độ --}}
-            <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+            <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <label for="edit_task_tiendo_input" class="stu-form-label" style="font-size: 12.5px; font-weight: 700; margin: 0;">
                         Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
@@ -566,7 +566,7 @@
 
                 <div class="stu-form-group" style="margin-bottom: 14px;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị phối hợp</label>
-                    <div style="max-height: 100px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: #F8FAFC; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                    <div style="max-height: 100px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
                         @foreach($departments as $dept)
                             <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
                                 <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}"
@@ -591,7 +591,7 @@
 <x-hop-thoai id="createTaskReportModal" title="Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)" size="lg">
     <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data">
         @csrf
-        <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
+        <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 8px; border-radius: 4px;">#NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}</span>
                 <strong style="color: var(--color-text-main);">{{ $task->TenNhiemVu }}</strong>
@@ -604,7 +604,7 @@
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                 Phân công phụ trách <span style="color: var(--color-danger);">*</span>
             </label>
-            <select name="MaPhanCong" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: #F8FAFC;">
+            <select name="MaPhanCong" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                 @foreach($task->phanCongNhiemVu as $assign)
                     <option value="{{ $assign->MaPhanCong }}">
                         {{ $assign->VaiTroThucHien }} — {{ $assign->donVi?->TenDonVi }} (Người phụ trách: {{ $assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị' }})
@@ -640,7 +640,7 @@
                 <input type="file" name="file_minh_chung" 
                        class="stu-form-control" 
                        accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar"
-                       style="height: 38px; font-size: 12px; padding: 6px 12px; background: #F8FAFC;">
+                       style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
             </div>
         </div>
 

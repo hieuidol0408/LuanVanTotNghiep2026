@@ -59,7 +59,7 @@
 
     @if($canManageAssignments)
         {{-- Card Form Phân công đơn vị (1 bảng = 1 Form: phan_cong_nhiem_vu) --}}
-        <div class="stu-card stu-mb-6" style="padding: 20px 22px; border-top: 3px solid var(--color-primary); background: #ffffff;">
+        <div class="stu-card stu-mb-6" style="padding: 20px 22px; border-top: 3px solid var(--color-primary); background: var(--color-bg-surface);">
             <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0 0 14px 0; display: flex; align-items: center; gap: 8px;">
                 <i class="bi bi-diagram-3"></i>
                 <span>Biểu mẫu Phân Công Đơn Vị Thực Hiện Nhiệm Vụ</span>
@@ -137,7 +137,7 @@
     @endif
 
     {{-- Bộ lọc & Bảng danh sách Phân công nhiệm vụ --}}
-    <div class="stu-card" style="padding: 18px 20px; background: #ffffff;">
+    <div class="stu-card" style="padding: 18px 20px; background: var(--color-bg-surface);">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
             <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0;">
                 Danh sách Phân Công Đơn Vị ({{ $assignments->total() }})

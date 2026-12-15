@@ -78,7 +78,7 @@
 </div>
 
 <!-- KHỐI TÌM KIẾM & BỘ LỌC ĐA TIÊU CHÍ (CHUẨN GIAO DIỆN HỆ THỐNG) -->
-<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
     <form method="GET" action="{{ route('meetings.history') }}">
         <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
         <!-- Hàng 1: Từ khóa & Mã phiên họp, Khóa nhiệm kỳ, Năm, Loại phiên họp -->
@@ -154,8 +154,8 @@
             </div>
 
             <!-- Từ ngày -->
-            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
-                <span style="background: #f8fafc; border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; user-select: none;">
+            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-surface); height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
+                <span style="background: var(--color-bg-subtle); border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--color-text-body); white-space: nowrap; user-select: none;">
                     Từ ngày
                 </span>
                 <input 
@@ -168,8 +168,8 @@
             </div>
 
             <!-- Đến ngày -->
-            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
-                <span style="background: #f8fafc; border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; user-select: none;">
+            <div class="stu-filter-field" style="flex: 1.15 1 195px; min-width: 185px; display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg-surface); height: 38px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;" onfocusin="this.style.borderColor='var(--color-primary)'; this.style.boxShadow='0 0 0 3px rgba(0, 58, 140, 0.1)';" onfocusout="this.style.borderColor='var(--color-border)'; this.style.boxShadow='none';">
+                <span style="background: var(--color-bg-subtle); border-right: 1px solid var(--color-border); padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--color-text-body); white-space: nowrap; user-select: none;">
                     Đến ngày
                 </span>
                 <input 
@@ -235,8 +235,8 @@
             </td>
 
             <!-- Cột Ngày họp & Thời gian -->
-            <td style="white-space: nowrap;">
-                <div style="font-weight: 600; color: var(--color-text-main);">
+            <td style="min-width: 115px;">
+                <div style="font-weight: 600; color: var(--color-text-main); white-space: nowrap;">
                     {{ $meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : ($meeting->ThoiGianBatDau ? date('d/m/Y', strtotime($meeting->ThoiGianBatDau)) : '—') }}
                 </div>
                 <div style="font-size: 11px; color: var(--color-text-muted);">
@@ -270,7 +270,7 @@
             </td>
 
             <!-- Cột Ghi chú -->
-            <td class="stu-max-w-xs" style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
+            <td style="max-width: 130px; font-size: var(--font-size-xs); color: var(--color-text-muted);">
                 <div class="stu-truncate" title="{{ $meeting->GhiChu }}">{{ $meeting->GhiChu ?: '—' }}</div>
             </td>
 

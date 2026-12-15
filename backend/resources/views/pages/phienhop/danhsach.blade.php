@@ -30,7 +30,7 @@
 </div>
 
 <!-- THANH TÌM KIẾM & BỘ LỌC ĐA TIÊU CHÍ -->
-<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
     <form method="GET" action="{{ route('meetings.index') }}" class="stu-filter-bar" style="align-items: center;">
         <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
         <!-- Ô tìm kiếm -->
@@ -259,8 +259,8 @@
         >{{ old('GhiChu') }}</x-bieu-mau.vung-van-ban>
 
         <!-- CHỌN THÀNH VIÊN HỘI ĐỒNG TRƯỜNG THAM GIA (PHÂN QUYỀN BIỂU QUYẾT) -->
-        <div style="margin-top: 14px; margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; background: #ffffff;">
-            <div style="background: #F8FAFC; padding: 10px 14px; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between;">
+        <div style="margin-top: 14px; margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; background: var(--color-bg-surface);">
+            <div style="background: var(--color-bg-subtle); padding: 10px 14px; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: var(--color-primary);"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     <strong style="font-size: 13px; color: var(--color-text-main);">1. Thành viên Hội đồng trường tham gia <span style="color: var(--color-danger);">*</span></strong>
@@ -275,7 +275,7 @@
             <div style="padding: 10px 14px; max-height: 180px; overflow-y: auto;">
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px;">
                     @forelse($officialMembers ?? [] as $m)
-                        <label style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--color-border); background: #ffffff; cursor: pointer; transition: all 0.15s ease;">
+                        <label style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-bg-surface); cursor: pointer; transition: all 0.15s ease;">
                             <input type="checkbox" name="member_ids[]" value="{{ $m->MaThanhVien }}" class="modal-member-cb" checked style="accent-color: var(--color-primary); width: 16px; height: 16px;">
                             <div style="flex: 1; min-width: 0;">
                                 <div style="font-size: 12px; font-weight: 600; color: var(--color-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -297,15 +297,15 @@
                 </div>
             </div>
             <div id="modalMemberError" class="stu-form-error" style="display: none; padding: 4px 14px 6px 14px; font-size: 12px; color: var(--color-danger);"></div>
-            <div style="background: #F1F5F9; padding: 6px 14px; border-top: 1px solid var(--color-border); font-size: 11px; color: var(--color-text-muted);">
+            <div style="background: var(--color-bg-subtle); padding: 6px 14px; border-top: 1px solid var(--color-border); font-size: 11px; color: var(--color-text-muted);">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: -1px; color: var(--color-primary);"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                 Chỉ những thành viên được chọn tham gia mới có tên trong danh sách điểm danh và được phân quyền tham gia biểu quyết tại phiên họp này.
             </div>
         </div>
 
         <!-- KHÁCH MỜI THAM DỰ PHIÊN HỌP (TÙY CHỌN) -->
-        <div style="margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; background: #ffffff;">
-            <div style="background: #F8FAFC; padding: 10px 14px; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between;">
+        <div style="margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; background: var(--color-bg-surface);">
+            <div style="background: var(--color-bg-subtle); padding: 10px 14px; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: var(--color-text-muted);"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                     <strong style="font-size: 13px; color: var(--color-text-main);">2. Khách mời tham dự phiên họp</strong>
@@ -322,7 +322,7 @@
                     <span style="font-size: 11.5px; font-weight: 600; color: var(--color-text-muted); margin-bottom: 4px; display: block;">Chọn từ danh bạ khách mời đã có:</span>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; max-height: 70px; overflow-y: auto;">
                         @foreach($existingGuests as $guest)
-                            <label style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--color-border); background: #ffffff; font-size: 11.5px; cursor: pointer;">
+                            <label style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--color-border); background: var(--color-bg-surface); font-size: 11.5px; cursor: pointer;">
                                 <input type="checkbox" name="guest_ids[]" value="{{ $guest->MaKhachMoi }}" style="accent-color: var(--color-primary);">
                                 <span>{{ $guest->HoTen }} ({{ $guest->DonViCongTac ?? 'Khách mời' }})</span>
                             </label>
@@ -392,7 +392,7 @@
         if (btnAddGuest && newGuestsList) {
             btnAddGuest.addEventListener('click', function () {
                 const row = document.createElement('div');
-                row.style.cssText = 'display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr auto; gap: 8px; align-items: center; background: #F8FAFC; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--color-border);';
+                row.style.cssText = 'display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr auto; gap: 8px; align-items: center; background: var(--color-bg-subtle); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--color-border);';
                 row.innerHTML = `
                     <input type="text" name="new_guest_names[]" placeholder="Họ tên khách mời *" class="stu-form-control" style="font-size: 11.5px; height: 32px;" required>
                     <input type="text" name="new_guest_depts[]" placeholder="Cơ quan / Đơn vị" class="stu-form-control" style="font-size: 11.5px; height: 32px;">

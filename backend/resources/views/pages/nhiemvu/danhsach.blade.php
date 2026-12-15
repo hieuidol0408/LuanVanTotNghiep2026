@@ -242,7 +242,7 @@
             ? ($selectedRes->SoNghiQuyet . ' - ' . \Illuminate\Support\Str::limit($selectedRes->TrichYeu, 42))
             : '-- Tất cả Nghị quyết --';
     @endphp
-    <div class="stu-card stu-mb-6" style="padding: 18px 22px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff; overflow: visible;">
+    <div class="stu-card stu-mb-6" style="padding: 18px 22px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface); overflow: visible;">
         <form method="GET" action="{{ route('tasks.index') }}" class="stu-task-filter-form">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
             <div class="stu-form-group" style="margin-bottom: 0;">
@@ -553,7 +553,7 @@
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                 Đơn vị phối hợp (Tùy chọn)
             </label>
-            <div style="max-height: 110px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: #F8FAFC; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+            <div style="max-height: 110px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
                 @foreach($departments as $dept)
                     <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
                         <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}" {{ is_array(old('phoi_hop_don_vi_ids')) && in_array($dept->MaDonVi, old('phoi_hop_don_vi_ids')) ? 'checked' : '' }}>

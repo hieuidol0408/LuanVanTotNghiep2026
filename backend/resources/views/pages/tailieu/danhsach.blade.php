@@ -17,7 +17,7 @@
     </div>
 
     {{-- Bộ lọc & Tìm kiếm --}}
-    <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+    <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
         <form method="GET" action="{{ route('documents.index') }}" class="stu-grid" style="grid-template-columns: 2fr 1.5fr auto auto; gap: 14px; align-items: flex-end;">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
             <div class="stu-form-group" style="margin-bottom: 0;">

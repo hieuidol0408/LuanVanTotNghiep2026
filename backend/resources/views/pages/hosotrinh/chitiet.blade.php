@@ -257,8 +257,8 @@
                     </table>
                 </div>
             @else
-                <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 20px; text-align: center;">
-                    <div style="font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                <div style="background: var(--color-bg-subtle); border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 20px; text-align: center;">
+                    <div style="font-size: 14px; font-weight: 600; color: var(--color-text-body); margin-bottom: 6px;">
                         Hồ sơ này chưa được đưa vào chương trình nghị sự của phiên họp nào.
                     </div>
                     @if(in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ']))
@@ -436,7 +436,7 @@
                         </div>
                     </label>
 
-                    <label style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid var(--color-border); background: #ffffff; border-radius: 8px; cursor: pointer;">
+                    <label style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid var(--color-border); background: var(--color-bg-surface); border-radius: 8px; cursor: pointer;">
                         <input type="radio" name="decision" value="COMPLETE" {{ $dossier->TrangThai === 'Mới tạo' ? 'checked' : '' }} style="accent-color: var(--color-primary); width: 16px; height: 16px;">
                         <div>
                             <strong style="color: var(--color-primary); font-size: 13px;">📄 HỒ SƠ ĐÃ TIẾP NHẬN ĐẦY ĐỦ (COMPLETE)</strong>
@@ -484,7 +484,7 @@
                 <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">
                     Chọn phiên họp Hội đồng trường tiếp nhận <span style="color: var(--color-danger);">*</span>
                 </label>
-                <select name="MaPhienHop" class="stu-form-control" required style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: #F8FAFC;">
+                <select name="MaPhienHop" class="stu-form-control" required style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                     <option value="">-- Chọn phiên họp nhận hồ sơ --</option>
                     @foreach($upcomingMeetings as $m)
                         @php

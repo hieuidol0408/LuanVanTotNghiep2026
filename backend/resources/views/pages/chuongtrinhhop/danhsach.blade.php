@@ -40,19 +40,19 @@
 
 {{-- KPI Cards --}}
 <div class="stu-grid stu-grid-cols-4 stu-mb-6" style="gap: 16px; margin-bottom: 24px;">
-    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-primary); background: #ffffff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-primary); background: var(--color-bg-surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
         <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Tổng mục nghị sự</div>
         <div style="font-size: 26px; font-weight: 800; color: var(--color-primary); margin-top: 4px;">{{ $totalAgendas }}</div>
     </div>
-    <div class="stu-card" style="padding: 18px; border-left: 4px solid #0EA5E9; background: #ffffff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <div class="stu-card" style="padding: 18px; border-left: 4px solid #0EA5E9; background: var(--color-bg-surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
         <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Hồ sơ đã xếp lịch</div>
         <div style="font-size: 26px; font-weight: 800; color: #0EA5E9; margin-top: 4px;">{{ $totalDossiers }}</div>
     </div>
-    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-success); background: #ffffff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-success); background: var(--color-bg-surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
         <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Đã thông qua</div>
         <div style="font-size: 26px; font-weight: 800; color: var(--color-success); margin-top: 4px;">{{ $approvedAgendas }}</div>
     </div>
-    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-warning); background: #ffffff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+    <div class="stu-card" style="padding: 18px; border-left: 4px solid var(--color-warning); background: var(--color-bg-surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
         <div style="font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase;">Phiên có chương trình</div>
         <div style="font-size: 26px; font-weight: 800; color: var(--color-warning); margin-top: 4px;">{{ $activeMeetingsCount }}</div>
     </div>
@@ -66,7 +66,7 @@
                 <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--color-primary); letter-spacing: 0.5px;">
                     Đang xem chương trình của phiên họp
                 </div>
-                <div style="font-size: 16px; font-weight: 700; color: #1E293B; margin-top: 2px;">
+                <div style="font-size: 16px; font-weight: 700; color: var(--color-text-main); margin-top: 2px;">
                     {{ $selectedMeeting->TenPhienHop }}
                 </div>
                 <div style="font-size: 12px; color: var(--color-text-muted); margin-top: 4px;">
@@ -86,7 +86,7 @@
 @endif
 
 <!-- BỘ LỌC ĐA TIÊU CHÍ -->
-<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+<div class="stu-card" style="padding: 18px 24px; margin-bottom: var(--space-6); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
     <form method="GET" action="{{ route('agendas.index') }}" style="display: grid; grid-template-columns: 2fr 2fr 1.5fr auto auto; gap: 12px; align-items: center;">
         <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
         <!-- Ô tìm kiếm -->
@@ -188,7 +188,7 @@
                 @endif
             </td>
             <td class="stu-max-w-xs">
-                <div style="font-weight: 600; color: #1E293B; line-height: 1.4;">
+                <div style="font-weight: 600; color: var(--color-text-main); line-height: 1.4;">
                     {{ $agenda->NoiDung ?: ($dossier?->TieuDe ?: '—') }}
                 </div>
                 @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
@@ -215,7 +215,7 @@
                 @endif
             </td>
             <td style="font-size: var(--font-size-xs); white-space: nowrap;">
-                <div style="font-weight: 600; color: #1E293B;">{{ $adder?->HoTen ?: 'Thư ký Hội đồng trường' }}</div>
+                <div style="font-weight: 600; color: var(--color-text-main);">{{ $adder?->HoTen ?: 'Thư ký Hội đồng trường' }}</div>
                 <span class="stu-badge {{ $badgeClass }}" style="font-size: 9.5px; padding: 1px 6px; margin-top: 2px; display: inline-block;">
                     {{ $roleLabel }}
                 </span>
@@ -283,7 +283,7 @@
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                     Phiên họp Hội đồng trường (Mã phiên họp) <span style="color: #dc2626;">*</span>
                 </label>
-                <select name="MaPhienHop" required class="stu-form-control" style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: #F8FAFC;">
+                <select name="MaPhienHop" required class="stu-form-control" style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                     <option value="">-- Chọn phiên họp chưa kết thúc --</option>
                     @php
                         $groupedMeetings = collect($openMeetings ?? [])->groupBy(function($m) {

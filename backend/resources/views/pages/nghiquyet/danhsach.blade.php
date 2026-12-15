@@ -48,7 +48,7 @@
     @php
         $hasAdvancedFilter = request()->filled('from_date') || request()->filled('to_date');
     @endphp
-    <div class="stu-card stu-mb-6" style="padding: 18px 20px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+    <div class="stu-card stu-mb-6" style="padding: 18px 20px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
         <form method="GET" action="{{ route('resolutions.index') }}" id="resolutionFilterForm">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
             
@@ -328,7 +328,7 @@
                     id="modalMaPhienHopSelect" 
                     class="stu-form-control" 
                     required 
-                    style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: #F8FAFC;"
+                    style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: var(--color-bg-subtle);"
                 >
                     <option value="">-- Chọn phiên họp --</option>
                     @php
@@ -369,7 +369,7 @@
         </div>
 
         {{-- Thẻ xem trước phiên họp được chọn (BR-10 & BR-15) --}}
-        <div id="modalMeetingPreview" style="display: none; background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 4px solid var(--color-primary); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; animation: fadeIn 0.2s ease; width: 100%; box-sizing: border-box;">
+        <div id="modalMeetingPreview" style="display: none; background: var(--color-bg-subtle); border: 1px solid #E2E8F0; border-left: 4px solid var(--color-primary); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; animation: fadeIn 0.2s ease; width: 100%; box-sizing: border-box;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <span id="modalMeetingPreviewCodeBadge" style="background: var(--color-primary); color: #fff; font-weight: 700; font-size: 11px; padding: 2px 7px; border-radius: 4px;">#PH</span>

@@ -346,7 +346,7 @@
                         #{{ $agenda->ThuTu }}
                     </td>
                     <td class="stu-max-w-xs">
-                        <div style="font-weight: 600; color: #1E293B; line-height: 1.4;">
+                        <div style="font-weight: 600; color: var(--color-text-main); line-height: 1.4;">
                             {{ $agenda->NoiDung ?: ($dossier?->TieuDe ?: '—') }}
                         </div>
                         @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
@@ -376,7 +376,7 @@
                         @endif
                     </td>
                     <td style="font-size: var(--font-size-xs); min-width: 140px;">
-                        <div style="font-weight: 600; color: #1E293B;">
+                        <div style="font-weight: 600; color: var(--color-text-main);">
                             {{ $adder?->HoTen ?: 'Thư ký Hội đồng trường' }}
                         </div>
                         <span class="stu-badge {{ $badgeClass }}" style="font-size: 9.5px; padding: 1px 6px; margin-top: 2px; display: inline-block;">
@@ -800,7 +800,7 @@
 <x-hop-thoai id="addAgendaModal" title="Thêm Nội Dung Vào Chương Trình Họp" size="lg">
     <form method="POST" action="{{ route('meetings.agenda.add', $meeting->MaPhienHop) }}" style="width: 100%; max-width: 100%; box-sizing: border-box;">
         @csrf
-        <div style="background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
+        <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
             <div style="color: var(--color-text-muted); display: flex; align-items: center; gap: 6px;">
                 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                 <span>Phiên họp #{{ $meeting->MaPhienHop }} &bull; Cán bộ cập nhật:</span>
@@ -829,7 +829,7 @@
                     name="MaHoSo" 
                     id="addAgendaDossierSelect" 
                     class="stu-form-control"
-                    style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;"
+                    style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: var(--color-bg-subtle);"
                 >
                     <option value="">-- Không gắn hồ sơ trình (chỉ thảo luận theo nội dung) --</option>
                     @php
@@ -950,7 +950,7 @@
                     id="meetingVoteAgendaSelect"
                     required 
                     class="stu-form-control"
-                    style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;"
+                    style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: var(--color-bg-subtle);"
                 >
                     <option value="">-- Chọn nội dung chương trình họp cần biểu quyết --</option>
                     @foreach($meeting->chuongTrinhHop->sortBy('ThuTu') as $agendaItem)

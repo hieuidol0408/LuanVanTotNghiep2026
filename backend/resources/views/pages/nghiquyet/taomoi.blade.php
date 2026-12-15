@@ -32,7 +32,7 @@
     @endif
 
     <div style="display: flex; justify-content: center; padding: 10px 0 30px 0;">
-        <div class="stu-card" style="width: 100%; max-width: 860px; padding: 32px 36px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06); background: #ffffff;">
+        <div class="stu-card" style="width: 100%; max-width: 860px; padding: 32px 36px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06); background: var(--color-bg-surface);">
             <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--color-border);">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 58, 140, 0.1); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
@@ -96,7 +96,7 @@
                         class="stu-form-control @error('MaPhienHop') is-invalid @enderror" 
                         required 
                         onchange="window.location.href='{{ route('resolutions.create') }}?meeting_id=' + this.value;"
-                        style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;"
+                        style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: var(--color-bg-subtle);"
                     >
                         <option value="">-- Chọn phiên họp --</option>
                         @php
@@ -163,7 +163,7 @@
                     <label class="stu-form-label" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">
                         Căn cứ Hồ sơ tờ trình xem xét
                     </label>
-                    <div style="max-height: 140px; overflow-y: auto; background: #fff; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+                    <div style="max-height: 140px; overflow-y: auto; background: var(--color-bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
                         @forelse($dossiers as $dos)
                             <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; margin-bottom: 6px; cursor: pointer;">
                                 <input type="checkbox" name="dossier_ids[]" value="{{ $dos->MaHoSo }}" style="margin-top: 2px;">
@@ -179,7 +179,7 @@
                     <label class="stu-form-label" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">
                         Căn cứ Kết quả biểu quyết đã thông qua
                     </label>
-                    <div style="max-height: 140px; overflow-y: auto; background: #fff; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+                    <div style="max-height: 140px; overflow-y: auto; background: var(--color-bg-surface); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
                         @forelse($votings as $vot)
                             <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; margin-bottom: 6px; cursor: pointer;">
                                 <input type="checkbox" name="voting_ids[]" value="{{ $vot->MaNoiDung }}" style="margin-top: 2px;">

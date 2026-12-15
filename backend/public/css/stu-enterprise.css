@@ -197,7 +197,7 @@
   --color-bg-app: #0B1120;
   --color-bg-surface: #1E293B;
   --color-bg-surface-hover: #334155;
-  --color-bg-subtle: #1E293B;
+  --color-bg-subtle: #0F172A;
   --color-border: #334155;
   --color-border-subtle: #243044;
   --color-divider: #334155;
@@ -690,6 +690,7 @@ a:hover {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+  min-width: 0;
   margin-bottom: var(--space-6);
 }
 
@@ -709,8 +710,11 @@ a:hover {
   color: var(--color-text-main);
 }
 
-.stu-table-wrapper {
+.stu-table-wrapper,
+.stu-table-responsive {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   position: relative;
@@ -815,7 +819,7 @@ a:hover {
   line-height: 1;
   border-radius: 4px;
   border: 1px solid var(--color-border);
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   color: var(--color-text-main);
   cursor: pointer;
   text-decoration: none;
@@ -833,16 +837,16 @@ a:hover {
 
 .stu-btn-action:hover,
 .stu-table-actions-group .stu-btn-secondary:hover {
-  background-color: #F8FAFC;
-  border-color: #CBD5E1;
+  background-color: var(--color-bg-surface-hover);
+  border-color: var(--color-border);
   color: var(--color-primary);
   transform: translateY(-1px);
   box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
 }
 
 .stu-table-actions-group .stu-btn-outline {
-  background-color: #F0F7FF;
-  border-color: #BFDBFE;
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary-border);
   color: var(--color-primary);
 }
 
@@ -887,9 +891,9 @@ a:hover {
 .stu-btn-group {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid #CBD5E1;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   white-space: nowrap;
@@ -915,10 +919,10 @@ a:hover {
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1;
-  color: #334155;
-  background-color: #ffffff;
+  color: var(--color-text-main);
+  background-color: var(--color-bg-surface);
   border: none;
-  border-right: 1px solid #E2E8F0;
+  border-right: 1px solid var(--color-border);
   border-radius: 0;
   cursor: pointer;
   text-decoration: none;
@@ -992,8 +996,8 @@ a:hover {
   line-height: 1;
   border-radius: 4px;
   border: 1px solid var(--color-border);
-  background-color: #ffffff;
-  color: #334155;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-main);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -1005,9 +1009,9 @@ a:hover {
 
 /* Nút Cập nhật */
 .stu-actions-2x2 .btn-update {
-  border-color: #CBD5E1;
+  border-color: var(--color-border);
   color: var(--color-primary);
-  background-color: #F8FAFC;
+  background-color: var(--color-bg-subtle);
 }
 .stu-actions-2x2 .btn-update:hover {
   background-color: #F0F7FF;
@@ -1170,14 +1174,14 @@ a:hover {
 }
 
 .stu-btn-ghost {
-  background-color: var(--stu-gray-100);
-  color: var(--stu-gray-600);
-  border-color: var(--stu-gray-200);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
 }
 .stu-btn-ghost:hover {
-  background-color: var(--stu-gray-200);
-  color: var(--stu-gray-900);
-  border-color: var(--stu-gray-300);
+  background-color: var(--color-bg-surface-hover);
+  color: var(--color-text-main);
+  border-color: var(--color-border);
 }
 
 .stu-btn-danger {
@@ -1420,7 +1424,7 @@ select.stu-form-control optgroup {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-focus);
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
 }
 
 .stu-input.is-invalid,
@@ -1541,14 +1545,10 @@ select.stu-form-control optgroup {
 /* --- 5.8 Tabs Component (`<x-tabs>`) --- */
 .stu-tabs {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
   border-bottom: 1px solid var(--color-border);
-  gap: 2px;
+  gap: 2px 4px;
   margin-bottom: var(--space-6);
 }
 .stu-tabs::-webkit-scrollbar {
@@ -1566,7 +1566,7 @@ select.stu-form-control optgroup {
   font-size: 12.5px;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
-  padding: 10px 9px;
+  padding: 9px 10px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition: all var(--transition-fast);
@@ -2328,7 +2328,7 @@ select.stu-form-control optgroup {
 .stu-custom-select.is-open .stu-custom-select-trigger {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px var(--color-primary-focus);
-    background-color: #ffffff;
+    background-color: var(--color-bg-surface);
 }
 
 .stu-custom-select-menu {
@@ -2340,8 +2340,8 @@ select.stu-form-control optgroup {
     max-width: 100%;
     box-sizing: border-box;
     z-index: 80;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
     border-radius: 10px;
     box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
     max-height: 300px;
@@ -2372,12 +2372,12 @@ select.stu-form-control optgroup {
 }
 
 .stu-custom-select-option:hover {
-    background-color: #f1f5f9;
+    background-color: var(--color-bg-surface-hover);
 }
 
 .stu-custom-select-option.is-selected {
-    background-color: #eff6ff;
-    border-color: #bfdbfe;
+    background-color: var(--color-primary-light);
+    border-color: var(--color-primary-border);
 }
 
 .stu-custom-select-opt-main {
@@ -2394,7 +2394,7 @@ select.stu-form-control optgroup {
 
 .stu-custom-select-opt-title {
     font-size: 12.5px;
-    color: #334155;
+    color: var(--color-text-body);
     line-height: 1.35;
     white-space: normal;
     word-break: break-word;
@@ -2436,7 +2436,7 @@ select.stu-form-control optgroup {
     padding: 20px 24px;
     border-radius: 14px;
     border: 1px solid var(--color-border);
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    background: var(--color-bg-surface);
     box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06);
 }
 
@@ -2465,7 +2465,7 @@ select.stu-form-control optgroup {
 }
 
 .stu-res-donut-panel {
-    background: #ffffff;
+    background: var(--color-bg-surface);
     border: 1px solid var(--color-border-subtle);
     border-radius: 12px;
     padding: 16px;
@@ -2508,10 +2508,10 @@ select.stu-form-control optgroup {
     justify-content: space-between;
     font-size: 12px;
     color: var(--color-text-secondary);
-    background: #f8fafc;
+    background: var(--color-bg-subtle);
     padding: 5px 8px;
     border-radius: 7px;
-    border: 1px solid #eef2f7;
+    border: 1px solid var(--color-border-subtle);
 }
 
 .stu-res-legend-label {
@@ -2556,8 +2556,8 @@ select.stu-form-control optgroup {
     grid-template-columns: minmax(185px, 38%) minmax(0, 1fr);
     gap: 14px;
     align-items: center;
-    background: #ffffff;
-    border: 1px solid #e8eef5;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 10px;
     padding: 10px 12px;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
@@ -3134,4 +3134,83 @@ select.stu-form-control optgroup {
 .stu-dash-mini-btn-primary:hover {
     background: var(--color-primary-hover);
     border-color: var(--color-primary-hover);
+}
+
+/* Cột layout 2-1 chuẩn cho các trang chi tiết (tự động xếp 1 cột dưới 960px để không bóp bảng) */
+.stu-detail-grid-2-1 {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+.stu-detail-grid-2-1 > * {
+    min-width: 0;
+}
+@media (max-width: 960px) {
+    .stu-detail-grid-2-1 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ==========================================================================
+   DARK MODE FIXES & COMPACT UTILITIES
+   ========================================================================== */
+[data-theme="dark"] .stu-card,
+[data-theme="dark"] .stu-modal {
+    background-color: var(--color-bg-surface) !important;
+    color: var(--color-text-main);
+}
+
+[data-theme="dark"] .stu-sidebar-footer .stu-nav-link {
+    background-color: var(--color-bg-subtle) !important;
+    color: var(--color-text-main) !important;
+}
+
+[data-theme="dark"] .stu-user-badge {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-text-main);
+}
+
+[data-theme="dark"] .stu-btn-group .stu-btn-group-item:hover,
+[data-theme="dark"] .stu-btn-group a:hover,
+[data-theme="dark"] .stu-btn-group button:hover {
+    background-color: var(--color-bg-surface-hover);
+}
+
+[data-theme="dark"] .stu-actions-2x2 .btn-view {
+    background-color: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #7DD3FC;
+}
+
+[data-theme="dark"] .stu-actions-2x2 .btn-success,
+[data-theme="dark"] .stu-actions-2x2 form button.btn-success {
+    background-color: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.35);
+    color: #86EFAC;
+}
+
+[data-theme="dark"] .stu-actions-2x2 .btn-delete,
+[data-theme="dark"] .stu-actions-2x2 form button:not(.btn-primary):not(.btn-success):not(.btn-update):not(.btn-view) {
+    background-color: var(--color-bg-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+[data-theme="dark"] .bg-white {
+    background-color: var(--color-bg-surface) !important;
+    color: var(--color-text-main) !important;
+}
+
+[data-theme="dark"] .input-group-text,
+[data-theme="dark"] .btn-outline-secondary {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-text-main);
+    border-color: var(--color-border);
+}
+
+[data-theme="dark"] .stu-badge-light {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-text-body);
+    border: 1px solid var(--color-border);
 }

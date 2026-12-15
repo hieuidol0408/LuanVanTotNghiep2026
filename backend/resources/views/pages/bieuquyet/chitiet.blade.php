@@ -24,11 +24,11 @@
         border-radius: var(--radius-md);
         cursor: pointer;
         transition: border-color 0.15s ease, background-color 0.15s ease;
-        background: #ffffff;
+        background: var(--color-bg-surface);
     }
     .vote-option-card:hover {
         border-color: var(--color-primary);
-        background: #f8fafc;
+        background: var(--color-bg-subtle);
     }
     .vote-option-card:has(input:checked) {
         border-color: var(--color-primary);
@@ -134,7 +134,7 @@
         </div>
 
         {{-- Dải thông tin ngữ cảnh gọn 1 dòng --}}
-        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; padding: 8px 12px; background: #f8fafc; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 12.5px; color: var(--color-text-secondary);">
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; padding: 8px 12px; background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 12.5px; color: var(--color-text-secondary);">
             <span>
                 <strong style="color: var(--color-text-muted);">Phiên họp:</strong>
                 @if($meeting)
@@ -162,7 +162,7 @@
     {{-- Thống kê nhanh 4 thẻ KPI gọn --}}
     <div class="stu-grid stu-grid-cols-4" style="gap: 12px; margin-bottom: 16px;">
         <!-- KPI 1: Đại biểu có mặt -->
-        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid var(--color-primary); background: #ffffff;">
+        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid var(--color-primary); background: var(--color-bg-surface);">
             <div style="font-size: 10.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px;">Đại biểu có mặt</div>
             <div style="font-size: 21px; font-weight: 800; color: var(--color-primary); margin-top: 2px; display: flex; align-items: baseline; gap: 5px;">
                 {{ $voteStats['present_count'] }}
@@ -172,7 +172,7 @@
         </div>
 
         <!-- KPI 2: Phiếu đã thu -->
-        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid #0284c7; background: #ffffff;">
+        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid #0284c7; background: var(--color-bg-surface);">
             <div style="font-size: 10.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px;">Tổng phiếu đã thu</div>
             <div style="font-size: 21px; font-weight: 800; color: #0284c7; margin-top: 2px; display: flex; align-items: baseline; gap: 5px;">
                 {{ $voteStats['total'] }} / {{ $voteStats['present_count'] }}
@@ -184,7 +184,7 @@
         </div>
 
         <!-- KPI 3: Tỷ lệ Tán thành -->
-        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid var(--color-success); background: #ffffff;">
+        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid var(--color-success); background: var(--color-bg-surface);">
             <div style="font-size: 10.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px;">Tỷ lệ Tán thành</div>
             <div style="font-size: 21px; font-weight: 800; color: var(--color-success); margin-top: 2px; display: flex; align-items: baseline; gap: 5px;">
                 {{ $voteStats['agree_percent'] }}%
@@ -201,7 +201,7 @@
             @elseif($isClosed)
                 <div style="font-size: 11.5px; color: #dc2626; font-weight: 600; margin-top: 2px;">✗ Không đạt ngưỡng quy chế</div>
             @else
-                <div style="font-size: 11.5px; color: #64748b; font-weight: 600; margin-top: 2px;">⏳ Chờ bỏ phiếu (cần ≥ {{ $passThreshold }}%)</div>
+                <div style="font-size: 11.5px; color: var(--color-text-muted); font-weight: 600; margin-top: 2px;">⏳ Chờ bỏ phiếu (cần ≥ {{ $passThreshold }}%)</div>
             @endif
         </div>
 
@@ -217,7 +217,7 @@
                     ? (($voteStats['is_tied'] ?? false) ? 'Đã chốt theo quyết định' : 'Biên bản đã niêm phong')
                     : ($isOpening ? 'Chờ đóng & chốt kiểm phiếu' : 'Chờ phát lệnh mở biểu quyết'));
         @endphp
-        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid {{ $kpi4Border }}; background: #ffffff;">
+        <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid {{ $kpi4Border }}; background: var(--color-bg-surface);">
             <div style="font-size: 10.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px;">Kết luận biểu quyết</div>
             <div style="font-size: 17px; font-weight: 800; color: {{ $kpi4Color }}; margin-top: 4px; letter-spacing: -0.2px;">
                 {{ $kpi4Title }}
@@ -233,7 +233,7 @@
         {{-- ==================== CỘT TRÁI: KẾT QUẢ KIỂM PHIẾU, THÀNH VIÊN & NGHỊ QUYẾT ==================== --}}
         <div style="display: flex; flex-direction: column; gap: 14px;">
             {{-- Thẻ Kết quả Kiểm phiếu Tổng hợp --}}
-            <div class="stu-card" style="padding: 16px 18px; border-top: 3px solid var(--color-primary); background: #ffffff;">
+            <div class="stu-card" style="padding: 16px 18px; border-top: 3px solid var(--color-primary); background: var(--color-bg-surface);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border);">
                     <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -252,7 +252,7 @@
                             {{ $voteStats['agree'] }} phiếu <span style="font-size: 12.5px; font-weight: 600; color: #15803d;">({{ $voteStats['agree_percent'] }}%)</span>
                         </span>
                     </div>
-                    <div style="height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
+                    <div style="height: 10px; background: var(--color-bg-subtle); border-radius: 999px; overflow: hidden;">
                         <div style="height: 100%; width: {{ min($voteStats['agree_percent'], 100) }}%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; transition: width 0.4s ease;"></div>
                     </div>
                 </div>
@@ -265,7 +265,7 @@
                             {{ $voteStats['disagree'] }} phiếu <span style="font-size: 12px; font-weight: 600; color: #b91c1c;">({{ $voteStats['disagree_percent'] }}%)</span>
                         </span>
                     </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
+                    <div style="height: 8px; background: var(--color-bg-subtle); border-radius: 999px; overflow: hidden;">
                         <div style="height: 100%; width: {{ min($voteStats['disagree_percent'], 100) }}%; background: #ef4444; border-radius: 999px; transition: width 0.4s ease;"></div>
                     </div>
                 </div>
@@ -273,12 +273,12 @@
                 {{-- 3. Tiến độ Không có ý kiến --}}
                 <div style="margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
-                        <span style="font-size: 13.5px; font-weight: 600; color: #475569;">— Không có ý kiến (Phiếu trắng)</span>
-                        <span style="font-size: 13.5px; font-weight: 700; color: #64748b;">
+                        <span style="font-size: 13.5px; font-weight: 600; color: var(--color-text-body);">— Không có ý kiến (Phiếu trắng)</span>
+                        <span style="font-size: 13.5px; font-weight: 700; color: var(--color-text-muted);">
                             {{ $voteStats['abstain'] }} phiếu <span style="font-size: 12px; font-weight: 500; color: #94a3b8;">({{ $voteStats['abstain_percent'] }}%)</span>
                         </span>
                     </div>
-                    <div style="height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
+                    <div style="height: 8px; background: var(--color-bg-subtle); border-radius: 999px; overflow: hidden;">
                         <div style="height: 100%; width: {{ min($voteStats['abstain_percent'], 100) }}%; background: #cbd5e1; border-radius: 999px; transition: width 0.4s ease;"></div>
                     </div>
                 </div>
@@ -338,14 +338,14 @@
                         <strong>⏳ Đang mở nhận phiếu</strong> ({{ $voteStats['total'] }}/{{ $voteStats['present_count'] }} phiếu · Tán thành tạm thời: <strong>{{ $voteStats['agree_percent'] }}%</strong>, ngưỡng ≥ {{ $passThreshold }}%). Bấm <strong>Đóng &amp; Chốt kiểm phiếu</strong> khi hoàn tất.
                     </div>
                 @else
-                    <div style="padding: 10px 12px; border-radius: var(--radius-md); background: #f8fafc; border: 1px solid var(--color-border); font-size: 12.5px; color: #475569;">
+                    <div style="padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-bg-subtle); border: 1px solid var(--color-border); font-size: 12.5px; color: var(--color-text-body);">
                         <strong>🕒 Chưa mở cổng biểu quyết</strong> ({{ $voteStats['present_count'] }} đại biểu có mặt, ngưỡng ≥ {{ $passThreshold }}%). Chủ tịch hoặc Thư ký bấm <strong>Mở cổng biểu quyết</strong> để bắt đầu.
                     </div>
                 @endif
             </div>
 
             {{-- Thành viên đủ điều kiện biểu quyết (dạng lưới gọn 2 cột) --}}
-            <div class="stu-card" style="padding: 14px 16px; background: #ffffff;">
+            <div class="stu-card" style="padding: 14px 16px; background: var(--color-bg-surface);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
                     <h3 style="font-size: 14px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 7px;">
                         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -407,7 +407,7 @@
         {{-- ==================== CỘT PHẢI: BUỒNG BỎ PHIẾU & TÀI LIỆU ĐÍNH KÈM ==================== --}}
         <div style="display: flex; flex-direction: column; gap: 14px;">
             {{-- 1. Buồng bỏ phiếu trực tiếp của thành viên --}}
-            <div class="stu-card" style="padding: 16px 18px; border-top: 3px solid #0284c7; background: #ffffff;">
+            <div class="stu-card" style="padding: 16px 18px; border-top: 3px solid #0284c7; background: var(--color-bg-surface);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                     <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -424,7 +424,7 @@
                         <div style="font-size: 12px; margin-top: 3px;">Vui lòng chờ Chủ tịch hoặc Thư ký mở cổng bỏ phiếu.</div>
                     </div>
                 @elseif($isClosed)
-                    <div style="padding: 16px 14px; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--color-border); text-align: center;">
+                    <div style="padding: 16px 14px; background: var(--color-bg-subtle); border-radius: var(--radius-md); border: 1px solid var(--color-border); text-align: center;">
                         <div style="font-size: 14px; font-weight: 800; color: var(--color-text-primary);">🔒 Phiên biểu quyết đã kết thúc</div>
                         <div style="font-size: 12px; color: var(--color-text-muted); margin-top: 4px;">Cổng nhận phiếu đã đóng và niêm phong dữ liệu.</div>
                         @if($hasVotedDirect)
@@ -485,7 +485,7 @@
 
             {{-- 2. Buồng bỏ phiếu theo ủy quyền hợp lệ (BR-04, BR-11) --}}
             @if(count($validDelegations) > 0)
-                <div class="stu-card" style="padding: 14px 16px; border-left: 4px solid var(--color-accent); background: #ffffff;">
+                <div class="stu-card" style="padding: 14px 16px; border-left: 4px solid var(--color-accent); background: var(--color-bg-surface);">
                     <h3 style="font-size: 14px; font-weight: 800; color: var(--color-primary); margin: 0 0 8px 0; display: flex; align-items: center; gap: 7px;">
                         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                         <span>Bỏ phiếu Theo Ủy Quyền (BR-04)</span>
@@ -528,7 +528,7 @@
             @endif
 
             {{-- 3. Tài liệu đính kèm phục vụ Biểu quyết (Nhiều tệp) --}}
-            <div class="stu-card" style="padding: 14px 16px; background: #ffffff;">
+            <div class="stu-card" style="padding: 14px 16px; background: var(--color-bg-surface);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
                     <h3 style="font-size: 14px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 7px;">
                         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
@@ -537,7 +537,7 @@
                 </div>
 
                 @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
-                    <form method="POST" action="{{ route('votes.documents.store', $vote->MaNoiDung) }}" enctype="multipart/form-data" style="margin-bottom: 10px; padding: 8px 10px; background: #F8FAFC; border: 1px dashed var(--color-border); border-radius: 6px;">
+                    <form method="POST" action="{{ route('votes.documents.store', $vote->MaNoiDung) }}" enctype="multipart/form-data" style="margin-bottom: 10px; padding: 8px 10px; background: var(--color-bg-subtle); border: 1px dashed var(--color-border); border-radius: 6px;">
                         @csrf
                         <div style="display: flex; gap: 6px; align-items: center;">
                             <input type="file" name="files[]" multiple required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg" class="stu-form-control" style="font-size: 11.5px; height: 32px; padding: 3px 8px;">
@@ -547,7 +547,7 @@
                 @endif
 
                 @forelse($vote->taiLieu as $doc)
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 6px; margin-bottom: 6px; background: #ffffff;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 6px; margin-bottom: 6px; background: var(--color-bg-surface);">
                         <div style="min-width: 0; flex: 1;">
                             <div style="font-size: 12px; font-weight: 600; color: var(--color-text-primary); word-break: break-word;">{{ $doc->TenTaiLieu }}</div>
                             <div style="font-size: 10.5px; color: var(--color-text-muted);">

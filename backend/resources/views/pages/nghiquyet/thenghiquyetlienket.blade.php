@@ -14,7 +14,7 @@
         && in_array($currentRole, ['CHAIR', 'SECRETARY', 'ADMIN'], true);
 @endphp
 
-<div class="stu-card" style="padding: {{ $compact ? '22px' : '24px' }}; background: #ffffff;">
+<div class="stu-card" style="padding: {{ $compact ? '22px' : '24px' }}; background: var(--color-bg-surface);">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; flex-wrap: wrap;">
         <h3 style="font-size: {{ $compact ? '15px' : '16px' }}; font-weight: {{ $compact ? '800' : '700' }}; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
@@ -25,7 +25,7 @@
     @if($linkedResolutions->isNotEmpty())
         <div style="display: flex; flex-direction: column; gap: 10px;">
             @foreach($linkedResolutions as $nq)
-                <div style="padding: 12px 14px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: 8px; background: #F8FAFC;">
+                <div style="padding: 12px 14px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: 8px; background: var(--color-bg-subtle);">
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                             <a href="{{ route('resolutions.show', $nq->MaNghiQuyet) }}" style="font-weight: 800; color: var(--color-primary); text-decoration: none; font-size: 13px;">
@@ -66,7 +66,7 @@
             @endforeach
         </div>
     @else
-        <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; font-size: 12.5px; color: var(--color-text-muted);">
+        <div style="background: var(--color-bg-subtle); border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center; font-size: 12.5px; color: var(--color-text-muted);">
             {{ $emptyMessage }}
         </div>
     @endif

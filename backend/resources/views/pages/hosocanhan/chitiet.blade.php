@@ -40,7 +40,7 @@
         </div>
 
         <div style="display: flex; gap: var(--space-2);">
-            <button type="button" class="stu-btn stu-btn-primary" data-modal-open="editProfileModal" style="background: #ffffff !important; color: var(--color-primary) !important; font-weight: 700; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+            <button type="button" class="stu-btn stu-btn-primary" data-modal-open="editProfileModal" style="background: var(--color-bg-surface) !important; color: var(--color-primary) !important; font-weight: 700; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
                 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>Cập nhật thông tin</span>
             </button>
@@ -110,9 +110,9 @@
                     @csrf
                     @method('PUT')
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4);">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); align-items: start;">
                         <div>
-                            <label class="stu-form-label" for="HoTen" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">
+                            <label class="stu-form-label" for="HoTen" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block; white-space: nowrap;">
                                 Họ và tên <span style="color: var(--color-danger);">*</span>
                             </label>
                             <input 
@@ -130,8 +130,8 @@
                         </div>
 
                         <div>
-                            <label class="stu-form-label" for="email" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">
-                                Địa chỉ Email <span style="font-size: 11px; color: var(--color-text-muted); font-weight: 400;">(Dùng đăng nhập hệ thống)</span>
+                            <label class="stu-form-label" for="email" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block; white-space: nowrap;">
+                                Địa chỉ Email
                             </label>
                             <input 
                                 type="email" 
@@ -141,6 +141,7 @@
                                 disabled 
                                 style="width: 100%; height: 38px; border-radius: 8px; border: 1px solid var(--color-border); padding: 0 12px; font-size: 13px; background: var(--color-bg-subtle); color: var(--color-text-muted);"
                             >
+                            <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">Dùng để đăng nhập hệ thống (không thể thay đổi)</div>
                         </div>
                     </div>
 

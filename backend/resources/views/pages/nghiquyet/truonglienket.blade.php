@@ -10,12 +10,12 @@
     $currentMeetingId = (int) ($currentMeetingId ?? 0);
 @endphp
 
-<div id="{{ $containerId }}" data-link-evidence-box data-current-meeting="{{ $currentMeetingId }}" class="stu-grid stu-grid-cols-2" style="gap: 12px; background: #F8FAFC; padding: 14px; border-radius: 10px; border: 1px solid var(--color-border); margin-bottom: 14px; width: 100%; box-sizing: border-box;">
+<div id="{{ $containerId }}" data-link-evidence-box data-current-meeting="{{ $currentMeetingId }}" class="stu-grid stu-grid-cols-2" style="gap: 12px; background: var(--color-bg-subtle); padding: 14px; border-radius: 10px; border: 1px solid var(--color-border); margin-bottom: 14px; width: 100%; box-sizing: border-box;">
     <div style="min-width: 0;">
         <label class="stu-form-label" style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px;">
             Căn cứ Hồ sơ tờ trình (theo phiên họp đã chọn)
         </label>
-        <div data-dossier-list style="max-height: 145px; overflow-y: auto; background: #fff; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border);">
+        <div data-dossier-list style="max-height: 145px; overflow-y: auto; background: var(--color-bg-surface); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border);">
             @forelse($dossiers as $dos)
                 @php
                     $dosMeetings = $dos->chuongTrinhHop->pluck('MaPhienHop')->map(fn ($v) => (int) $v)->all();
@@ -52,7 +52,7 @@
         <label class="stu-form-label" style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px;">
             Căn cứ Kết quả biểu quyết (theo phiên họp đã chọn)
         </label>
-        <div data-voting-list style="max-height: 145px; overflow-y: auto; background: #fff; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border);">
+        <div data-voting-list style="max-height: 145px; overflow-y: auto; background: var(--color-bg-surface); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border);">
             @forelse($votings as $vot)
                 @php
                     $votMeetingId = (int) ($vot->chuongTrinhHop?->MaPhienHop ?? 0);

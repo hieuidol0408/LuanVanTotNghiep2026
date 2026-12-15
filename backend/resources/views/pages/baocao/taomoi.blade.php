@@ -28,10 +28,10 @@
 
     {{-- MODAL NỔI (FLOATING MODAL / FORM DẠNG NỔI BR-10) --}}
     <div class="stu-modal-backdrop show" id="createReportModalBackdrop" style="opacity: 1; visibility: visible; display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 9999; padding: 20px;" role="dialog" aria-modal="true" aria-labelledby="modalReportTitle">
-        <div class="stu-modal stu-modal-lg" style="width: 100%; max-width: 820px; background: #ffffff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); overflow: hidden; transform: scale(1); animation: modalFloatIn 0.25s ease-out;">
+        <div class="stu-modal stu-modal-lg" style="width: 100%; max-width: 820px; background: var(--color-bg-surface); border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); overflow: hidden; transform: scale(1); animation: modalFloatIn 0.25s ease-out;">
             
             {{-- Modal Header --}}
-            <div class="stu-modal-header" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--color-border); background: #ffffff;">
+            <div class="stu-modal-header" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--color-border); background: var(--color-bg-surface);">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <span style="width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 43, 91, 0.08); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
                         <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -67,7 +67,7 @@
                             <span>Nhiệm vụ được phân công <span style="color: var(--color-danger);">*</span></span>
                             <span style="font-size: 11px; font-weight: normal; color: var(--color-text-muted);">Quy định BR-10</span>
                         </label>
-                        <select name="MaPhanCong" class="stu-form-control @error('MaPhanCong') is-invalid @enderror" required style="width: 100%; height: 40px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: #F8FAFC;">
+                        <select name="MaPhanCong" class="stu-form-control @error('MaPhanCong') is-invalid @enderror" required style="width: 100%; height: 40px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                             <option value="">-- Chọn nhiệm vụ cần nộp báo cáo --</option>
                             @php
                                 $groupedAssignments = ($assignments ?? collect([]))->groupBy(function($item) {
@@ -124,7 +124,7 @@
                             <input type="file" name="file_minh_chung" 
                                    class="stu-form-control @error('file_minh_chung') is-invalid @enderror" 
                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar"
-                                   style="height: 38px; font-size: 12px; padding: 6px 12px; background: #F8FAFC;">
+                                   style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
                             <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
                                 Định dạng hỗ trợ: PDF, Word, Excel, ZIP (Tối đa 20MB).
                             </div>
@@ -156,7 +156,7 @@
                 </div>
 
                 {{-- Modal Footer --}}
-                <div class="stu-modal-footer" style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--color-border); background: #ffffff;">
+                <div class="stu-modal-footer" style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--color-border); background: var(--color-bg-surface);">
                     <a href="{{ route('task-reports.index') }}" class="stu-btn stu-btn-secondary" style="height: 38px;">
                         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         <span>Hủy bỏ</span>

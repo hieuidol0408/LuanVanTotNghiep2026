@@ -54,7 +54,7 @@
     </div>
 
     {{-- Bộ lọc tìm kiếm --}}
-    <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: #ffffff;">
+    <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
         <form method="GET" action="{{ route('votes.index') }}" class="stu-filter-bar">
             <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
             {{-- Từ khóa --}}
@@ -270,7 +270,7 @@
                             id="createVoteAgendaSelect" 
                             required 
                             class="stu-form-control"
-                            style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;"
+                            style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 42px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: var(--color-bg-subtle);"
                         >
                             <option value="">-- Chọn chương trình họp cần biểu quyết --</option>
                             @php

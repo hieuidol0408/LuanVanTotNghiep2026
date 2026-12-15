@@ -27,7 +27,7 @@
     @endif
 
     <div style="display: flex; justify-content: center; padding: 10px 0 30px 0;">
-        <div class="stu-card" style="width: 100%; max-width: 860px; padding: 32px 36px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06); background: #ffffff;">
+        <div class="stu-card" style="width: 100%; max-width: 860px; padding: 32px 36px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06); background: var(--color-bg-surface);">
             <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--color-border);">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span style="width: 36px; height: 36px; border-radius: 8px; background: rgba(0, 58, 140, 0.1); display: flex; align-items: center; justify-content: center; color: var(--color-primary);">
@@ -64,7 +64,7 @@
             <div class="stu-form-group stu-mb-4" style="margin-top: 14px; width: 100%; max-width: 100%; box-sizing: border-box;">
                 <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Phiên họp Hội đồng trường ban hành <span style="color: var(--color-danger);">*</span></label>
                 <div style="position: relative; width: 100%; max-width: 100%; box-sizing: border-box;">
-                    <select name="MaPhienHop" class="stu-form-control" required style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: #F8FAFC;">
+                    <select name="MaPhienHop" class="stu-form-control" required style="width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 36px; background-color: var(--color-bg-subtle);">
                         @php
                             $groupedMeetings = ($meetings ?? collect([]))->groupBy(function($m) {
                                 $date = $m->NgayHop ?: $m->ThoiGianBatDau;

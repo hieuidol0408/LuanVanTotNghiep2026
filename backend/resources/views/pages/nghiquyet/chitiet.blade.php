@@ -94,9 +94,9 @@
     </div>
 
     {{-- Bố cục 2 Cột --}}
-    <div class="stu-grid" style="grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: flex-start;">
+    <div class="stu-detail-grid-2-1">
         {{-- Cột trái: Toàn văn quyết nghị + Tài liệu văn bản + Danh sách nhiệm vụ phân rã --}}
-        <div class="stu-flex stu-flex-col stu-gap-6">
+        <div class="stu-flex stu-flex-col stu-gap-6" style="min-width: 0;">
             {{-- 1. Toàn văn Nghị quyết --}}
             <div class="stu-card" style="padding: 26px; border-top: 4px solid var(--color-primary);">
                 <div style="text-align: center; margin-bottom: 24px; border-bottom: 1px solid var(--color-border); padding-bottom: 16px;">
@@ -126,7 +126,7 @@
                 </div>
 
                 @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
-                    <form method="POST" action="{{ route('resolutions.documents.store', $resolution->MaNghiQuyet) }}" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 10px; margin-bottom: 16px;">
+                    <form method="POST" action="{{ route('resolutions.documents.store', $resolution->MaNghiQuyet) }}" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; background: var(--color-bg-subtle); border: 1px dashed #CBD5E1; border-radius: 10px; margin-bottom: 16px;">
                         @csrf
                         <div style="flex: 1 1 240px; min-width: 0;">
                             <input
@@ -136,7 +136,7 @@
                                 accept=".pdf"
                                 required
                                 class="stu-form-control"
-                                style="height: 36px; font-size: 12px; padding: 5px 10px; background: #fff;"
+                                style="height: 36px; font-size: 12px; padding: 5px 10px; background: var(--color-bg-surface);"
                             >
                         </div>
                         <button type="submit" class="stu-btn stu-btn-primary" style="height: 36px; padding: 0 14px; font-size: 12.5px; white-space: nowrap;">
@@ -172,8 +172,8 @@
                                         <td style="padding: 10px 8px; font-size: 12px; color: var(--color-text-muted); white-space: nowrap;">
                                             {{ $doc->NgayTaiLen ? \Carbon\Carbon::parse($doc->NgayTaiLen)->format('d/m/Y') : '—' }}
                                         </td>
-                                        <td style="padding: 10px 10px; text-align: right; white-space: nowrap;">
-                                            <div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
+                                        <td style="padding: 10px 8px; text-align: right;">
+                                            <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap;">
                                                 <a href="{{ route('documents.preview', $doc->MaTaiLieu) }}"
                                                    class="stu-btn stu-btn-ghost stu-btn-sm btn-view-doc"
                                                    style="padding: 4px 8px; font-size: 12px;"
@@ -231,15 +231,14 @@
 
                 @if($totalTasks > 0)
                     <div class="stu-table-wrapper">
-                        <table class="stu-table">
+                        <table class="stu-table" style="font-size: 12.5px;">
                             <thead>
                                 <tr>
-                                    <th>Mã NV</th>
-                                    <th>Tên đầu việc</th>
-                                    <th>Đơn vị chủ trì</th>
-                                    <th>Hạn hoàn thành</th>
-                                    <th>Trạng thái</th>
-                                    <th style="text-align: right;">Chi tiết</th>
+                                    <th style="padding: 8px 6px; white-space: nowrap;">Mã NV</th>
+                                    <th style="padding: 8px 8px; min-width: 165px;">Tên đầu việc</th>
+                                    <th style="padding: 8px 6px;">Đơn vị chủ trì</th>
+                                    <th style="padding: 8px 6px; white-space: nowrap;">Trạng thái &amp; Hạn</th>
+                                    <th style="padding: 8px 6px; text-align: right; white-space: nowrap;">Chi tiết</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -248,25 +247,25 @@
                                         $lead = $task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ') ?: $task->phanCongNhiemVu->first();
                                     @endphp
                                     <tr>
-                                        <td style="font-weight: 700; color: var(--color-primary);">
+                                        <td style="padding: 8px 6px; font-weight: 700; color: var(--color-primary); white-space: nowrap;">
                                             #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
                                         </td>
-                                        <td style="font-weight: 600;">
-                                            <a href="{{ route('tasks.show', $task->MaNhiemVu) }}" style="color: var(--color-text-primary); text-decoration: none;">
+                                        <td style="padding: 8px 8px; font-weight: 600; line-height: 1.4;">
+                                            <a href="{{ route('tasks.show', $task->MaNhiemVu) }}" style="color: var(--color-text-main); text-decoration: none;">
                                                 {{ $task->TenNhiemVu }}
                                             </a>
                                         </td>
-                                        <td style="font-size: 13px;">
-                                            <span class="stu-badge stu-badge-light">{{ $lead?->donVi?->TenDonVi ?? 'Chưa phân công' }}</span>
+                                        <td style="padding: 8px 6px; font-size: 12px;">
+                                            <span class="stu-badge stu-badge-light" style="white-space: normal; line-height: 1.3; text-align: left; padding: 4px 8px;">{{ $lead?->donVi?->TenDonVi ?? 'Chưa phân công' }}</span>
                                         </td>
-                                        <td style="font-size: 12px; color: var(--color-text-muted);">
-                                            {{ $task->NgayHoanThanh ? \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') : '—' }}
-                                        </td>
-                                        <td>
+                                        <td style="padding: 8px 6px; white-space: nowrap;">
                                             <x-nhan-trang-thai :status="$task->TrangThai" />
+                                            <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
+                                                Hạn: {{ $task->NgayHoanThanh ? \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') : '—' }}
+                                            </div>
                                         </td>
-                                        <td style="text-align: right;">
-                                            <a href="{{ route('tasks.show', $task->MaNhiemVu) }}" class="stu-btn stu-btn-ghost stu-btn-sm">
+                                        <td style="padding: 8px 6px; text-align: right; white-space: nowrap;">
+                                            <a href="{{ route('tasks.show', $task->MaNhiemVu) }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="padding: 4px 8px;">
                                                 Xem &rarr;
                                             </a>
                                         </td>
@@ -284,7 +283,7 @@
         </div>
 
         {{-- Cột phải: Thông tin tham chiếu & Căn cứ pháp lý --}}
-        <div class="stu-flex stu-flex-col stu-gap-6">
+        <div class="stu-flex stu-flex-col stu-gap-6" style="min-width: 0;">
             {{-- Thẻ Tiến độ tổng thể --}}
             <div class="stu-card" style="padding: 22px;">
                 <h4 style="font-size: 14px; font-weight: 800; color: var(--color-primary); margin: 0 0 12px 0;">
@@ -419,7 +418,7 @@
             <div class="stu-form-group stu-mb-4" style="margin-top: 12px; width: 100%; max-width: 100%; box-sizing: border-box;">
                 <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Phiên họp Hội đồng trường ban hành <span style="color: var(--color-danger);">*</span></label>
                 <div style="position: relative; width: 100%; max-width: 100%; box-sizing: border-box;">
-                    <select name="MaPhienHop" class="stu-form-control" required onchange="window.filterResolutionEvidenceByMeeting && window.filterResolutionEvidenceByMeeting('editLinkEvidenceBox', this.value)" style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: #F8FAFC;">
+                    <select name="MaPhienHop" class="stu-form-control" required onchange="window.filterResolutionEvidenceByMeeting && window.filterResolutionEvidenceByMeeting('editLinkEvidenceBox', this.value)" style="width: 100%; max-width: 100%; box-sizing: border-box; height: 40px; font-size: 13.5px; border-radius: 8px; border: 1.5px solid #CBD5E1; background-color: var(--color-bg-subtle);">
                         @php
                             $groupedMeetings = collect($meetings ?? [])->groupBy(function($m) {
                                 $date = $m->NgayHop ?: $m->ThoiGianBatDau;
