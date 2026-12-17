@@ -15,6 +15,15 @@
         ['label' => '#BC-' . $report->MaBaoCao, 'url' => null]
     ]" />
 
+    @php
+        $canSubmitSupplement = $canSubmitSupplement ?? (
+            $report->phanCongNhiemVu
+            && $report->phanCongNhiemVu->nhiemVu
+            && ! $report->phanCongNhiemVu->nhiemVu->isCompleted()
+            && \App\Support\RolePermissions::canUserSubmitAssignment(Auth::user(), $report->phanCongNhiemVu)
+        );
+    @endphp
+
     <div class="stu-page-header stu-mb-6" style="align-items: flex-start;">
         <div class="stu-page-title-group">
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -41,6 +50,12 @@
         </div>
 
         <div class="stu-page-actions">
+            @if($canSubmitSupplement)
+                <button type="button" class="stu-btn stu-btn-primary" data-modal-open="supplementReportModal">
+                    <i class="bi bi-cloud-upload"></i>
+                    <span>{{ $report->TrangThaiXacNhan === 'REJECTED' ? 'Nộp báo cáo bổ sung & Minh chứng' : 'Nộp báo cáo mới & Minh chứng' }}</span>
+                </button>
+            @endif
             @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'VICE_CHAIR', 'ADMIN']))
                 <button type="button" class="stu-btn stu-btn-primary" data-modal-open="reviewReportModal">
                     <i class="bi bi-shield-check"></i>
@@ -134,6 +149,22 @@
                     </div>
                 @else
                     <p style="font-size: 13px; color: var(--color-text-muted); font-style: italic; margin: 0;">Báo cáo không đính kèm tệp văn bản bổ sung.</p>
+                @endif
+
+                @if($canSubmitSupplement)
+                    <div style="margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: {{ $report->TrangThaiXacNhan === 'REJECTED' ? 'var(--color-danger-bg)' : 'var(--color-bg-subtle)' }}; border: 1px solid {{ $report->TrangThaiXacNhan === 'REJECTED' ? 'var(--color-danger-border)' : 'var(--color-border)' }}; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <div style="font-size: 13px; color: {{ $report->TrangThaiXacNhan === 'REJECTED' ? 'var(--color-danger-text)' : 'var(--color-text-body)' }}; min-width: 0; flex: 1;">
+                            @if($report->TrangThaiXacNhan === 'REJECTED')
+                                <strong>Báo cáo đang ở trạng thái Yêu cầu bổ sung:</strong> Đơn vị chủ trì vui lòng đính kèm tệp minh chứng và nộp lại báo cáo tiến độ để thẩm định lại (vẫn giữ nguyên lịch sử #BC-{{ $report->MaBaoCao }}).
+                            @else
+                                <strong>Cập nhật tiến độ mới:</strong> Đơn vị chủ trì có thể nộp báo cáo tiến độ tiếp theo kèm tệp minh chứng ngay tại đây.
+                            @endif
+                        </div>
+                        <button type="button" class="stu-btn {{ $report->TrangThaiXacNhan === 'REJECTED' ? 'stu-btn-danger' : 'stu-btn-primary' }} stu-btn-sm" data-modal-open="supplementReportModal">
+                            <i class="bi bi-cloud-upload"></i>
+                            <span>{{ $report->TrangThaiXacNhan === 'REJECTED' ? 'Nộp báo cáo bổ sung & Minh chứng' : 'Nộp minh chứng mới' }}</span>
+                        </button>
+                    </div>
                 @endif
             </div>
 
@@ -288,6 +319,89 @@
     </x-hop-thoai>
 @endif
 
+@if($canSubmitSupplement)
+    {{-- Modal Nộp Báo cáo Bổ sung & Minh chứng cho Đơn vị CHỦ TRÌ --}}
+    <x-hop-thoai id="supplementReportModal" title="{{ $report->TrangThaiXacNhan === 'REJECTED' ? 'Nộp Báo Cáo Bổ Sung & Minh Chứng (BR-10)' : 'Nộp Báo Cáo Tiến Độ & Minh Chứng (BR-10)' }}" size="lg">
+        <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data">
+            @csrf
+            <input type="hidden" name="MaPhanCong" value="{{ $report->MaPhanCong }}">
+
+            <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    <div>
+                        <span style="font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 8px; border-radius: 4px; margin-right: 6px;">
+                            #NV-{{ str_pad((string) ($report->phanCongNhiemVu?->MaNhiemVu ?? 0), 3, '0', STR_PAD_LEFT) }}
+                        </span>
+                        <strong style="color: var(--color-text-main);">{{ $report->phanCongNhiemVu?->nhiemVu?->TenNhiemVu }}</strong>
+                    </div>
+                    <span style="color: var(--color-text-muted);">Đơn vị chủ trì: <strong>{{ $report->phanCongNhiemVu?->donVi?->TenDonVi }}</strong></span>
+                </div>
+                @if($report->TrangThaiXacNhan === 'REJECTED' && $report->GhiChu)
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--color-border); color: var(--color-danger-text);">
+                        <strong>Lý do yêu cầu bổ sung (#BC-{{ $report->MaBaoCao }}):</strong> {{ $report->GhiChu }}
+                    </div>
+                @endif
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
+                <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
+                        <span>Tỷ lệ tiến độ mới (%) <span style="color: var(--color-danger);">*</span></span>
+                        <span id="supplement_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 1px 8px; border-radius: 4px;">{{ old('TienDo', $report->TienDo) }}%</span>
+                    </label>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="number" id="supplement_tiendo_input" name="TienDo" min="0" max="100"
+                               value="{{ old('TienDo', $report->TienDo) }}"
+                               class="stu-form-control" required
+                               style="height: 38px; font-size: 14px; font-weight: 700; color: var(--color-primary); width: 85px; text-align: center;">
+                        <div style="flex: 1;">
+                            <input type="range" id="supplement_tiendo_range" class="stu-form-range" min="0" max="100"
+                                   value="{{ old('TienDo', $report->TienDo) }}"
+                                   style="width: 100%; accent-color: var(--color-primary); cursor: pointer;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Tệp minh chứng đính kèm (PDF, Word, Excel, Ảnh, ZIP)
+                    </label>
+                    <input type="file" name="file_minh_chung"
+                           class="stu-form-control"
+                           accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                           style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
+                </div>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                    Nội dung kết quả đã thực hiện / Bổ sung <span style="color: var(--color-danger);">*</span>
+                </label>
+                <textarea name="NoiDung" rows="3" class="stu-form-control"
+                          placeholder="Mô tả rõ kết quả thực hiện hoặc nội dung đã bổ sung minh chứng theo yêu cầu..."
+                          required style="font-size: 13px; line-height: 1.5;">{{ old('NoiDung') }}</textarea>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                    Khó khăn &amp; Kiến nghị (Nếu có)
+                </label>
+                <textarea name="NoiDungKhoKhan" rows="2" class="stu-form-control"
+                          placeholder="Nêu rõ vướng mắc phát sinh nếu có..."
+                          style="font-size: 13px; line-height: 1.5;">{{ old('NoiDungKhoKhan') }}</textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                <button type="submit" class="stu-btn stu-btn-primary" style="font-weight: 600;">
+                    <i class="bi bi-send"></i>
+                    <span>Gửi báo cáo &amp; Minh chứng</span>
+                </button>
+            </div>
+        </form>
+    </x-hop-thoai>
+@endif
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const urlParams = new URLSearchParams(window.location.search);
@@ -295,6 +409,25 @@
             if (window.STUModal) {
                 window.STUModal.open('reviewReportModal');
             }
+        }
+        if (urlParams.get('supplement') === '1') {
+            if (window.STUModal) {
+                window.STUModal.open('supplementReportModal');
+            }
+        }
+
+        const supInput = document.getElementById('supplement_tiendo_input');
+        const supRange = document.getElementById('supplement_tiendo_range');
+        const supBadge = document.getElementById('supplement_progress_badge');
+        function syncSupProgress(val) {
+            val = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+            if (supInput) supInput.value = val;
+            if (supRange) supRange.value = val;
+            if (supBadge) supBadge.textContent = val + '%';
+        }
+        if (supInput && supRange) {
+            supInput.addEventListener('input', function () { syncSupProgress(this.value); });
+            supRange.addEventListener('input', function () { syncSupProgress(this.value); });
         }
     });
 </script>
