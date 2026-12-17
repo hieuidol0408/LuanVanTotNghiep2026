@@ -9,6 +9,8 @@ use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TaskReportWebTest extends TestCase
@@ -256,5 +258,79 @@ class TaskReportWebTest extends TestCase
             'NoiDung' => 'Test negative progress',
         ]);
         $response2->assertSessionHasErrors('TienDo');
+    }
+
+    /**
+     * 7. Phương án 2: Đơn vị được giao CHỦ TRÌ (kể cả RECTOR_OFFICE) nộp được báo cáo + minh chứng
+     *    và thấy nút "Nộp báo cáo bổ sung & Minh chứng" ngay trên trang chi tiết báo cáo REJECTED.
+     */
+    public function test_lead_rector_office_can_submit_supplement_evidence_on_rejected_report(): void
+    {
+        Storage::fake('public');
+
+        $rector = User::where('email', 'vphieutruong@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ VP Hiệu trưởng chủ trì ' . uniqid(),
+            'NoiDung' => 'Nội dung kiểm tra nộp bổ sung minh chứng.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+
+        $assignment = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $rector->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Văn phòng Hiệu trưởng STU',
+        ]);
+
+        $rejectedReport = BaoCao::create([
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'MaNguoiDung' => $rector->MaNguoiDung,
+            'NgayBaoCao' => now()->toDateString(),
+            'TienDo' => 50,
+            'NoiDung' => 'Cập nhật tiến độ thực hiện nhiệm vụ đạt 50% (đồng bộ từ Nhiệm vụ phân công).',
+            'TrangThaiXacNhan' => 'REJECTED',
+            'NgayXacNhan' => now()->toDateString(),
+            'GhiChu' => 'Vui lòng đính kèm biên bản minh chứng.',
+        ]);
+
+        $this->actingAs($rector);
+
+        // Trang chi tiết nhiệm vụ & chi tiết báo cáo REJECTED đều hiện nút nộp minh chứng
+        $this->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertSee('Nộp báo cáo tiến độ');
+
+        $this->get(route('task-reports.show', $rejectedReport->MaBaoCao))
+            ->assertOk()
+            ->assertSee('Nộp báo cáo bổ sung')
+            ->assertSee('supplementReportModal');
+
+        // Upload báo cáo bổ sung kèm tệp minh chứng PDF
+        $file = UploadedFile::fake()->create('minh_chung_bo_sung.pdf', 120, 'application/pdf');
+        $postRes = $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 75,
+            'NoiDung' => 'Đã bổ sung biên bản nghiệm thu và minh chứng chi tiết.',
+            'file_minh_chung' => $file,
+        ]);
+
+        $postRes->assertSessionHasNoErrors();
+        $postRes->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        $newReport = BaoCao::where('MaPhanCong', $assignment->MaPhanCong)
+            ->where('TienDo', 75)
+            ->with('taiLieu')
+            ->first();
+
+        $this->assertNotNull($newReport);
+        $this->assertEquals('Chờ kiểm tra', $newReport->TrangThaiXacNhan);
+        $this->assertCount(1, $newReport->taiLieu);
+        $this->assertEquals('minh_chung_bo_sung.pdf', $newReport->taiLieu->first()->TenTaiLieu);
     }
 }

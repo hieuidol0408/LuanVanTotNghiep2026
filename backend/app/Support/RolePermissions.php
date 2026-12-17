@@ -2,6 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\NhiemVu;
+use App\Models\PhanCongNhiemVu;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -36,6 +40,12 @@ class RolePermissions
     ];
 
     /**
+     * Các vai trò có phân hệ Nhiệm vụ/Báo cáo tiến độ và được phép tự nộp báo cáo khi là đơn vị CHỦ TRÌ.
+     * Chặn cứng nhóm thẩm định/quản lý (CHAIR, SECRETARY, VICE_CHAIR, ADMIN, MEMBER) và UNIT_REP.
+     */
+    public const PROGRESS_SUBMITTER_ROLES = ['EXECUTING_UNIT', 'RECTOR_OFFICE'];
+
+    /**
      * Lấy mã vai trò (viết hoa, đã chuẩn hóa) của người dùng đang đăng nhập.
      * Ưu tiên đọc từ Auth::user()->role, nếu chưa có mới fallback về session hoặc 'CHAIR'.
      */
@@ -55,6 +65,109 @@ class RolePermissions
         $normalized = strtoupper(trim((string) ($role ?: 'CHAIR')));
 
         return in_array($normalized, self::MODULE_ROLES[$module] ?? [], true);
+    }
+
+    /**
+     * Kiểm tra phân công có giữ vai trò CHỦ TRÌ hay không.
+     */
+    public static function isLeadAssignment(?PhanCongNhiemVu $assignment): bool
+    {
+        if (! $assignment) {
+            return false;
+        }
+
+        $vaiTro = mb_strtoupper(trim((string) $assignment->VaiTroThucHien), 'UTF-8');
+
+        return in_array($vaiTro, ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
+    }
+
+    /**
+     * Kiểm tra mã vai trò có thuộc nhóm đơn vị được phép tự nộp báo cáo tiến độ khi là CHỦ TRÌ.
+     */
+    public static function isProgressSubmitterRole(?string $role): bool
+    {
+        return in_array(strtoupper(trim((string) $role)), self::PROGRESS_SUBMITTER_ROLES, true);
+    }
+
+    /**
+     * Kiểm tra người dùng hiện tại có quyền nộp báo cáo/minh chứng cho một phân công cụ thể không:
+     * phải thuộc nhóm vai trò đơn vị, cùng MaDonVi và là đơn vị CHỦ TRÌ.
+     */
+    public static function canUserSubmitAssignment(?Authenticatable $user, ?PhanCongNhiemVu $assignment): bool
+    {
+        if (! $user || ! $assignment || empty($user->MaDonVi)) {
+            return false;
+        }
+
+        if (! self::isProgressSubmitterRole($user->role ?? null)) {
+            return false;
+        }
+
+        return (int) $assignment->MaDonVi === (int) $user->MaDonVi
+            && self::isLeadAssignment($assignment);
+    }
+
+    /**
+     * Kiểm tra người dùng hiện tại có phải Đơn vị CHỦ TRÌ của nhiệm vụ này để nộp báo cáo tiến độ & minh chứng hay không.
+     */
+    public static function canUserSubmitTask(?Authenticatable $user, ?NhiemVu $task): bool
+    {
+        if (! $user || ! $task || empty($user->MaDonVi)) {
+            return false;
+        }
+
+        if (! self::isProgressSubmitterRole($user->role ?? null)) {
+            return false;
+        }
+
+        $assignments = $task->relationLoaded('phanCongNhiemVu')
+            ? $task->phanCongNhiemVu
+            : $task->phanCongNhiemVu()->get();
+
+        return $assignments->contains(fn ($pc) => self::canUserSubmitAssignment($user, $pc));
+    }
+
+    /**
+     * Lấy danh sách các phân công CHỦ TRÌ thuộc đơn vị của người dùng (mặc định chỉ lấy nhiệm vụ chưa hoàn thành).
+     */
+    public static function getSubmittableLeadAssignments(?Authenticatable $user, bool $includeCompleted = false): Collection
+    {
+        if (! $user || empty($user->MaDonVi) || ! self::isProgressSubmitterRole($user->role ?? null)) {
+            return collect();
+        }
+
+        $query = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
+            ->where('MaDonVi', $user->MaDonVi);
+
+        if (! $includeCompleted) {
+            $query->whereHas('nhiemVu', function ($q) {
+                $q->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
+            });
+        } else {
+            $query->whereHas('nhiemVu');
+        }
+
+        return $query->get()
+            ->filter(fn ($pc) => self::isLeadAssignment($pc))
+            ->values();
+    }
+
+    /**
+     * Kiểm tra người dùng có được hiển thị nút "Nộp báo cáo tiến độ" ở trang danh sách /task-reports hay không.
+     * - `EXECUTING_UNIT`: luôn hiển thị theo luồng đơn vị thực hiện.
+     * - `RECTOR_OFFICE` / `UNIT_REP`: hiển thị động khi đơn vị của tài khoản đang giữ vai trò CHỦ TRÌ ít nhất 1 nhiệm vụ đang thực hiện.
+     */
+    public static function canShowSubmitReportButton(?Authenticatable $user): bool
+    {
+        if (! $user || ! self::isProgressSubmitterRole($user->role ?? null)) {
+            return false;
+        }
+
+        if (strtoupper(trim((string) ($user->role ?? ''))) === 'EXECUTING_UNIT') {
+            return true;
+        }
+
+        return self::getSubmittableLeadAssignments($user)->isNotEmpty();
     }
 
     /**

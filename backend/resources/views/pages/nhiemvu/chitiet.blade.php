@@ -27,7 +27,10 @@
         $isReviewer = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'VICE_CHAIR', 'ADMIN']);
         $canEditTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN', 'RECTOR_OFFICE']);
         $canCompleteTask = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN']);
-        $canSubmitProgress = Auth::user() && Auth::user()->role === 'EXECUTING_UNIT';
+        $submittableAssignments = $task->phanCongNhiemVu
+            ->filter(fn ($pc) => \App\Support\RolePermissions::canUserSubmitAssignment(Auth::user(), $pc))
+            ->values();
+        $canSubmitProgress = $submittableAssignments->isNotEmpty();
     @endphp
 
     {{-- Page Header --}}
@@ -605,7 +608,7 @@
                 Phân công phụ trách <span style="color: var(--color-danger);">*</span>
             </label>
             <select name="MaPhanCong" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
-                @foreach($task->phanCongNhiemVu as $assign)
+                @foreach($submittableAssignments as $assign)
                     <option value="{{ $assign->MaPhanCong }}">
                         {{ $assign->VaiTroThucHien }} — {{ $assign->donVi?->TenDonVi }} (Người phụ trách: {{ $assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị' }})
                     </option>
@@ -639,7 +642,7 @@
                 </label>
                 <input type="file" name="file_minh_chung" 
                        class="stu-form-control" 
-                       accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar"
+                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
                        style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
             </div>
         </div>

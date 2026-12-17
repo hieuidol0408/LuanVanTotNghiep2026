@@ -132,11 +132,21 @@ class RoleVisibilityTest extends TestCase
         $this->get('/tasks/create')
             ->assertOk();
 
-        $this->get('/task-reports')
-            ->assertOk()
-            ->assertDontSee('Nộp báo cáo tiến độ');
+        $hasLeadTask = \App\Support\RolePermissions::getSubmittableLeadAssignments($rector)->isNotEmpty();
+        if ($hasLeadTask) {
+            $this->get('/task-reports')
+                ->assertOk()
+                ->assertSee('Nộp báo cáo tiến độ');
 
-        $this->get('/task-reports/create')
-            ->assertRedirect(route('task-reports.index'));
+            $this->get('/task-reports/create')
+                ->assertOk();
+        } else {
+            $this->get('/task-reports')
+                ->assertOk()
+                ->assertDontSee('Nộp báo cáo tiến độ');
+
+            $this->get('/task-reports/create')
+                ->assertRedirect(route('task-reports.index'));
+        }
     }
 }

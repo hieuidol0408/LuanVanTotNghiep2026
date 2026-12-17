@@ -111,16 +111,10 @@ class BaoCaoWebController extends Controller
 
         $reports = $query->orderBy('MaBaoCao', 'asc')->paginate($perPage)->withQueryString();
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
-        $assignmentsQuery = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
-            ->whereHas('nhiemVu', function ($q) {
-                $q->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
-            });
-        if ($isExecutingUnit && $user->MaDonVi) {
-            $assignmentsQuery->where('MaDonVi', $user->MaDonVi);
-        }
-        $assignments = $assignmentsQuery->get();
+        $assignments = RolePermissions::getSubmittableLeadAssignments($user);
+        $canSubmitReport = RolePermissions::canShowSubmitReportButton($user);
 
-        return view('pages.baocao.danhsach', compact('reports', 'departments', 'assignments'));
+        return view('pages.baocao.danhsach', compact('reports', 'departments', 'assignments', 'canSubmitReport'));
     }
 
     /**
@@ -128,35 +122,33 @@ class BaoCaoWebController extends Controller
      */
     public function create(Request $request): View|RedirectResponse
     {
-        if (Auth::check() && RolePermissions::currentRole() !== 'EXECUTING_UNIT') {
-            return redirect()->route('task-reports.index')
-                ->with('error', 'Chỉ Đơn vị thực hiện (Đơn vị chủ trì) mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
-        }
         $user = Auth::user();
-        $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
-
-        $assignmentsQuery = PhanCongNhiemVu::with(['nhiemVu.nghiQuyet', 'donVi'])
-            ->whereHas('nhiemVu', function ($q) {
-                $q->whereNotIn('TrangThai', NhiemVu::COMPLETED_STATUSES);
-            });
-
-        // Nếu là Đơn vị thực hiện, chỉ cho phép chọn nhiệm vụ đơn vị mình được giao
-        if ($isExecutingUnit && $user->MaDonVi) {
-            $assignmentsQuery->where('MaDonVi', $user->MaDonVi);
+        $role = RolePermissions::currentRole();
+        if (! $user || ! RolePermissions::isProgressSubmitterRole($role)) {
+            return redirect()->route('task-reports.index')
+                ->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
         }
 
-        $assignments = $assignmentsQuery->get();
+        $assignments = RolePermissions::getSubmittableLeadAssignments($user);
 
         if ($assignments->isEmpty()) {
+            if ($role !== 'EXECUTING_UNIT') {
+                return redirect()->route('task-reports.index')
+                    ->with('error', 'Đơn vị của bạn chưa được phân công CHỦ TRÌ nhiệm vụ nào để nộp báo cáo tiến độ.');
+            }
+
             return redirect()->route('tasks.index')->with('warning', 'Hiện tại không có nhiệm vụ đang thực hiện nào cần nộp báo cáo.');
         }
 
-        $selectedTaskId = $request->query('task_id');
-        $selectedAssignmentId = null;
-        if ($selectedTaskId) {
+        $selectedTaskId = (int) $request->query('task_id');
+        $selectedAssignmentId = $request->query('assignment_id') ? (int) $request->query('assignment_id') : null;
+        if (! $selectedAssignmentId && $selectedTaskId) {
             $match = $assignments->firstWhere('MaNhiemVu', $selectedTaskId);
             if ($match) {
                 $selectedAssignmentId = $match->MaPhanCong;
+            } elseif ($role !== 'EXECUTING_UNIT') {
+                return redirect()->route('task-reports.index')
+                    ->with('error', 'Đơn vị của bạn không phải Đơn vị CHỦ TRÌ của nhiệm vụ này.');
             }
         }
 
@@ -169,11 +161,11 @@ class BaoCaoWebController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        // [Phân quyền cốt lõi - Phản biện] Chỉ Đơn vị thực hiện (EXECUTING_UNIT) mới được nộp báo cáo cập nhật tiến độ;
-        // Chủ tịch, Thư ký, VP Hiệu trưởng hay Admin tuyệt đối không tự nộp thay báo cáo của đơn vị.
-        if (! $user || RolePermissions::currentRole() !== 'EXECUTING_UNIT') {
+        // [Phân quyền động theo Đơn vị chủ trì] Cho phép tài khoản đơn vị (EXECUTING_UNIT / RECTOR_OFFICE / UNIT_REP)
+        // nộp báo cáo khi đúng đơn vị mình đang được phân công CHỦ TRÌ; chặn tuyệt đối Chủ tịch, Thư ký, Thành viên HĐT, Admin.
+        if (! $user || ! RolePermissions::isProgressSubmitterRole(RolePermissions::currentRole())) {
             return redirect()->route('task-reports.index')
-                ->with('error', 'Chỉ Đơn vị thực hiện (Đơn vị chủ trì) mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
+                ->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
         }
 
         // Chuẩn hóa tên trường giữa các phiên bản biểu mẫu (modal & form)
@@ -206,16 +198,14 @@ class BaoCaoWebController extends Controller
         $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($request->MaPhanCong);
 
         // [Chống nộp chéo đơn vị] Tài khoản của đơn vị nào chỉ được nộp báo cáo cho phân công thuộc đơn vị đó
-        if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
-            if ($assignment->MaDonVi != $user->MaDonVi) {
-                return back()->withInput()->with('error', 'Bạn không có quyền nộp báo cáo cho đơn vị khác.');
-            }
+        if (! $user->MaDonVi || (int) $assignment->MaDonVi !== (int) $user->MaDonVi) {
+            return back()->withInput()->with('error', 'Bạn không có quyền nộp báo cáo cho đơn vị khác.');
         }
 
         // [Đúng vai trò Chủ trì] Nếu nhiệm vụ đã có Đơn vị CHỦ TRÌ thì chỉ đơn vị Chủ trì mới được cập nhật tiến độ chính thức
-        if (! in_array(mb_strtoupper(trim((string) $assignment->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)) {
+        if (! RolePermissions::isLeadAssignment($assignment)) {
             $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
-                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
                 ->exists();
             if ($hasLead) {
                 return back()->withInput()->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới được phép cập nhật báo cáo tiến độ.');
@@ -299,7 +289,12 @@ class BaoCaoWebController extends Controller
             }
         }
 
-        return view('pages.baocao.chitiet', compact('report'));
+        $canSubmitSupplement = $report->phanCongNhiemVu
+            && $report->phanCongNhiemVu->nhiemVu
+            && ! $report->phanCongNhiemVu->nhiemVu->isCompleted()
+            && RolePermissions::canUserSubmitAssignment($user, $report->phanCongNhiemVu);
+
+        return view('pages.baocao.chitiet', compact('report', 'canSubmitSupplement'));
     }
 
     /**

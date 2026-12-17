@@ -12,6 +12,9 @@
     {{-- Header & Breadcrumb --}}
     <x-thanh-dieu-huong :items="['Báo cáo Tiến độ' => null]" />
 
+    @php
+        $canSubmitReport = $canSubmitReport ?? \App\Support\RolePermissions::canShowSubmitReportButton(Auth::user());
+    @endphp
     <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6">
         <div>
             <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 0;">
@@ -21,7 +24,7 @@
                 Theo dõi, đánh giá và thẩm định các báo cáo tiến độ từ các đơn vị thực hiện theo BR-10
             </p>
         </div>
-        @if(Auth::user() && Auth::user()->role === 'EXECUTING_UNIT')
+        @if($canSubmitReport)
             <div>
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createReportModal">
                     <i class="bi bi-journal-plus"></i>
@@ -216,7 +219,7 @@
     </div>
 </div>
 
-@if(Auth::user() && Auth::user()->role === 'EXECUTING_UNIT')
+@if($canSubmitReport)
 <!-- MODAL FORM LƠ LỬNG: NỘP BÁO CÁO TIẾN ĐỘ -->
 <x-hop-thoai id="createReportModal" title="Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)" size="lg">
     <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data" id="modalCreateReportForm">
@@ -259,13 +262,13 @@
 
             <div class="stu-form-group">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Minh chứng đính kèm (.pdf, .docx, .zip)
+                    Minh chứng đính kèm (.pdf, .docx, .xlsx, ảnh, .zip)
                 </label>
                 <input 
                     type="file" 
                     name="file_minh_chung" 
                     class="stu-form-control" 
-                    accept=".pdf,.doc,.docx,.zip,.rar"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
                     style="height: 38px; font-size: 12px; padding: 6px 12px;"
                 >
             </div>

@@ -440,6 +440,11 @@
                                     <i class="bi bi-eye"></i>
                                     <span>Xem</span>
                                 </a>
+                                @if(! $isCompleted && \App\Support\RolePermissions::canUserSubmitTask(Auth::user(), $t))
+                                    <a href="{{ route('tasks.show', ['id' => $t->MaNhiemVu, 'report' => 1]) }}" class="stu-btn stu-btn-primary stu-btn-sm" title="Nộp báo cáo tiến độ & Minh chứng">
+                                        <i class="bi bi-cloud-upload"></i>
+                                    </a>
+                                @endif
                                 @if(Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN', 'RECTOR_OFFICE']))
                                     <a href="{{ route('tasks.edit', $t->MaNhiemVu) }}" class="stu-btn stu-btn-secondary stu-btn-sm" title="Chỉnh sửa phân công & thời hạn">
                                         <i class="bi bi-pencil"></i>
