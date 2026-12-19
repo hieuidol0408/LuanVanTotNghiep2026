@@ -711,11 +711,34 @@
 
     <!-- ==================== TAB 7: NGHỊ QUYẾT LIÊN QUAN ==================== -->
     <div class="stu-tab-pane {{ $activeTab === 'resolutions' ? 'active' : '' }}" id="pane-resolutions">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: var(--space-4);">
             <h3 style="font-size: var(--font-size-base); font-weight: 700; color: var(--color-primary); margin-bottom: 2px;">
                 Nghị quyết được ban hành từ Phiên họp này
             </h3>
+            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                @if($meeting->isEnded())
+                    <x-nut-bam variant="primary" size="sm" data-modal-open="createMeetingResolutionModal">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Lập Nghị quyết cho phiên này</span>
+                    </x-nut-bam>
+                @else
+                    <x-nut-bam variant="danger" size="sm" data-modal-open="endMeetingModal">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Kết thúc phiên họp ngay</span>
+                    </x-nut-bam>
+                @endif
+            @endif
         </div>
+
+        @if(! $meeting->isEnded())
+            <div style="margin-bottom: var(--space-4); padding: 12px 16px; border-radius: 10px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.5; display: flex; align-items: flex-start; gap: 10px;">
+                <i class="bi bi-exclamation-octagon-fill" style="color: #dc2626; font-size: 16px; margin-top: 2px; flex-shrink: 0;"></i>
+                <div>
+                    <strong>Phiên họp chưa kết thúc — Không thể ban hành Nghị quyết:</strong>
+                    Theo quy chế Hội đồng trường, chỉ sau khi bấm <strong>Kết thúc phiên họp</strong> để chốt thời gian kết thúc thực tế thì hệ thống mới cho phép lập và ban hành Nghị quyết cho phiên họp này.
+                </div>
+            </div>
+        @endif
 
         <x-bang-du-lieu 
             :headers="['Số hiệu nghị quyết', 'Trích yếu', 'Ngày ban hành', 'Trạng thái hiệu lực']"
@@ -1265,6 +1288,167 @@
         </x-hop-thoai>
     @endif
 
+    {{-- Modal Lập & Ghi nhận Nghị quyết trực tiếp cho phiên họp đã kết thúc --}}
+    @if($meeting->isEnded() && in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+        <x-hop-thoai id="createMeetingResolutionModal" title="Ghi Nhận Số Ngày Ban Hành Nghị Quyết" size="lg">
+            <form method="POST" action="{{ route('resolutions.store') }}" enctype="multipart/form-data" id="meetingCreateResolutionForm">
+                @csrf
+                <input type="hidden" name="MaPhienHop" value="{{ $meeting->MaPhienHop }}">
+
+                {{-- Thẻ thông tin phiên họp căn cứ (khóa cố định theo phiên hiện tại) --}}
+                <div style="background: var(--color-bg-subtle); border: 1px solid #cbd5e1; border-left: 4px solid var(--color-primary); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 3px;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span style="background: var(--color-primary); color: #fff; font-weight: 700; font-size: 11px; padding: 2px 7px; border-radius: 4px;">Phiên #{{ $meeting->MaPhienHop }}</span>
+                            <span style="background: #dcfce7; color: #166534; font-weight: 600; font-size: 11px; padding: 2px 7px; border-radius: 4px;">Đã kết thúc</span>
+                        </div>
+                        <span style="color: var(--color-text-muted); font-size: 12px;">
+                            📅 {{ $meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : '--' }}
+                            @if($meeting->ThoiGianBatDau)
+                                · {{ date('H:i', strtotime($meeting->ThoiGianBatDau)) }}@if($meeting->ThoiGianKetThuc) - {{ date('H:i', strtotime($meeting->ThoiGianKetThuc)) }}@endif
+                            @endif
+                        </span>
+                    </div>
+                    <div style="font-weight: 700; color: #1e293b; font-size: 13px;">{{ $meeting->TenPhienHop }}</div>
+                </div>
+
+                {{-- 1. Số hiệu Nghị quyết & Ngày ban hành --}}
+                <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Số hiệu Nghị quyết <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="SoNghiQuyet"
+                            value="{{ old('SoNghiQuyet', '') }}"
+                            class="stu-form-control @error('SoNghiQuyet') is-invalid @enderror"
+                            placeholder="Ví dụ: 09/NQ-HĐT-{{ date('Y') }} (Nhập thủ công)"
+                            required
+                            style="height: 38px; font-size: 13px;"
+                        >
+                        @error('SoNghiQuyet')
+                            <div style="color: var(--color-danger); font-size: 11.5px; margin-top: 4px;">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Ngày ký / ban hành <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            name="NgayBanHanh"
+                            value="{{ old('NgayBanHanh', date('Y-m-d')) }}"
+                            class="stu-form-control @error('NgayBanHanh') is-invalid @enderror"
+                            required
+                            style="height: 38px; font-size: 13px;"
+                        >
+                    </div>
+                </div>
+
+                {{-- 2. Trích yếu --}}
+                <div class="stu-form-group" style="margin-bottom: 12px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Trích yếu <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <textarea
+                        name="TrichYeu"
+                        rows="2"
+                        class="stu-form-control @error('TrichYeu') is-invalid @enderror"
+                        placeholder="Ví dụ: Về việc thông qua đề án thành lập Trung tâm Đổi mới Sáng tạo STU..."
+                        required
+                        style="font-size: 13px;"
+                    >{{ old('TrichYeu') }}</textarea>
+                    @error('TrichYeu')
+                        <div style="color: var(--color-danger); font-size: 11.5px; margin-top: 4px;">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                {{-- 3. Nội dung nghị quyết --}}
+                <div class="stu-form-group" style="margin-bottom: 12px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Nội dung nghị quyết <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <textarea
+                        name="NoiDung"
+                        rows="4"
+                        class="stu-form-control @error('NoiDung') is-invalid @enderror"
+                        placeholder="QUYẾT NGHỊ:&#10;Điều 1. Thông qua chủ trương...&#10;Điều 2. Giao các đơn vị liên quan tổ chức thực hiện..."
+                        required
+                        style="font-size: 13px;"
+                    >{{ old('NoiDung') }}</textarea>
+                    @error('NoiDung')
+                        <div style="color: var(--color-danger); font-size: 11.5px; margin-top: 4px;">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                {{-- 4. Liên kết Hồ sơ trình & Kết quả biểu quyết thuộc đúng phiên họp này --}}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; padding: 12px; background: var(--color-bg-subtle); border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <div>
+                        <div style="font-size: 11px; font-weight: 800; color: var(--color-primary); text-transform: uppercase; margin-bottom: 6px;">
+                            Căn cứ Hồ sơ tờ trình xem xét ({{ $meetingDossiers->count() }})
+                        </div>
+                        <div style="max-height: 120px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                            @forelse($meetingDossiers as $d)
+                                <label style="display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: #1e293b; padding: 3px 0; cursor: pointer;">
+                                    <input type="checkbox" name="dossier_ids[]" value="{{ $d->MaHoSo }}" {{ in_array($d->MaHoSo, old('dossier_ids', [])) ? 'checked' : '' }} style="margin-top: 2px;">
+                                    <span><strong>{{ $d->ma_ho_so_hien_thi }}:</strong> {{ Str::limit($d->TieuDe, 55) }}</span>
+                                </label>
+                            @empty
+                                <div style="font-size: 11.5px; color: var(--color-text-muted); font-style: italic;">Phiên họp chưa có hồ sơ trình liên kết.</div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 11px; font-weight: 800; color: var(--color-primary); text-transform: uppercase; margin-bottom: 6px;">
+                            Căn cứ Kết quả biểu quyết ({{ $meeting->noiDungBieuQuyet->count() }})
+                        </div>
+                        <div style="max-height: 120px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px;">
+                            @forelse($meeting->noiDungBieuQuyet as $v)
+                                <label style="display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: #1e293b; padding: 3px 0; cursor: pointer;">
+                                    <input type="checkbox" name="voting_ids[]" value="{{ $v->MaNoiDung }}" {{ in_array($v->MaNoiDung, old('voting_ids', [])) ? 'checked' : '' }} style="margin-top: 2px;">
+                                    <span><strong>#BQ-{{ str_pad($v->MaNoiDung, 3, '0', STR_PAD_LEFT) }}:</strong> {{ Str::limit($v->NoiDung, 55) }}</span>
+                                </label>
+                            @empty
+                                <div style="font-size: 11.5px; color: var(--color-text-muted); font-style: italic;">Phiên họp chưa có nội dung biểu quyết.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 5. Tệp PDF Nghị quyết đính kèm --}}
+                <div class="stu-form-group" style="margin-bottom: 10px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Văn bản Nghị quyết bản scan / ký số (Chỉ nhận tệp .pdf — có thể chọn nhiều tệp)
+                    </label>
+                    <input
+                        type="file"
+                        name="files[]"
+                        multiple
+                        accept=".pdf"
+                        class="stu-form-control"
+                        style="height: 38px; font-size: 12px; padding: 6px 12px;"
+                    >
+                    @error('files.*')
+                        <div style="color: var(--color-danger); font-size: 11.5px; margin-top: 4px;">{{ $message }}</div>
+                    @enderror
+                </div>
+            </form>
+
+            <x-slot:footer>
+                <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>
+                    <span>Hủy bỏ</span>
+                </button>
+                <button type="submit" form="meetingCreateResolutionForm" class="stu-btn stu-btn-primary" style="font-weight: 600;">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>Lưu dự thảo Nghị quyết</span>
+                </button>
+            </x-slot:footer>
+        </x-hop-thoai>
+    @endif
+
     {{-- Modal Chỉnh sửa & Dời lịch phiên họp --}}
     <x-hop-thoai id="editMeetingModal" title="Chỉnh Sửa & Dời Lịch Phiên Họp #{{ $meeting->MaPhienHop }}" size="lg">
         <form method="POST" action="{{ route('meetings.update', $meeting->MaPhienHop) }}" id="editMeetingModalForm">
@@ -1596,6 +1780,8 @@
             window.STUModal && window.STUModal.open('uploadDocModal');
         } else if (urlParams.get('add_voting') === '1') {
             window.STUModal && window.STUModal.open('addVotingModal');
+        } else if (urlParams.get('add_resolution') === '1' || {{ $errors->hasAny(['SoNghiQuyet', 'TrichYeu', 'NoiDung', 'files', 'files.0']) ? 'true' : 'false' }}) {
+            window.STUModal && window.STUModal.open('createMeetingResolutionModal');
         }
     });
 </script>

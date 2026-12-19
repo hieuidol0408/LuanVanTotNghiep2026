@@ -13,8 +13,8 @@
             'Quản lý Nhiệm vụ' => route('tasks.index'),
             'Giao nhiệm vụ mới' => null
         ]" />
-        <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 8px 0 0 0;">Phân công Nhiệm vụ từ Nghị quyết</h1>
-        <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Thiết lập đơn vị chủ trì, đơn vị phối hợp và thời hạn hoàn thành theo quy định BR-10</p>
+        <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 8px 0 0 0;">Giao Nhiệm Vụ Từ Nghị Quyết</h1>
+        <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Khởi tạo nhiệm vụ thi hành từ Nghị quyết Hội đồng trường (bảng NHIEM_VU)</p>
     </div>
 
     @if ($errors->any())
@@ -36,8 +36,8 @@
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                     </span>
                     <div>
-                        <h2 style="font-size: 18px; font-weight: 700; color: var(--color-text-main); margin: 0;">Phân công Nhiệm vụ từ Nghị quyết</h2>
-                        <p style="font-size: 12px; color: var(--color-text-muted); margin: 2px 0 0 0;">Thiết lập đơn vị chủ trì, phối hợp và thời hạn hoàn thành (BR-10)</p>
+                        <h2 style="font-size: 18px; font-weight: 700; color: var(--color-text-main); margin: 0;">Giao Nhiệm Vụ Từ Nghị Quyết</h2>
+                        <p style="font-size: 12px; color: var(--color-text-muted); margin: 2px 0 0 0;">Khởi tạo nhiệm vụ thi hành theo lược đồ NHIEM_VU</p>
                     </div>
                 </div>
                 <a href="{{ route('tasks.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="font-size: 12px;">
@@ -107,53 +107,33 @@
                     </div>
                 </div>
 
-                {{-- Phần 3: Phân công Đơn vị Chủ trì & Phối hợp (BR-10) --}}
+                {{-- Phần 3: Trạng thái & Ngày xác nhận hoàn thành (khớp 1-1 lược đồ NHIEM_VU) --}}
                 <div class="row g-4 mb-4">
                     <div class="col-12">
                         <h5 class="fw-bold text-primary border-bottom pb-2">
-                            <i class="bi bi-people me-2"></i>3. Phân công Trách nhiệm thực hiện (BR-10)
+                            <i class="bi bi-check2-square me-2"></i>3. Trạng thái &amp; Xác nhận hoàn thành
                         </h5>
                     </div>
 
-                    {{-- Đơn vị Chủ trì --}}
                     <div class="col-md-6">
-                        <div class="p-3 bg-light rounded border border-primary-subtle">
-                            <h6 class="fw-bold text-dark mb-3">
-                                <i class="bi bi-award text-primary me-2"></i>Đơn vị Chủ trì thực hiện (Bắt buộc)
-                            </h6>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold small">Chọn Đơn vị Chủ trì <span class="text-danger">*</span></label>
-                                <select name="chu_tri_don_vi_id" class="form-select @error('chu_tri_don_vi_id') is-invalid @enderror" required>
-                                    <option value="">-- Chọn phòng ban / khoa chủ trì --</option>
-                                    @foreach($departments as $dept)
-                                        <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id') == $dept->MaDonVi ? 'selected' : '' }}>
-                                            {{ $dept->TenDonVi }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="form-label fw-semibold small">Người phụ trách đầu mối <span class="text-danger">*</span></label>
-                                <input type="text" name="chu_tri_nguoi_phu_trach" value="{{ old('chu_tri_nguoi_phu_trach') }}" 
-                                       class="form-control @error('chu_tri_nguoi_phu_trach') is-invalid @enderror" 
-                                       placeholder="Họ tên Trưởng đơn vị / Trưởng nhóm phụ trách..." required>
-                                <div class="form-text small">Bắt buộc theo ràng buộc nghiệp vụ BR-10.</div>
-                            </div>
-                        </div>
+                        <label class="form-label fw-semibold">Trạng thái</label>
+                        <select name="TrangThai" class="form-select">
+                            <option value="ASSIGNED" {{ old('TrangThai', 'ASSIGNED') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện</option>
+                            <option value="IN_PROGRESS" {{ old('TrangThai') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
+                            <option value="COMPLETED" {{ old('TrangThai') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
+                        </select>
                     </div>
 
-                    {{-- Hướng dẫn phân công Đơn vị Phối hợp tách riêng ở bảng PHAN_CONG_NHIEM_VU --}}
                     <div class="col-md-6">
-                        <div class="p-3 bg-light rounded border h-100 d-flex flex-column justify-content-center">
-                            <h6 class="fw-bold text-dark mb-2">
-                                <i class="bi bi-diagram-3 text-secondary me-2"></i>Đơn vị Phối hợp thực hiện
-                            </h6>
-                            <p class="small text-muted mb-2">
-                                Theo chuẩn lược đồ quan hệ CSDL, biểu mẫu Tạo Nhiệm vụ (<code>NHIEM_VU</code>) chỉ khởi tạo nhiệm vụ và gắn Đơn vị Chủ trì đầu mối (BR-10).
-                            </p>
-                            <div class="p-2 rounded bg-white border small text-secondary">
-                                Sau khi lưu nhiệm vụ, sử dụng biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để gán thêm các Đơn vị Phối hợp (hệ thống tự động chặn trùng với Đơn vị Chủ trì).
-                            </div>
+                        <label class="form-label fw-semibold">Ngày xác nhận hoàn thành</label>
+                        <input type="date" name="NgayXacNhanHoanThanh" value="{{ old('NgayXacNhanHoanThanh') }}"
+                               class="form-control @error('NgayXacNhanHoanThanh') is-invalid @enderror">
+                        <div class="form-text">Để trống khi mới khởi tạo; hệ thống tự động chốt khi phê duyệt báo cáo đạt 100%.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="p-3 bg-light rounded border small text-secondary">
+                            <strong>Phân công Đơn vị Chủ trì &amp; Phối hợp:</strong> Thực hiện tách riêng tại biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> sau khi khởi tạo nhiệm vụ.
                         </div>
                     </div>
                 </div>

@@ -365,6 +365,11 @@
                         </optgroup>
                     @endforeach
                 </select>
+                @error('MaPhienHop')
+                    <div style="color: #dc2626; font-size: 12px; font-weight: 600; margin-top: 6px; padding: 8px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px;">
+                        <i class="bi bi-exclamation-octagon-fill me-1"></i> {{ $message }}
+                    </div>
+                @enderror
             </div>
         </div>
 

@@ -69,50 +69,53 @@
                 @csrf
                 <input type="hidden" name="redirect_to" value="assignments">
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
-                    <div class="stu-form-group" style="margin-bottom: 0;">
-                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
-                        </label>
-                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                            <option value="">-- Chọn nhiệm vụ cần phân công --</option>
-                            @foreach($tasks as $tItem)
-                                <option value="{{ $tItem->MaNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
-                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 55) }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
+                        Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
+                        <option value="">-- Chọn nhiệm vụ cần phân công --</option>
+                        @foreach($tasks as $tItem)
+                            <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                                #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 75) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
 
-                    <div class="stu-form-group" style="margin-bottom: 0;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                             Đơn vị thực hiện (<code>don_vi</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                            <option value="">-- Chọn đơn vị --</option>
-                            @foreach($departments as $dept)
-                                <option value="{{ $dept->MaDonVi }}" {{ (string) old('MaDonVi') === (string) $dept->MaDonVi ? 'selected' : '' }}>
-                                    {{ $dept->TenDonVi }}
+                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
+                            <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
+                            @foreach(($assignableDepartments ?? $departments) as $dept)
+                                @php
+                                    $deptLabel = $dept->TenDonVi . (! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '');
+                                @endphp
+                                <option value="{{ $dept->MaDonVi }}" title="{{ $deptLabel }}" {{ (string) old('MaDonVi') === (string) $dept->MaDonVi ? 'selected' : '' }}>
+                                    {{ \Illuminate\Support\Str::limit($deptLabel, 48) }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
-                    <div class="stu-form-group" style="margin-bottom: 0;">
+                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                             Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
                             <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Đơn vị chủ trì</option>
                             <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien', 'Đơn vị phối hợp') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Đơn vị phối hợp</option>
                         </select>
                     </div>
 
-                    <div class="stu-form-group" style="margin-bottom: 0;">
+                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                             Trạng thái thực hiện
                         </label>
-                        <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                        <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
                             <option value="Chưa thực hiện" {{ old('TrangThaiThucHien') === 'Chưa thực hiện' ? 'selected' : '' }}>Chưa thực hiện</option>
                             <option value="Đang thực hiện" {{ old('TrangThaiThucHien') === 'Đang thực hiện' ? 'selected' : '' }}>Đang thực hiện</option>
                             <option value="Hoàn tất" {{ old('TrangThaiThucHien') === 'Hoàn tất' ? 'selected' : '' }}>Hoàn tất</option>
@@ -123,7 +126,7 @@
                 <div style="display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;">
                     <div class="stu-form-group" style="margin-bottom: 0; flex: 1 1 280px;">
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                            Tên người phụ trách <span style="color: var(--color-danger);">*</span>
                         </label>
                         <input type="text" name="TenNguoiPhuTrach" value="{{ old('TenNguoiPhuTrach') }}" required class="stu-form-control" placeholder="Nhập họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
                     </div>
@@ -296,9 +299,18 @@
                             Đơn vị thực hiện (<code>MaDonVi</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                            @foreach($departments as $dept)
+                            @php
+                                $editDeptOptions = ($assignableDepartments ?? $departments);
+                                if ($pc->donVi && ! $editDeptOptions->contains('MaDonVi', $pc->MaDonVi)) {
+                                    $editDeptOptions = $editDeptOptions->concat([$pc->donVi]);
+                                }
+                            @endphp
+                            @foreach($editDeptOptions as $dept)
+                                @php
+                                    $deptLabel = $dept->TenDonVi . (! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '');
+                                @endphp
                                 <option value="{{ $dept->MaDonVi }}" {{ (int) $pc->MaDonVi === (int) $dept->MaDonVi ? 'selected' : '' }}>
-                                    {{ $dept->TenDonVi }}
+                                    {{ $deptLabel }}
                                 </option>
                             @endforeach
                         </select>
@@ -329,7 +341,7 @@
 
                     <div class="stu-form-group" style="margin-bottom: 16px;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                            Tên người phụ trách <span style="color: var(--color-danger);">*</span>
                         </label>
                         <input type="text" name="TenNguoiPhuTrach" value="{{ $pc->TenNguoiPhuTrach }}" required class="stu-form-control" style="height: 38px; font-size: 13px;">
                     </div>

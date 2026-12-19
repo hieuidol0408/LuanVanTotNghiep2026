@@ -120,6 +120,11 @@
                         @endforeach
                     </select>
                 </div>
+                @error('MaPhienHop')
+                    <div style="color: #dc2626; font-size: 12.5px; font-weight: 600; margin-top: 6px; padding: 8px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+                        <i class="bi bi-exclamation-octagon-fill me-1"></i> {{ $message }}
+                    </div>
+                @enderror
             </div>
 
             {{-- 2. Trích yếu --}}

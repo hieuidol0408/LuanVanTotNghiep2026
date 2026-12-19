@@ -222,4 +222,57 @@ class SubmissionWebTest extends TestCase
         $resGood->assertSessionHasNoErrors();
         $resGood->assertRedirect();
     }
+
+    /**
+     * 8. Chống vượt rào khâu thẩm tra: Đơn vị trình bấm Lưu hồ sơ đang 'Chờ bổ sung'
+     *    chỉ chuyển sang 'Chờ thẩm định lại' (không tự nhảy lên 'Đầy đủ'/'Đủ điều kiện')
+     *    và bị chặn đưa vào Chương trình họp cho tới khi Thư ký thẩm định lại.
+     */
+    public function test_unit_rep_updating_revise_dossier_moves_to_re_review_and_cannot_bypass_agenda(): void
+    {
+        $unitRep = User::where('email', 'daotao@stu.edu.vn')->firstOrFail();
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $openMeeting = \App\Models\PhienHop::notEnded()->firstOrFail();
+
+        $dossier = HoSoTrinh::create([
+            'TieuDe' => 'Tờ trình kiểm thử chống vượt rào thẩm định ' . uniqid(),
+            'NoiDungTomTat' => 'Nội dung ban đầu còn thiếu minh chứng.',
+            'NgayTrinh' => now()->toDateString(),
+            'LinhVuc' => 'Đào tạo & Đảm bảo chất lượng',
+            'TrangThai' => 'Chờ bổ sung',
+            'MaDonVi' => $unitRep->MaDonVi,
+            'MaNguoiDung' => $unitRep->MaNguoiDung,
+        ]);
+
+        // Đơn vị trình chỉ sửa tiêu đề và bấm Lưu (không tải file mới, không thể tự đổi trạng thái lên Đầy đủ)
+        $this->actingAs($unitRep);
+        $this->put(route('submissions.update', $dossier->MaHoSo), [
+            'TieuDe' => $dossier->TieuDe . ' (đã sửa)',
+            'NoiDungTomTat' => 'Đã chỉnh sửa nội dung tờ trình.',
+            'LinhVuc' => 'Đào tạo & Đảm bảo chất lượng',
+            'MaDonVi' => $unitRep->MaDonVi,
+            'TrangThai' => 'Đủ điều kiện', // cố tình gửi kèm TrangThai cũng bị bỏ qua với UNIT_REP
+        ])->assertRedirect(route('submissions.show', $dossier->MaHoSo));
+
+        $dossier->refresh();
+        $this->assertEquals('Chờ thẩm định lại', $dossier->TrangThai);
+
+        // Thư ký thử đưa hồ sơ đang 'Chờ thẩm định lại' vào chương trình họp -> bị chặn
+        $this->actingAs($secretary);
+        $this->post(route('agendas.store'), [
+            'MaPhienHop' => $openMeeting->MaPhienHop,
+            'MaHoSo' => $dossier->MaHoSo,
+            'NoiDung' => 'Thử xếp hồ sơ chưa thẩm định lại',
+            'ThuTu' => 99,
+        ])->assertSessionHasErrors('MaHoSo');
+
+        // Chỉ sau khi Thư ký thẩm định lại sang 'Đủ điều kiện' thì hồ sơ mới hợp lệ
+        $this->post(route('submissions.review', $dossier->MaHoSo), [
+            'decision' => 'ELIGIBLE',
+            'GhiChu' => 'Đã thẩm định lại đạt yêu cầu.',
+        ])->assertSessionHas('success');
+
+        $dossier->refresh();
+        $this->assertEquals('Đủ điều kiện', $dossier->TrangThai);
+    }
 }

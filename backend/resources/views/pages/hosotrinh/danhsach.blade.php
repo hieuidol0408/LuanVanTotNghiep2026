@@ -97,6 +97,7 @@
                     <option value="">Tất cả trạng thái</option>
                     <option value="Mới tạo" {{ request('status') === 'Mới tạo' ? 'selected' : '' }}>Mới tạo</option>
                     <option value="Chờ bổ sung" {{ request('status') === 'Chờ bổ sung' ? 'selected' : '' }}>Chờ bổ sung</option>
+                    <option value="Chờ thẩm định lại" {{ request('status') === 'Chờ thẩm định lại' ? 'selected' : '' }}>Chờ thẩm định lại</option>
                     <option value="Đủ điều kiện" {{ request('status') === 'Đủ điều kiện' ? 'selected' : '' }}>Đủ điều kiện</option>
                     <option value="Đầy đủ" {{ request('status') === 'Đầy đủ' ? 'selected' : '' }}>Đầy đủ</option>
                 </select>

@@ -515,13 +515,14 @@ class NhiemVuController extends Controller
             'progress_percentage' => ['required', 'integer', 'min:0', 'max:100'], // [BR-10]
             'report_content' => ['required', 'string', 'min:5'],
             'challenges' => ['nullable', 'string'],
-            'file_minh_chung' => ['nullable', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg'],
+            'file_minh_chung' => ['nullable', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar'],
         ], [
             'progress_percentage.required' => 'Vui lòng nhập tỷ lệ phần trăm tiến độ (0-100).',
             'progress_percentage.min' => 'Tiến độ không thể nhỏ hơn 0% (BR-10).',
             'progress_percentage.max' => 'Tiến độ không thể vượt quá 100% (BR-10).',
             'report_content.required' => 'Vui lòng nhập nội dung chi tiết báo cáo tiến độ.',
             'file_minh_chung.max' => 'Dung lượng tệp minh chứng không vượt quá 20MB.',
+            'file_minh_chung.extensions' => 'Chỉ chấp nhận tệp minh chứng định dạng PDF, Word, Excel, PowerPoint hoặc nén (.zip, .rar); không chấp nhận tệp hình ảnh.',
         ]);
 
         $uploadedFile = $request->file('file_minh_chung');

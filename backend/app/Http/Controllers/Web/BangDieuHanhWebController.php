@@ -51,7 +51,7 @@ class BangDieuHanhWebController extends Controller
 
         // [RBAC Hồ sơ trình] Nếu là UNIT_REP (Khoa/Phòng) thì chỉ đếm hồ sơ của chính đơn vị mình
         $pendingDossiersQuery = HoSoTrinh::whereIn('TrangThai', [
-            'Mới tạo', 'Chờ bổ sung', 'PENDING', 'SUBMITTED', 'REVISION_REQUESTED'
+            'Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'PENDING', 'SUBMITTED', 'REVISION_REQUESTED'
         ]);
         if ($role === 'UNIT_REP' && $deptId) {
             $pendingDossiersQuery->where('MaDonVi', $deptId);

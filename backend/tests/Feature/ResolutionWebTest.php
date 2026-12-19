@@ -224,4 +224,28 @@ class ResolutionWebTest extends TestCase
             }
         }
     }
+
+    /**
+     * 9. Dropdown lập Nghị quyết chỉ liệt kê các phiên họp đã kết thúc;
+     *    Tab 7 của phiên họp chưa kết thúc hiển thị cảnh báo đỏ yêu cầu kết thúc phiên trước.
+     */
+    public function test_unended_meeting_excluded_from_resolution_dropdown_and_warned_on_meeting_tab(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $openMeeting = PhienHop::notEnded()->firstOrFail();
+
+        // Tab 7 trên chi tiết phiên họp chưa kết thúc hiện cảnh báo đỏ
+        $this->get(route('meetings.show', ['id' => $openMeeting->MaPhienHop, 'tab' => 'resolutions']))
+            ->assertOk()
+            ->assertSee('Phiên họp chưa kết thúc — Không thể ban hành Nghị quyết')
+            ->assertSee('Kết thúc phiên họp ngay');
+
+        // Form tạo Nghị quyết chỉ hiện phiên họp đã kết thúc (không có nhóm phiên chưa kết thúc)
+        $this->get(route('resolutions.create'))
+            ->assertOk()
+            ->assertDontSee('Phiên họp chưa kết thúc (không thể lập Nghị quyết)')
+            ->assertDontSee('[Chưa kết thúc]');
+    }
 }

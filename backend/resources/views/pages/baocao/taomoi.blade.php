@@ -123,10 +123,10 @@
                             </label>
                             <input type="file" name="file_minh_chung" 
                                    class="stu-form-control @error('file_minh_chung') is-invalid @enderror" 
-                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar"
                                    style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
                             <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
-                                Định dạng hỗ trợ: PDF, Word, Excel, PowerPoint, Ảnh, ZIP/RAR (Tối đa 20MB).
+                                Định dạng hỗ trợ: PDF, Word, Excel, PowerPoint, ZIP/RAR (Tối đa 20MB, không nhận tệp ảnh).
                             </div>
                         </div>
                     </div>

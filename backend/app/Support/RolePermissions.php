@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\DonVi;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -185,6 +186,38 @@ class RolePermissions
         }
 
         return false;
+    }
+
+    /**
+     * Lấy danh sách các Đơn vị đang hoạt động và có ít nhất 1 tài khoản thuộc nhóm vai trò
+     * được phép nộp báo cáo tiến độ (PROGRESS_SUBMITTER_ROLES: EXECUTING_UNIT, RECTOR_OFFICE).
+     * Gắn thêm thuộc tính `reporting_role_label` để hiển thị rõ vai trò sẽ đăng nhập báo cáo.
+     */
+    public static function assignableDepartments(): Collection
+    {
+        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
+            ->whereHas('nguoiDung', function ($q) {
+                $q->whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
+                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', self::PROGRESS_SUBMITTER_ROLES));
+            })
+            ->with(['nguoiDung' => function ($q) {
+                $q->whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
+                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', self::PROGRESS_SUBMITTER_ROLES))
+                    ->with('vaiTro');
+            }])
+            ->orderBy('TenDonVi')
+            ->get();
+
+        foreach ($departments as $dept) {
+            $dept->reporting_role_label = $dept->nguoiDung
+                ->map(fn ($u) => self::label($u->vaiTro?->TenVaiTro))
+                ->filter()
+                ->unique()
+                ->values()
+                ->implode(', ');
+        }
+
+        return $departments;
     }
 
     /**

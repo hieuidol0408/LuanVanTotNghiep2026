@@ -263,13 +263,13 @@
 
             <div class="stu-form-group">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Minh chứng đính kèm (.pdf, .docx, .xlsx, ảnh, .zip)
+                    Minh chứng đính kèm (.pdf, .docx, .xlsx, .zip)
                 </label>
                 <input 
                     type="file" 
                     name="file_minh_chung" 
                     class="stu-form-control" 
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar"
                     style="height: 38px; font-size: 12px; padding: 6px 12px;"
                 >
             </div>

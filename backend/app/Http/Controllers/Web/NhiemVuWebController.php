@@ -144,6 +144,7 @@ class NhiemVuWebController extends Controller
         $publishedResolutions = $resolutions;
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $assignableDepartments = RolePermissions::assignableDepartments();
 
         // Tổng hợp tình hình thực hiện theo từng Nghị quyết (chỉ Nghị quyết của phiên họp đã kết thúc)
         $resolutionSummaries = NghiQuyet::fromEndedMeetings()
@@ -173,6 +174,7 @@ class NhiemVuWebController extends Controller
             'resolutions',
             'publishedResolutions',
             'departments',
+            'assignableDepartments',
             'totalTasks',
             'inProgressTasks',
             'completedTasks',
@@ -198,6 +200,7 @@ class NhiemVuWebController extends Controller
         $resolutions = NghiQuyet::availableForTaskAssignment();
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $assignableDepartments = RolePermissions::assignableDepartments();
         $selectedResolutionId = $request->query('resolution_id');
 
         return view('pages.nhiemvu.taomoi', compact('resolutions', 'departments', 'selectedResolutionId'));
@@ -221,8 +224,10 @@ class NhiemVuWebController extends Controller
             'NoiDung' => 'required|string',
             'NgayGiao' => 'required|date',
             'NgayHoanThanh' => 'required|date|after_or_equal:NgayGiao',
-            'chu_tri_don_vi_id' => 'required|exists:don_vi,MaDonVi',
-            'chu_tri_nguoi_phu_trach' => 'required|string|max:255',
+            'TrangThai' => 'nullable|string|in:ASSIGNED,IN_PROGRESS,COMPLETED,OVERDUE,Chưa thực hiện,Đang thực hiện,Đã hoàn thành,Hoàn tất',
+            'NgayXacNhanHoanThanh' => 'nullable|date|after_or_equal:NgayGiao',
+            'chu_tri_don_vi_id' => 'nullable|exists:don_vi,MaDonVi',
+            'chu_tri_nguoi_phu_trach' => 'nullable|required_with:chu_tri_don_vi_id|string|max:255',
             'phoi_hop_don_vi_ids' => 'nullable|array',
             'phoi_hop_don_vi_ids.*' => 'exists:don_vi,MaDonVi',
         ], [
@@ -232,11 +237,11 @@ class NhiemVuWebController extends Controller
             'NgayGiao.required' => 'Vui lòng chọn ngày giao nhiệm vụ.',
             'NgayHoanThanh.required' => 'Vui lòng chọn hạn hoàn thành nhiệm vụ.',
             'NgayHoanThanh.after_or_equal' => 'Hạn hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ.',
-            'chu_tri_don_vi_id.required' => 'Mỗi nhiệm vụ phải có ít nhất 1 đơn vị Chủ trì thực hiện (BR-10).',
-            'chu_tri_nguoi_phu_trach.required' => 'Vui lòng nhập tên người phụ trách đầu mối phía đơn vị chủ trì.',
+            'NgayXacNhanHoanThanh.after_or_equal' => 'Ngày xác nhận hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ.',
+            'chu_tri_nguoi_phu_trach.required_with' => 'Vui lòng nhập tên người phụ trách phía đơn vị chủ trì.',
         ]);
 
-        if ($request->filled('phoi_hop_don_vi_ids')) {
+        if ($request->filled('chu_tri_don_vi_id') && $request->filled('phoi_hop_don_vi_ids')) {
             $coopIds = array_map('intval', (array) $request->input('phoi_hop_don_vi_ids', []));
             if (in_array((int) $request->input('chu_tri_don_vi_id'), $coopIds, true)) {
                 return back()->withInput()->withErrors([
@@ -253,9 +258,20 @@ class NhiemVuWebController extends Controller
             );
         }
 
+        $rawStatus = trim((string) $request->input('TrangThai', 'ASSIGNED'));
+        $normalizedStatus = match ($rawStatus) {
+            'IN_PROGRESS', 'Đang thực hiện' => 'IN_PROGRESS',
+            'COMPLETED', 'Đã hoàn thành', 'Hoàn tất' => 'COMPLETED',
+            'OVERDUE' => 'OVERDUE',
+            default => 'ASSIGNED',
+        };
+        $confirmedDate = $request->filled('NgayXacNhanHoanThanh')
+            ? $request->input('NgayXacNhanHoanThanh')
+            : ($normalizedStatus === 'COMPLETED' ? now()->toDateString() : null);
+
         DB::beginTransaction();
         try {
-            // Tạo bản ghi nhiệm vụ
+            // Tạo bản ghi nhiệm vụ theo đúng lược đồ NHIEM_VU
             $task = NhiemVu::create([
                 'MaNghiQuyet' => $request->MaNghiQuyet,
                 'TenNhiemVu' => $trimmedTaskName,
@@ -264,17 +280,20 @@ class NhiemVuWebController extends Controller
                 'NgayGiaoNhiemVu' => $request->NgayGiao,
                 'NgayHoanThanh' => $request->NgayHoanThanh,
                 'NgayHoanThanhNhiemVu' => $request->NgayHoanThanh,
-                'TrangThai' => 'ASSIGNED',
+                'TrangThai' => $normalizedStatus,
+                'NgayXacNhanHoanThanh' => $confirmedDate,
             ]);
 
-            // Ghi nhận Đơn vị Chủ trì (Bắt buộc theo BR-10)
-            PhanCongNhiemVu::create([
-                'MaNhiemVu' => $task->MaNhiemVu,
-                'MaDonVi' => $request->chu_tri_don_vi_id,
-                'VaiTroThucHien' => 'CHỦ TRÌ',
-                'TrangThaiThucHien' => 'Chưa thực hiện',
-                'TenNguoiPhuTrach' => $request->chu_tri_nguoi_phu_trach,
-            ]);
+            // Nếu có kèm Đơn vị Chủ trì (từ API/test cũ), ghi nhận vào bảng PHAN_CONG_NHIEM_VU
+            if ($request->filled('chu_tri_don_vi_id')) {
+                PhanCongNhiemVu::create([
+                    'MaNhiemVu' => $task->MaNhiemVu,
+                    'MaDonVi' => $request->chu_tri_don_vi_id,
+                    'VaiTroThucHien' => 'CHỦ TRÌ',
+                    'TrangThaiThucHien' => $normalizedStatus === 'COMPLETED' ? 'Hoàn tất' : 'Chưa thực hiện',
+                    'TenNguoiPhuTrach' => $request->chu_tri_nguoi_phu_trach,
+                ]);
+            }
 
             // Ghi nhận Đơn vị Phối hợp (Nếu có)
             if ($request->filled('phoi_hop_don_vi_ids')) {
@@ -285,7 +304,7 @@ class NhiemVuWebController extends Controller
                             'MaNhiemVu' => $task->MaNhiemVu,
                             'MaDonVi' => $coopUnitId,
                             'VaiTroThucHien' => 'PHỐI HỢP',
-                            'TrangThaiThucHien' => 'Chưa thực hiện',
+                            'TrangThaiThucHien' => $normalizedStatus === 'COMPLETED' ? 'Hoàn tất' : 'Chưa thực hiện',
                             'TenNguoiPhuTrach' => $contactPerson ?: 'Đại diện phối hợp',
                         ]);
                     }
@@ -333,9 +352,10 @@ class NhiemVuWebController extends Controller
         $currentProgress = $task->currentProgress();
         $deadlineAlert = $task->deadlineAlertInfo();
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $assignableDepartments = RolePermissions::assignableDepartments();
         $resolutions = NghiQuyet::availableForTaskAssignment();
 
-        return view('pages.nhiemvu.chitiet', compact('task', 'allReports', 'currentProgress', 'deadlineAlert', 'departments', 'resolutions'));
+        return view('pages.nhiemvu.chitiet', compact('task', 'allReports', 'currentProgress', 'deadlineAlert', 'departments', 'assignableDepartments', 'resolutions'));
     }
 
     /**
@@ -366,6 +386,7 @@ class NhiemVuWebController extends Controller
             'NgayGiao' => 'required|date',
             'NgayHoanThanh' => 'required|date|after_or_equal:NgayGiao',
             'TrangThai' => 'nullable|string|in:ASSIGNED,IN_PROGRESS,COMPLETED,OVERDUE',
+            'NgayXacNhanHoanThanh' => 'nullable|date|after_or_equal:NgayGiao',
             'TienDo' => 'nullable|integer|min:0|max:100',
             'NoiDungTienDo' => 'nullable|string|max:1000',
             'chu_tri_don_vi_id' => 'nullable|exists:don_vi,MaDonVi',
@@ -431,7 +452,9 @@ class NhiemVuWebController extends Controller
                 'NgayHoanThanh' => $request->NgayHoanThanh,
                 'NgayHoanThanhNhiemVu' => $request->NgayHoanThanh,
                 'TrangThai' => $normalizedStatus,
-                'NgayXacNhanHoanThanh' => $isCompleted ? ($task->NgayXacNhanHoanThanh ?? now()->toDateString()) : null,
+                'NgayXacNhanHoanThanh' => $request->filled('NgayXacNhanHoanThanh')
+                    ? $request->input('NgayXacNhanHoanThanh')
+                    : ($isCompleted ? ($task->NgayXacNhanHoanThanh ?? now()->toDateString()) : null),
             ]);
 
             if ($request->filled('chu_tri_don_vi_id')) {
@@ -584,6 +607,7 @@ class NhiemVuWebController extends Controller
         $tasks = $tasksQuery->get();
 
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $assignableDepartments = RolePermissions::assignableDepartments();
 
         $selectedTaskId = $request->filled('task_id') ? (int) $request->input('task_id') : null;
         $selectedTask = $selectedTaskId ? $tasks->firstWhere('MaNhiemVu', $selectedTaskId) : null;
@@ -639,6 +663,7 @@ class NhiemVuWebController extends Controller
             'assignments',
             'tasks',
             'departments',
+            'assignableDepartments',
             'selectedTaskId',
             'selectedTask',
             'canManageAssignments'

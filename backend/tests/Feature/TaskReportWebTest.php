@@ -333,4 +333,35 @@ class TaskReportWebTest extends TestCase
         $this->assertCount(1, $newReport->taiLieu);
         $this->assertEquals('minh_chung_bo_sung.pdf', $newReport->taiLieu->first()->TenTaiLieu);
     }
+
+    /**
+     * 8. Tệp minh chứng đính kèm báo cáo không chấp nhận định dạng ảnh (.png, .jpg, .jpeg).
+     */
+    public function test_task_report_rejects_image_evidence_attachment(): void
+    {
+        Storage::fake('public');
+
+        $execUser = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($execUser);
+
+        $assignment = PhanCongNhiemVu::where('MaDonVi', $execUser->MaDonVi)
+            ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+            ->firstOrFail();
+
+        $pngFile = UploadedFile::fake()->create('anh_chup_man_hinh.png', 100, 'image/png');
+        $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 40,
+            'NoiDung' => 'Thử đính kèm ảnh làm minh chứng.',
+            'file_minh_chung' => $pngFile,
+        ])->assertSessionHasErrors(['file_minh_chung']);
+
+        $jpgFile = UploadedFile::fake()->create('hinh_minh_chung.jpg', 100, 'image/jpeg');
+        $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $assignment->MaPhanCong,
+            'TienDo' => 40,
+            'NoiDung' => 'Thử đính kèm ảnh JPG làm minh chứng.',
+            'file_minh_chung' => $jpgFile,
+        ])->assertSessionHasErrors(['file_minh_chung']);
+    }
 }

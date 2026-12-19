@@ -184,7 +184,7 @@ class BaoCaoWebController extends Controller
             'TienDo' => 'required|integer|min:0|max:100',
             'NoiDung' => 'required|string',
             'NoiDungKhoKhan' => 'nullable|string',
-            'file_minh_chung' => 'nullable|file|max:20480|extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg',
+            'file_minh_chung' => 'nullable|file|max:20480|extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar',
         ], [
             'MaPhanCong.required' => 'Vui lòng chọn nhiệm vụ cần báo cáo.',
             'TienDo.required' => 'Vui lòng nhập tỷ lệ tiến độ thực hiện.',
@@ -192,7 +192,7 @@ class BaoCaoWebController extends Controller
             'TienDo.max' => 'Tiến độ tối đa là 100%.',
             'NoiDung.required' => 'Vui lòng nhập nội dung chi tiết tiến độ công việc.',
             'file_minh_chung.max' => 'Dung lượng tệp đính kèm không vượt quá 20MB.',
-            'file_minh_chung.extensions' => 'Chỉ chấp nhận tệp minh chứng định dạng PDF, Word, Excel, PowerPoint, ảnh hoặc nén (.zip, .rar).',
+            'file_minh_chung.extensions' => 'Chỉ chấp nhận tệp minh chứng định dạng PDF, Word, Excel, PowerPoint hoặc nén (.zip, .rar); không chấp nhận tệp hình ảnh.',
         ]);
 
         $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($request->MaPhanCong);

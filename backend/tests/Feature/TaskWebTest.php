@@ -31,7 +31,7 @@ class TaskWebTest extends TestCase
     }
 
     /**
-     * 2. Form giao nhiệm vụ mới hiển thị đầy đủ các trường BR-10.
+     * 2. Form tạo nhiệm vụ mới hiển thị đúng 1-1 các thuộc tính lược đồ NHIEM_VU.
      */
     public function test_tasks_create_renders_form(): void
     {
@@ -41,11 +41,13 @@ class TaskWebTest extends TestCase
         $response = $this->get(route('tasks.create'));
 
         $response->assertStatus(200);
-        $response->assertSee('Phân công Nhiệm vụ từ Nghị quyết');
+        $response->assertSee('Giao Nhiệm Vụ Từ Nghị Quyết');
         $response->assertSee('Nghị quyết căn cứ');
-        $response->assertSee('Đơn vị Chủ trì thực hiện (Bắt buộc)');
-        $response->assertSee('Người phụ trách đầu mối');
-        $response->assertSee('Đơn vị Phối hợp thực hiện');
+        $response->assertSee('Tên nhiệm vụ cụ thể');
+        $response->assertSee('Ngày giao nhiệm vụ');
+        $response->assertSee('Hạn hoàn thành');
+        $response->assertSee('Ngày xác nhận hoàn thành');
+        $response->assertDontSee('chu_tri_don_vi_id', false);
     }
 
     /**
@@ -597,5 +599,29 @@ class TaskWebTest extends TestCase
             'TenNguoiPhuTrach' => 'Cán bộ trang phân công',
             'TrangThaiThucHien' => 'Chưa thực hiện',
         ])->assertRedirect(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]));
+    }
+
+    /**
+     * 13. Combobox Đơn vị thực hiện chỉ hiển thị các đơn vị có tài khoản vai trò được phép báo cáo tiến độ
+     *     (EXECUTING_UNIT, RECTOR_OFFICE), tự động ẩn các đơn vị không có tài khoản báo cáo.
+     */
+    public function test_assignment_unit_combobox_only_lists_units_with_reporting_roles(): void
+    {
+        $assignable = \App\Support\RolePermissions::assignableDepartments();
+        $names = $assignable->pluck('TenDonVi')->all();
+
+        $this->assertContains('Khoa Công nghệ Thông tin', $names);
+        $this->assertContains('Văn phòng Hiệu trưởng STU', $names);
+        $this->assertNotContains('Khoa Điện - Điện tử', $names);
+        $this->assertNotContains('Trung tâm CNTT & Truyền thông', $names);
+        $this->assertNotContains('Văn phòng Hội đồng trường', $names);
+
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $this->get(route('tasks.assignments.index'))
+            ->assertOk()
+            ->assertSee('Khoa Công nghệ Thông tin (Đơn vị thực hiện)')
+            ->assertSee('Văn phòng Hiệu trưởng STU (VP Hiệu trưởng)');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\DonVi;
 use App\Models\HoSoTrinh;
 use App\Models\NghiQuyet;
 use App\Models\NoiDungBieuQuyet;
@@ -314,6 +315,9 @@ class NghiQuyetWebController extends Controller
         $meetings = $linkable['meetings'];
         $dossiers = $linkable['dossiers'];
         $votings = $linkable['votings'];
+        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
+            ->orderBy('TenDonVi')
+            ->get();
 
         return view('pages.nghiquyet.chitiet', compact(
             'resolution',
@@ -324,7 +328,8 @@ class NghiQuyetWebController extends Controller
             'executionSummary',
             'meetings',
             'dossiers',
-            'votings'
+            'votings',
+            'departments'
         ));
     }
 

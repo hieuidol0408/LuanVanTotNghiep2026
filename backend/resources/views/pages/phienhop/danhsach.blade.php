@@ -273,7 +273,8 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: var(--color-primary);"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     <strong style="font-size: 13px; color: var(--color-text-main);">1. Thành viên Hội đồng trường tham gia <span style="color: var(--color-danger);">*</span></strong>
-                    <span class="stu-badge stu-badge-info" id="modalSelectedMembersBadge" style="font-size: 11px;">Đã chọn: {{ count($officialMembers ?? []) }}/{{ count($officialMembers ?? []) }}</span>
+                    @php $oldMemberIds = array_map('strval', (array) old('member_ids', [])); @endphp
+                    <span class="stu-badge stu-badge-info" id="modalSelectedMembersBadge" style="font-size: 11px;">Đã chọn: {{ count($oldMemberIds) }}/{{ count($officialMembers ?? []) }}</span>
                 </div>
                 <div style="display: flex; gap: 6px;">
                     <button type="button" class="stu-btn stu-btn-ghost stu-btn-xs" id="modalBtnSelectAll" style="font-size: 11px; padding: 2px 8px;">Chọn tất cả</button>
@@ -285,7 +286,7 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px;">
                     @forelse($officialMembers ?? [] as $m)
                         <label style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-bg-surface); cursor: pointer; transition: all 0.15s ease;">
-                            <input type="checkbox" name="member_ids[]" value="{{ $m->MaThanhVien }}" class="modal-member-cb" checked style="accent-color: var(--color-primary); width: 16px; height: 16px;">
+                            <input type="checkbox" name="member_ids[]" value="{{ $m->MaThanhVien }}" class="modal-member-cb" {{ in_array((string) $m->MaThanhVien, $oldMemberIds, true) ? 'checked' : '' }} style="accent-color: var(--color-primary); width: 16px; height: 16px;">
                             <div style="flex: 1; min-width: 0;">
                                 <div style="font-size: 12px; font-weight: 600; color: var(--color-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     {{ $m->nguoiDung?->HoTen ?? 'Thành viên #' . $m->MaThanhVien }}

@@ -332,7 +332,9 @@ class HoSoTrinhWebController extends Controller
             if (! empty($validated['TrangThai']) && in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])) {
                 $updateData['TrangThai'] = $validated['TrangThai'];
             } elseif ($dossier->TrangThai === 'Chờ bổ sung') {
-                $updateData['TrangThai'] = 'Đầy đủ';
+                // Chống vượt rào khâu thẩm tra: Đơn vị trình cập nhật hồ sơ 'Chờ bổ sung' chỉ chuyển sang
+                // 'Chờ thẩm định lại', tuyệt đối không tự nhảy lên 'Đầy đủ' / 'Đủ điều kiện' để lọt vào Chương trình họp.
+                $updateData['TrangThai'] = 'Chờ thẩm định lại';
             }
 
             $dossier->update($updateData);

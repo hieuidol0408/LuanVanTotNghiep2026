@@ -74,7 +74,7 @@
 
             {{-- Phân rã nhiệm vụ thi hành (Thư ký / Chủ tịch / VP Hiệu trưởng) --}}
             @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
-                <a href="{{ route('tasks.create', ['resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-outline" style="height: 38px;">
+                <a href="{{ route('tasks.index', ['create' => 1, 'resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-outline" style="height: 38px;">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Phân rã nhiệm vụ (BR-10)</span>
                 </a>
@@ -223,7 +223,7 @@
                         <span>Các Nhiệm vụ phân rã thi hành ({{ $totalTasks }})</span>
                     </h3>
                     @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
-                        <a href="{{ route('tasks.create', ['resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-secondary stu-btn-sm">
+                        <a href="{{ route('tasks.index', ['create' => 1, 'resolution_id' => $resolution->MaNghiQuyet]) }}" class="stu-btn stu-btn-secondary stu-btn-sm">
                             + Giao nhiệm vụ mới
                         </a>
                     @endif

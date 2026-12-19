@@ -39,40 +39,6 @@
         </div>
     </div>
 
-    {{-- Thanh 3 Form chuẩn Lược đồ quan hệ: NHIEM_VU -> PHAN_CONG_NHIEM_VU -> BAO_CAO --}}
-    <div class="stu-card stu-mb-6" style="padding: 14px 18px; border-radius: 12px; border: 1px solid #dbeafe; background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: stretch;">
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <div>
-                    <div style="font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">Biểu mẫu 1 • Bảng NHIEM_VU</div>
-                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Khởi tạo Nhiệm vụ từ Nghị quyết</div>
-                </div>
-                @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
-                    <button type="button" class="stu-btn stu-btn-primary stu-btn-sm" data-modal-open="createTaskModal" style="white-space: nowrap;">+ Tạo NV</button>
-                @endif
-            </div>
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <div>
-                    <div style="font-size: 11px; font-weight: 800; color: #0f766e; text-transform: uppercase;">Biểu mẫu 2 • Bảng PHAN_CONG_NHIEM_VU</div>
-                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Gán Đơn vị Chủ trì / Phối hợp</div>
-                </div>
-                @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
-                    <div style="display: flex; gap: 6px;">
-                        <button type="button" class="stu-btn stu-btn-secondary stu-btn-sm" data-modal-open="assignUnitModal" style="white-space: nowrap;">+ Phân công</button>
-                        <a href="{{ route('tasks.assignments.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" title="Mở trang Phân công nhiệm vụ">DS</a>
-                    </div>
-                @endif
-            </div>
-            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <div>
-                    <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase;">Biểu mẫu 3 • Bảng BAO_CAO</div>
-                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Báo cáo Tiến độ &amp; Minh chứng</div>
-                </div>
-                <a href="{{ route('task-reports.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="white-space: nowrap; border: 1px solid #cbd5e1;">Xem Báo cáo</a>
-            </div>
-        </div>
-    </div>
-
     {{-- Banner Cảnh báo Nhiệm vụ Sắp đến hạn / Quá hạn --}}
     @if(($overdueTasks ?? 0) > 0 || ($dueSoonTasks ?? 0) > 0)
         <div class="stu-card stu-mb-6" style="padding: 14px 20px; border-radius: 12px; border: 1px solid {{ ($overdueTasks ?? 0) > 0 ? '#fecaca' : '#fde68a' }}; background: {{ ($overdueTasks ?? 0) > 0 ? '#fef2f2' : '#fffbeb' }}; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
@@ -628,8 +594,8 @@
     </div>
 </div>
 
-<!-- MODAL FORM LƠ LỬNG: PHÂN CÔNG NHIỆM VỤ MỚI -->
-<x-hop-thoai id="createTaskModal" title="Phân Công Nhiệm Vụ Từ Nghị Quyết (BR-10)" size="lg">
+<!-- MODAL FORM LƠ LỬNG: GIAO NHIỆM VỤ TỪ NGHỊ QUYẾT -->
+<x-hop-thoai id="createTaskModal" title="Giao Nhiệm Vụ Từ Nghị Quyết" size="lg">
     <form method="POST" action="{{ route('tasks.store') }}" id="modalCreateTaskForm">
         @csrf
 
@@ -661,7 +627,7 @@
         {{-- 2. Tên nhiệm vụ --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Tên nhiệm vụ phân công <span style="color: var(--color-danger);">*</span>
+                Tên nhiệm vụ <span style="color: var(--color-danger);">*</span>
             </label>
             <input 
                 type="text" 
@@ -674,46 +640,26 @@
             >
         </div>
 
-        {{-- 3. Đơn vị chủ trì & Người phụ trách đầu mối --}}
+        {{-- 3. Nội dung nhiệm vụ --}}
+        <div class="stu-form-group" style="margin-bottom: 14px;">
+            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                Nội dung nhiệm vụ <span style="color: var(--color-danger);">*</span>
+            </label>
+            <textarea 
+                name="NoiDung" 
+                rows="3" 
+                class="stu-form-control @error('NoiDung') is-invalid @enderror" 
+                placeholder="Yêu cầu kết quả đầu ra, các mốc thời gian cụ thể..."
+                required
+                style="font-size: 13px;"
+            >{{ old('NoiDung') }}</textarea>
+        </div>
+
+        {{-- 4. Ngày giao & Ngày hoàn thành --}}
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
             <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Đơn vị chủ trì thực hiện <span style="color: var(--color-danger);">*</span>
-                </label>
-                <select name="chu_tri_don_vi_id" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                    <option value="">-- Chọn đơn vị chủ trì --</option>
-                    @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id') == $dept->MaDonVi ? 'selected' : '' }}>{{ $dept->TenDonVi }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="stu-form-group" style="margin-bottom: 0;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
-                </label>
-                <input 
-                    type="text" 
-                    name="chu_tri_nguoi_phu_trach" 
-                    value="{{ old('chu_tri_nguoi_phu_trach') }}"
-                    class="stu-form-control" 
-                    placeholder="Họ tên Trưởng đơn vị / Người phụ trách..."
-                    required
-                    style="height: 38px; font-size: 13px;"
-                >
-            </div>
-        </div>
-
-        {{-- 4. Ghi chú: Đơn vị phối hợp gán riêng tại biểu mẫu PHAN_CONG_NHIEM_VU --}}
-        <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary);">
-            <strong>Phân công Đơn vị phối hợp:</strong> Thực hiện tại biểu mẫu riêng <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> sau khi khởi tạo nhiệm vụ (hệ thống tự động chặn trùng với Đơn vị chủ trì).
-        </div>
-
-        {{-- 5. Thời gian thực hiện (Ngày giao & Hạn hoàn thành) --}}
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
-            <div class="stu-form-group" style="margin-bottom: 0;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Ngày giao nhiệm vụ <span style="color: var(--color-danger);">*</span>
+                    Ngày giao <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input 
                     type="date" 
@@ -727,7 +673,7 @@
 
             <div class="stu-form-group" style="margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Thời hạn hoàn thành <span style="color: var(--color-danger);">*</span>
+                    Ngày hoàn thành (Hạn chót) <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input 
                     type="date" 
@@ -740,19 +686,37 @@
             </div>
         </div>
 
-        {{-- 6. Mô tả chi tiết --}}
-        <div class="stu-form-group" style="margin-bottom: 14px;">
-            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Mô tả chi tiết nội dung nhiệm vụ <span style="color: var(--color-danger);">*</span>
-            </label>
-            <textarea 
-                name="NoiDung" 
-                rows="3" 
-                class="stu-form-control @error('NoiDung') is-invalid @enderror" 
-                placeholder="Yêu cầu kết quả đầu ra, các mốc thời gian cụ thể..."
-                required
-                style="font-size: 13px;"
-            >{{ old('NoiDung') }}</textarea>
+        {{-- 5. Trạng thái & Ngày xác nhận hoàn thành (khớp 1-1 lược đồ NHIEM_VU) --}}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+            <div class="stu-form-group" style="margin-bottom: 0;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                    Trạng thái
+                </label>
+                <select name="TrangThai" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    <option value="ASSIGNED" {{ old('TrangThai', 'ASSIGNED') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện</option>
+                    <option value="IN_PROGRESS" {{ old('TrangThai') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
+                    <option value="COMPLETED" {{ old('TrangThai') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
+                </select>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 0;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                    Ngày xác nhận hoàn thành
+                </label>
+                <input 
+                    type="date" 
+                    name="NgayXacNhanHoanThanh" 
+                    value="{{ old('NgayXacNhanHoanThanh') }}"
+                    class="stu-form-control" 
+                    style="height: 38px; font-size: 13px;"
+                >
+                <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">Để trống khi tạo mới; tự động chốt khi nghiệm thu đạt 100%.</div>
+            </div>
+        </div>
+
+        {{-- Ghi chú chuẩn lược đồ quan hệ --}}
+        <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 6px; font-size: 12px; color: var(--color-text-secondary);">
+            <strong>Phân công Đơn vị thực hiện:</strong> Sau khi lưu nhiệm vụ, vào biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để gán Đơn vị Chủ trì / Phối hợp và Tên người phụ trách.
         </div>
 
         <!-- Footer buttons -->
@@ -793,8 +757,10 @@
                         </label>
                         <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                             <option value="">-- Chọn đơn vị --</option>
-                            @foreach($departments as $dept)
-                                <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
+                            @foreach(($assignableDepartments ?? $departments) as $dept)
+                                <option value="{{ $dept->MaDonVi }}">
+                                    {{ $dept->TenDonVi }}{{ ! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -824,7 +790,7 @@
 
                     <div class="stu-form-group" style="margin-bottom: 16px;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                            Tên người phụ trách <span style="color: var(--color-danger);">*</span>
                         </label>
                         <input type="text" name="TenNguoiPhuTrach" required class="stu-form-control" placeholder="Họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
                     </div>

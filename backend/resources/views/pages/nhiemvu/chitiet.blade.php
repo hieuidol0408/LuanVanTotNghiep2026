@@ -40,7 +40,7 @@
                 <span style="font-weight: 800; color: var(--color-primary); font-size: 13px; background: rgba(0, 43, 91, 0.08); padding: 3px 10px; border-radius: var(--radius-sm); letter-spacing: 0.5px;">
                     #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
                 </span>
-                <x-nhan-trang-thai :status="$task->normalizedStatusKey()" />
+                <x-nhan-trang-thai :status="$isCompleted ? 'Đã hoàn thành' : $task->normalizedStatusKey()" />
                 @if($task->isCompletedLate())
                     <span class="stu-badge stu-badge-warning" style="font-size: 11px; padding: 2px 8px;">
                         <i class="bi bi-exclamation-triangle me-1"></i> {{ $alertInfo['label'] ?? 'Hoàn thành trễ hạn' }}
@@ -81,6 +81,13 @@
                         {{ $task->NgayHoanThanh ? \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') : '--' }}
                     </span>
                 </span>
+                @if($task->NgayXacNhanHoanThanh)
+                    <span style="color: var(--color-success);">
+                        <i class="bi bi-patch-check-fill me-1"></i>
+                        <strong>Xác nhận hoàn thành:</strong>
+                        {{ \Carbon\Carbon::parse($task->NgayXacNhanHoanThanh)->format('d/m/Y') }}
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -181,8 +188,8 @@
                     {{ $task->NoiDung ?: 'Chưa có mô tả chi tiết cho nhiệm vụ này.' }}
                 </div>
 
-                {{-- Hộp thông tin căn cứ & Thời hạn cân đối 3 cột --}}
-                <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; background: var(--color-bg-subtle); border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 18px; align-items: start;">
+                {{-- Hộp thông tin căn cứ & Thời hạn cân đối 4 cột (khớp đầy đủ cột ngày bảng NHIEM_VU) --}}
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; background: var(--color-bg-subtle); border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 18px; align-items: start;">
                     <div>
                         <div style="font-size: 11.5px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 4px;">Nghị quyết căn cứ:</div>
                         @if($task->nghiQuyet)
@@ -210,6 +217,20 @@
                         </div>
                         @if($isOverdue)
                             <div style="font-size: 11px; color: var(--color-danger); margin-top: 2px; font-weight: 600;">Đã quá hạn</div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <div style="font-size: 11.5px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 4px;">Ngày xác nhận hoàn thành:</div>
+                        @if($task->NgayXacNhanHoanThanh)
+                            <div style="font-size: 14px; font-weight: 700; color: var(--color-success);">
+                                {{ \Carbon\Carbon::parse($task->NgayXacNhanHoanThanh)->format('d/m/Y') }}
+                            </div>
+                            <div style="font-size: 11px; color: {{ $task->isCompletedLate() ? '#b45309' : 'var(--color-success)' }}; margin-top: 2px; font-weight: 600;">
+                                {{ $task->isCompletedLate() ? 'Hoàn thành trễ hạn' : 'Đúng hạn quy định' }}
+                            </div>
+                        @else
+                            <div style="font-size: 13px; font-weight: 600; color: var(--color-text-muted);">Chưa xác nhận</div>
                         @endif
                     </div>
                 </div>
@@ -429,9 +450,11 @@
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị thực hiện <span style="color: var(--color-danger);">*</span></label>
                 <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                    <option value="">-- Chọn đơn vị --</option>
-                    @foreach($departments ?? [] as $dept)
-                        <option value="{{ $dept->MaDonVi }}">{{ $dept->TenDonVi }}</option>
+                    <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
+                    @foreach(($assignableDepartments ?? $departments ?? []) as $dept)
+                        <option value="{{ $dept->MaDonVi }}">
+                            {{ $dept->TenDonVi }}{{ ! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '' }}
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -455,7 +478,7 @@
             </div>
 
             <div class="stu-form-group" style="margin-bottom: 16px;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span></label>
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Tên người phụ trách <span style="color: var(--color-danger);">*</span></label>
                 <input type="text" name="TenNguoiPhuTrach" required class="stu-form-control" placeholder="Họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
             </div>
 
@@ -544,33 +567,17 @@
                 </div>
             </div>
 
-            @if(isset($departments) && $departments->isNotEmpty())
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
-                    <div class="stu-form-group" style="margin-bottom: 0;">
-                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị chủ trì</label>
-                        <select name="chu_tri_don_vi_id" id="edit_lead_unit_select" class="stu-form-control" style="height: 38px; font-size: 13px;">
-                            @foreach($departments as $dept)
-                                <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id', $leadAssignment?->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>
-                                    {{ $dept->TenDonVi }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Ngày xác nhận hoàn thành</label>
+                <input type="date" name="NgayXacNhanHoanThanh"
+                       value="{{ old('NgayXacNhanHoanThanh', $task->NgayXacNhanHoanThanh ? \Carbon\Carbon::parse($task->NgayXacNhanHoanThanh)->format('Y-m-d') : '') }}"
+                       class="stu-form-control" style="height: 38px; font-size: 13px;">
+            </div>
 
-                    <div class="stu-form-group" style="margin-bottom: 0;">
-                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Người phụ trách đầu mối</label>
-                        <input type="text" name="chu_tri_nguoi_phu_trach"
-                               value="{{ old('chu_tri_nguoi_phu_trach', $leadAssignment?->TenNguoiPhuTrach) }}"
-                               class="stu-form-control" style="height: 38px; font-size: 13px;"
-                               placeholder="Họ tên người phụ trách...">
-                    </div>
-                </div>
-
-                <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-                    <span><strong>Đơn vị phối hợp:</strong> Quản lý tách riêng tại biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để đúng lược đồ quan hệ CSDL.</span>
-                    <a href="{{ route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]) }}" class="stu-btn stu-btn-outline stu-btn-xs" style="white-space: nowrap;">Mở Phân công nhiệm vụ &rarr;</a>
-                </div>
-            @endif
+            <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <span><strong>Đơn vị Chủ trì / Phối hợp &amp; Tên người phụ trách:</strong> Quản lý tách riêng tại biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong>.</span>
+                <a href="{{ route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]) }}" class="stu-btn stu-btn-outline stu-btn-xs" style="white-space: nowrap;">Mở Phân công nhiệm vụ &rarr;</a>
+            </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-border); padding-top: 14px; margin-top: 16px;">
                 <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
@@ -634,7 +641,7 @@
                 </label>
                 <input type="file" name="file_minh_chung" 
                        class="stu-form-control" 
-                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar"
                        style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
             </div>
         </div>

@@ -309,7 +309,7 @@
                         <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Trạng thái hồ sơ</label>
                         @php $curStatus = old('TrangThai', $dossier->TrangThai); @endphp
                         <select name="TrangThai" class="stu-form-control">
-                            @foreach(['Mới tạo', 'Đầy đủ', 'Chờ bổ sung', 'Đủ điều kiện'] as $st)
+                            @foreach(['Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'Đầy đủ', 'Đủ điều kiện'] as $st)
                                 <option value="{{ $st }}" {{ $curStatus === $st ? 'selected' : '' }}>{{ $st }}</option>
                             @endforeach
                         </select>
