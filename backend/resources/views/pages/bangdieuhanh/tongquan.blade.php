@@ -98,6 +98,34 @@
         </div>
     </div>
 
+    @if($canMeetings && isset($overdueUnendedMeetings) && $overdueUnendedMeetings->isNotEmpty())
+        <div class="stu-card" style="padding: 14px 18px; margin-bottom: 16px; border-radius: 12px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; background: #fef2f2;">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 260px;">
+                    <i class="bi bi-exclamation-triangle-fill" style="color: #dc2626; font-size: 18px; margin-top: 2px;"></i>
+                    <div>
+                        <div style="font-size: 13px; font-weight: 800; color: #991b1b;">
+                            Cảnh báo phiên họp đã quá ngày nhưng chưa kết thúc ({{ $overdueUnendedMeetings->count() }} phiên)
+                        </div>
+                        <div style="font-size: 12px; color: #7f1d1d; margin-top: 3px; line-height: 1.5;">
+                            @foreach($overdueUnendedMeetings as $om)
+                                <span style="display: inline-block; margin-right: 10px;">
+                                    <a href="{{ route('meetings.show', $om->MaPhienHop) }}" style="color: #991b1b; font-weight: 700; text-decoration: underline;">
+                                        #{{ $om->MaPhienHop }} {{ $om->TenPhienHop }}
+                                    </a>
+                                    ({{ $om->NgayHop ? date('d/m/Y', strtotime($om->NgayHop)) : '--' }})
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                <a href="{{ route('meetings.index') }}" class="stu-btn stu-btn-danger stu-btn-sm" style="white-space: nowrap;">
+                    <span>Kiểm tra &amp; Kết thúc phiên</span>
+                </a>
+            </div>
+        </div>
+    @endif
+
     {{-- 2. HÀNG 4 THẺ KPI CỐT LÕI --}}
     <div class="stu-dash-kpi-grid">
         @if($canMeetings)

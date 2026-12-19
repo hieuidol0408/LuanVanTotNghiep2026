@@ -192,10 +192,26 @@
                     {{ $agenda->NoiDung ?: ($dossier?->TieuDe ?: '—') }}
                 </div>
                 @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
-                    <div style="margin-top: 4px;">
-                        <span class="stu-badge stu-badge-success" style="font-size: 10px; padding: 1px 6px;">
-                            <i class="bi bi-check2-square"></i> {{ $agenda->noiDungBieuQuyet->count() }} biểu quyết
-                        </span>
+                    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 4px;">
+                        @foreach($agenda->noiDungBieuQuyet->sortBy('MaNoiDung') as $bq)
+                            @php
+                                $bqResultLabel = $bq->KetQua ?: ($bq->TrangThai ?: 'Chưa mở');
+                                $bqPillStyle = match (true) {
+                                    in_array($bq->KetQua, ['Đã thông qua', 'PASSED'], true) => 'background:#dcfce7;color:#166534;border:1px solid #86efac;',
+                                    in_array($bq->KetQua, ['Không thông qua', 'REJECTED', 'FAILED'], true) => 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;',
+                                    $bq->KetQua === 'Chờ quyết định' => 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;',
+                                    in_array($bq->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở'], true) => 'background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;',
+                                    default => 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;',
+                                };
+                            @endphp
+                            <a href="{{ route('votes.show', $bq->MaNoiDung) }}"
+                               title="Xem chi tiết biểu quyết: {{ $bq->NoiDung }}"
+                               style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; width: fit-content; max-width: 100%; {{ $bqPillStyle }}">
+                                <span>#BQ-{{ $bq->MaNoiDung }}</span>
+                                <span>&bull; {{ $bqResultLabel }}</span>
+                                <span style="opacity: 0.75;">&rarr;</span>
+                            </a>
+                        @endforeach
                     </div>
                 @endif
             </td>

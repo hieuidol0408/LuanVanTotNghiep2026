@@ -132,6 +132,7 @@ class BangDieuHanhWebController extends Controller
             $recentDossiersQuery->where('MaDonVi', $deptId);
         }
         $recentDossiers = $recentDossiersQuery->take(4)->get();
+        $overdueUnendedMeetings = PhienHop::overdueUnended()->orderBy('NgayHop', 'asc')->get();
 
         // 7. GÓI DỮ LIỆU CHUYỂN QUA VIEW
         $kpi = [
@@ -154,6 +155,7 @@ class BangDieuHanhWebController extends Controller
             'user',
             'kpi',
             'upcomingMeetings',
+            'overdueUnendedMeetings',
             'recentResolutions',
             'recentDossiers',
             'trackedTasks',

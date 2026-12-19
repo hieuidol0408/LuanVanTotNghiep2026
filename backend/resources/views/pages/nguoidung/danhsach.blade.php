@@ -15,10 +15,20 @@
             <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Danh sách tài khoản và vai trò trong hệ thống Quản lý Hội đồng trường STU</p>
         </div>
         @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
-            <button type="button" class="stu-btn stu-btn-primary" data-modal-open="addUserModal" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; box-shadow: 0 2px 4px rgba(0, 58, 140, 0.2);">
-                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Thêm người dùng mới</span>
-            </button>
+            <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap;">
+                <a href="{{ route('departments.index') }}" class="stu-btn stu-btn-outline" style="height: 38px;">
+                    <i class="bi bi-building"></i>
+                    <span>Đơn vị</span>
+                </a>
+                <a href="{{ route('roles.index') }}" class="stu-btn stu-btn-outline" style="height: 38px;">
+                    <i class="bi bi-shield-lock"></i>
+                    <span>Vai trò</span>
+                </a>
+                <button type="button" class="stu-btn stu-btn-primary" data-modal-open="addUserModal" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; box-shadow: 0 2px 4px rgba(0, 58, 140, 0.2);">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>Thêm người dùng mới</span>
+                </button>
+            </div>
         @endif
     </div>
 

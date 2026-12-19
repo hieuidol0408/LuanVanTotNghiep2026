@@ -3,6 +3,7 @@
 namespace App\Models;
 
 
+use App\Models\Concerns\AssignsSequentialId;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class TaiLieu extends Model
 {
+    use AssignsSequentialId;
     use SoftDeletes;
+
+    public $incrementing = false;
 
     protected $table = 'tai_lieu';
     protected $primaryKey = 'MaTaiLieu';

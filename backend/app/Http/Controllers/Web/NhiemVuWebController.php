@@ -152,7 +152,7 @@ class NhiemVuWebController extends Controller
                     if ($isExecutingUnit && $user->MaDonVi) {
                         $q->whereHas('phanCongNhiemVu', fn ($sub) => $sub->where('MaDonVi', $user->MaDonVi));
                     }
-                    $q->with('phanCongNhiemVu.baoCao');
+                    $q->with(['phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao']);
                 },
             ])
             ->whereHas('nhiemVu', function ($q) use ($isExecutingUnit, $user) {
@@ -180,7 +180,8 @@ class NhiemVuWebController extends Controller
             'dueSoonTasks',
             'overdueTasksList',
             'dueSoonTasksList',
-            'resolutionSummaries'
+            'resolutionSummaries',
+            'allScopedTasks'
         ));
     }
 
@@ -234,6 +235,15 @@ class NhiemVuWebController extends Controller
             'chu_tri_don_vi_id.required' => 'Mỗi nhiệm vụ phải có ít nhất 1 đơn vị Chủ trì thực hiện (BR-10).',
             'chu_tri_nguoi_phu_trach.required' => 'Vui lòng nhập tên người phụ trách đầu mối phía đơn vị chủ trì.',
         ]);
+
+        if ($request->filled('phoi_hop_don_vi_ids')) {
+            $coopIds = array_map('intval', (array) $request->input('phoi_hop_don_vi_ids', []));
+            if (in_array((int) $request->input('chu_tri_don_vi_id'), $coopIds, true)) {
+                return back()->withInput()->withErrors([
+                    'phoi_hop_don_vi_ids' => 'Đơn vị phối hợp không được trùng với Đơn vị chủ trì thực hiện nhiệm vụ.',
+                ]);
+            }
+        }
 
         $trimmedTaskName = trim((string) $request->TenNhiemVu);
         if (DuplicateNameChecker::exists(NhiemVu::query(), 'TenNhiemVu', $trimmedTaskName)) {
@@ -365,6 +375,19 @@ class NhiemVuWebController extends Controller
         ], [
             'NoiDung.required' => 'Vui lòng nhập mô tả chi tiết nội dung nhiệm vụ.',
         ]);
+
+        $effectiveLeadUnitId = $request->filled('chu_tri_don_vi_id')
+            ? (int) $request->input('chu_tri_don_vi_id')
+            : (int) ($task->phanCongNhiemVu->firstWhere('VaiTroThucHien', 'CHỦ TRÌ')?->MaDonVi ?? 0);
+
+        if ($effectiveLeadUnitId > 0 && $request->filled('phoi_hop_don_vi_ids')) {
+            $coopIds = array_map('intval', (array) $request->input('phoi_hop_don_vi_ids', []));
+            if (in_array($effectiveLeadUnitId, $coopIds, true)) {
+                return back()->withInput()->withErrors([
+                    'phoi_hop_don_vi_ids' => 'Đơn vị phối hợp không được trùng với Đơn vị chủ trì thực hiện nhiệm vụ.',
+                ]);
+            }
+        }
 
         $oldProgress = $task->currentProgress();
         $wasCompleted = $task->isCompleted();
@@ -648,6 +671,19 @@ class NhiemVuWebController extends Controller
         $normalizedRole = in_array(mb_strtoupper($validated['VaiTroThucHien'], 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)
             ? 'CHỦ TRÌ'
             : 'PHỐI HỢP';
+
+        if ($normalizedRole === 'PHỐI HỢP') {
+            $isCurrentLead = PhanCongNhiemVu::where('MaNhiemVu', $validated['MaNhiemVu'])
+                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                ->where('MaDonVi', $validated['MaDonVi'])
+                ->exists();
+            if ($isCurrentLead) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['MaDonVi' => 'Đơn vị này đã là Đơn vị Chủ trì của nhiệm vụ, không được phân công trùng làm Đơn vị Phối hợp.'])
+                    ->with('error', 'Đơn vị phối hợp không được trùng với Đơn vị chủ trì thực hiện nhiệm vụ.');
+            }
+        }
 
         DB::transaction(function () use ($validated, $normalizedRole) {
             // Nếu gán đơn vị chủ trì mới và đã có đơn vị chủ trì khác, chuyển chủ trì cũ thành phối hợp hoặc cập nhật đúng đơn vị

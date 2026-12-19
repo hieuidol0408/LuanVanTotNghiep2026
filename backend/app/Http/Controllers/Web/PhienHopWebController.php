@@ -99,8 +99,9 @@ class PhienHopWebController extends Controller
 
         $officialMembers = ThanhVienHdt::with(['nguoiDung.donVi'])->get();
         $existingGuests = KhachMoi::orderBy('HoTen')->get();
+        $overdueUnendedMeetings = PhienHop::overdueUnended()->orderBy('NgayHop', 'asc')->get();
 
-        return view('pages.phienhop.danhsach', compact('meetings', 'years', 'role', 'officialMembers', 'existingGuests'));
+        return view('pages.phienhop.danhsach', compact('meetings', 'years', 'role', 'officialMembers', 'existingGuests', 'overdueUnendedMeetings'));
     }
 
     /**
@@ -489,10 +490,25 @@ class PhienHopWebController extends Controller
             'khachMoiPhienHop.khachMoi',
             'chuongTrinhHop.hoSoTrinh.donVi',
             'chuongTrinhHop.hoSoTrinh.nguoiDung',
+            'chuongTrinhHop.hoSoTrinh.taiLieu',
             'chuongTrinhHop.nguoiDung.vaiTro',
-            'taiLieu',
+            'chuongTrinhHop.noiDungBieuQuyet',
+            'taiLieu.hoSoTrinh',
             'noiDungBieuQuyet.ketQuaBieuQuyet',
         ])->findOrFail($id);
+
+        // Danh sách hồ sơ trình đã được đưa vào Chương trình họp của phiên này (kèm tài liệu gốc của từng hồ sơ)
+        $meetingDossiers = $meeting->chuongTrinhHop
+            ->sortBy('ThuTu')
+            ->filter(fn ($agenda) => $agenda->hoSoTrinh !== null)
+            ->unique('MaHoSo')
+            ->map(function ($agenda) {
+                $dossier = $agenda->hoSoTrinh;
+                $dossier->agenda_order = $agenda->ThuTu;
+                $dossier->agenda_content = $agenda->NoiDung ?: $dossier->TieuDe;
+                return $dossier;
+            })
+            ->values();
 
         // Danh sách nghị quyết thuộc phiên họp này
         $resolutions = NghiQuyet::where('MaPhienHop', $id)->get();
@@ -537,6 +553,7 @@ class PhienHopWebController extends Controller
             'availableMembers',
             'availableGuests',
             'availableDossiers',
+            'meetingDossiers',
             'votingSummaries',
             'role'
         ));
@@ -1036,9 +1053,12 @@ class PhienHopWebController extends Controller
     }
 
     /**
-     * [BR-05] Tải lên tài liệu phiên họp độc lập với hồ sơ trình (POST /meetings/{id}/documents).
-     * Công dụng: Validate định dạng/20MB, chống trùng TenTaiLieu trong cùng phiên họp,
-     * lưu tệp vào `storage/app/public/documents/meetings` và gắn liên kết vào `tai_lieu_phien_hop`.
+     * Tải lên tài liệu mới hoặc gắn tài liệu từ Hồ sơ trình thuộc Chương trình họp vào Phiên họp
+     * (POST /meetings/{id}/documents — liên kết TAI_LIEU_PHIEN_HOP ↔ TAI_LIEU_HO_SO).
+     * Công dụng:
+     * - Chế độ `from_dossier`: Chọn các tài liệu sẵn có từ Hồ sơ trình thuộc chương trình họp của phiên này để gắn vào phiên họp.
+     * - Chế độ `upload_new` (mặc định): Validate định dạng/20MB, chống trùng TenTaiLieu trong cùng phiên họp,
+     *   lưu tệp vào `storage/app/public/documents/meetings`, gắn vào `tai_lieu_phien_hop` và gắn luôn vào `tai_lieu_ho_so` nếu chọn `MaHoSo`.
      */
     public function uploadDocument(Request $request, int|string $id): RedirectResponse
     {
@@ -1047,6 +1067,79 @@ class PhienHopWebController extends Controller
             return back()->with('error', 'Từ chối quyền thao tác.');
         }
 
+        $meeting = PhienHop::with('chuongTrinhHop')->findOrFail($id);
+        $meetingDossierIds = $meeting->chuongTrinhHop->pluck('MaHoSo')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all();
+        $docSource = (string) $request->input('doc_source', 'upload_new');
+
+        // CHẾ ĐỘ 1: Gắn tài liệu có sẵn từ Hồ sơ trình đã đưa vào Chương trình họp
+        if ($docSource === 'from_dossier') {
+            $validator = Validator::make($request->all(), [
+                'MaHoSo' => ['required', 'integer', 'exists:ho_so_trinh,MaHoSo'],
+                'selected_doc_ids' => ['required', 'array', 'min:1'],
+                'selected_doc_ids.*' => ['integer', 'exists:tai_lieu,MaTaiLieu'],
+            ], [
+                'MaHoSo.required' => 'Vui lòng chọn Hồ sơ trình trong chương trình họp.',
+                'selected_doc_ids.required' => 'Vui lòng chọn ít nhất 01 tài liệu của hồ sơ để gắn vào phiên họp.',
+                'selected_doc_ids.min' => 'Vui lòng chọn ít nhất 01 tài liệu của hồ sơ để gắn vào phiên họp.',
+            ]);
+
+            if ($validator->fails()) {
+                return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs', 'upload_doc' => 1])
+                    ->withErrors($validator)
+                    ->withInput();
+            }
+
+            $dossierId = (int) $request->input('MaHoSo');
+            if (! in_array($dossierId, $meetingDossierIds, true)) {
+                $errMsg = 'Hồ sơ trình được chọn chưa có trong Chương trình họp của phiên này.';
+                return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs', 'upload_doc' => 1])
+                    ->withInput()
+                    ->with('error', $errMsg)
+                    ->withErrors(['MaHoSo' => $errMsg]);
+            }
+
+            $dossier = HoSoTrinh::findOrFail($dossierId);
+            $validDocIds = DB::table('tai_lieu_ho_so')
+                ->where('MaHoSo', $dossierId)
+                ->pluck('MaTaiLieu')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
+            $requestedIds = collect($request->input('selected_doc_ids', []))
+                ->map(fn ($v) => (int) $v)
+                ->unique()
+                ->values();
+
+            $invalidIds = $requestedIds->reject(fn ($docId) => in_array($docId, $validDocIds, true));
+            if ($invalidIds->isNotEmpty()) {
+                $errMsg = 'Có tài liệu không thuộc Hồ sơ trình đã chọn. Vui lòng kiểm tra lại.';
+                return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs', 'upload_doc' => 1])
+                    ->withInput()
+                    ->with('error', $errMsg)
+                    ->withErrors(['selected_doc_ids' => $errMsg]);
+            }
+
+            $attachedCount = 0;
+            foreach ($requestedIds as $docId) {
+                $inserted = DB::table('tai_lieu_phien_hop')->insertOrIgnore([
+                    'MaTaiLieu' => $docId,
+                    'MaPhienHop' => $meeting->MaPhienHop,
+                ]);
+                if ($inserted > 0) {
+                    $attachedCount++;
+                }
+            }
+
+            if ($attachedCount === 0) {
+                return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs'])
+                    ->with('warning', "Các tài liệu đã chọn của hồ sơ {$dossier->ma_ho_so_hien_thi} đã được gắn trong phiên họp này trước đó.");
+            }
+
+            return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs'])
+                ->with('success', "Đã gắn {$attachedCount} tài liệu từ Hồ sơ trình {$dossier->ma_ho_so_hien_thi} (Mã HS #{$dossier->MaHoSo}) vào phiên họp thành công.");
+        }
+
+        // CHẾ ĐỘ 2: Tải lên tập tin mới cho phiên họp (có thể gắn kèm Mã hồ sơ trình thuộc chương trình họp)
         // Kiểm tra lỗi upload từ phía PHP trước khi validate
         $uploaded = $request->file('file');
         if ($uploaded instanceof \Illuminate\Http\UploadedFile && ! $uploaded->isValid()) {
@@ -1069,10 +1162,12 @@ class PhienHopWebController extends Controller
         $validator = Validator::make($request->all(), [
             'TenTaiLieu' => ['required', 'string', 'max:255'],
             'LoaiTaiLieu' => ['required', 'string', 'max:100'],
+            'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'file' => ['required', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx'],
         ], [
             'TenTaiLieu.required' => 'Vui lòng nhập tên tài liệu phiên họp.',
             'LoaiTaiLieu.required' => 'Vui lòng chọn phân loại tài liệu.',
+            'MaHoSo.exists' => 'Hồ sơ trình liên kết không tồn tại trong hệ thống.',
             'file.required' => 'Vui lòng chọn tập tin tài liệu đính kèm.',
             'file.file' => 'Tập tin tải lên không hợp lệ.',
             'file.uploaded' => 'Tập tin tải lên thất bại! Dung lượng tệp có thể vượt quá cấu hình của máy chủ hoặc đường truyền bị ngắt quãng.',
@@ -1088,6 +1183,16 @@ class PhienHopWebController extends Controller
         }
 
         $validated = $validator->validated();
+        $linkedDossierId = ! empty($validated['MaHoSo']) ? (int) $validated['MaHoSo'] : null;
+
+        if ($linkedDossierId !== null && ! in_array($linkedDossierId, $meetingDossierIds, true)) {
+            $errMsg = 'Chỉ được gắn tài liệu với Hồ sơ trình đã có trong Chương trình họp của phiên này.';
+            return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs', 'upload_doc' => 1])
+                ->withInput()
+                ->with('error', $errMsg)
+                ->withErrors(['MaHoSo' => $errMsg]);
+        }
+
         $trimmedDocTitle = trim($validated['TenTaiLieu']);
 
         $meetingDocQuery = TaiLieu::whereHas('phienHop', fn ($q) => $q->where('phien_hop.MaPhienHop', $id));
@@ -1118,15 +1223,28 @@ class PhienHopWebController extends Controller
         // Liên kết vào bảng trung gian tai_lieu_phien_hop (Khóa chính kép)
         DB::table('tai_lieu_phien_hop')->insertOrIgnore([
             'MaTaiLieu' => $taiLieu->MaTaiLieu,
-            'MaPhienHop' => $id,
+            'MaPhienHop' => $meeting->MaPhienHop,
         ]);
 
+        // Nếu tài liệu gắn với Hồ sơ trình trong chương trình họp -> đồng bộ liên kết vào tai_lieu_ho_so
+        $dossierSuffix = '';
+        if ($linkedDossierId !== null) {
+            DB::table('tai_lieu_ho_so')->insertOrIgnore([
+                'MaTaiLieu' => $taiLieu->MaTaiLieu,
+                'MaHoSo' => $linkedDossierId,
+            ]);
+            $linkedDossier = HoSoTrinh::find($linkedDossierId);
+            if ($linkedDossier) {
+                $dossierSuffix = " và gắn vào Hồ sơ trình {$linkedDossier->ma_ho_so_hien_thi} (Mã HS #{$linkedDossier->MaHoSo})";
+            }
+        }
+
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs'])
-            ->with('success', "Tải lên tài liệu \"{$taiLieu->TenTaiLieu}\" cho phiên họp thành công (Tuân thủ BR-05).");
+            ->with('success', "Tải lên tài liệu \"{$taiLieu->TenTaiLieu}\" cho phiên họp{$dossierSuffix} thành công.");
     }
 
     /**
-     * Xóa tài liệu khỏi phiên họp
+     * Gỡ tài liệu khỏi phiên họp (chỉ ẩn mềm bản ghi TaiLieu nếu tài liệu không còn gắn ở Hồ sơ trình / Nghị quyết / Biểu quyết / Báo cáo khác).
      */
     public function removeDocument(int|string $id, int|string $docId): RedirectResponse
     {
@@ -1140,12 +1258,22 @@ class PhienHopWebController extends Controller
             ->where('MaTaiLieu', $docId)
             ->delete();
 
-        $taiLieu = TaiLieu::find($docId);
-        if ($taiLieu) {
-            $taiLieu->delete();
+        $stillReferenced = DB::table('tai_lieu_phien_hop')->where('MaTaiLieu', $docId)->exists()
+            || DB::table('tai_lieu_ho_so')->where('MaTaiLieu', $docId)->exists()
+            || DB::table('tai_lieu_nghi_quyet')->where('MaTaiLieu', $docId)->exists()
+            || DB::table('tai_lieu_bao_cao')->where('MaTaiLieu', $docId)->exists()
+            || DB::table('tai_lieu_bieu_quyet')->where('MaTaiLieu', $docId)->exists();
+
+        if (! $stillReferenced) {
+            $taiLieu = TaiLieu::find($docId);
+            if ($taiLieu) {
+                $taiLieu->delete();
+            }
         }
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'docs'])
-            ->with('success', 'Đã ẩn tài liệu khỏi phiên họp thành công.');
+            ->with('success', $stillReferenced
+                ? 'Đã gỡ liên kết tài liệu khỏi phiên họp (tài liệu gốc trong Hồ sơ trình vẫn được giữ nguyên).'
+                : 'Đã ẩn tài liệu khỏi phiên họp thành công.');
     }
 }

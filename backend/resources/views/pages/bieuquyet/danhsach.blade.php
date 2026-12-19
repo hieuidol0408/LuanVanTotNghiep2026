@@ -292,6 +292,7 @@
                                         <option 
                                             value="{{ $item->MaChuongTrinh }}"
                                             {{ old('MaChuongTrinh', request('agenda_id')) == $item->MaChuongTrinh ? 'selected' : '' }}
+                                            data-meeting-id="{{ $meetingId }}"
                                             data-meeting="{{ $mTitle }}"
                                             data-order="{{ $item->ThuTu }}"
                                             data-code="{{ $dossierCode }}"
@@ -343,9 +344,18 @@
                     </small>
                 </div>
 
+                <div class="stu-form-group" style="margin-bottom: 14px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                    <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
+                        Chọn tài liệu thuộc Phiên họp của chương trình đã chọn
+                    </label>
+                    <div id="createVoteMeetingDocsList" style="max-height: 120px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); font-size: 12px; color: var(--color-text-muted);">
+                        Vui lòng chọn chương trình họp ở trên để hiển thị đúng danh sách tài liệu của phiên họp đó.
+                    </div>
+                </div>
+
                 <div class="stu-form-group" style="margin-bottom: 20px; width: 100%; max-width: 100%; box-sizing: border-box;">
                     <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
-                        Tài liệu đính kèm biểu quyết (Có thể chọn nhiều tệp)
+                        Hoặc tải thêm tệp tài liệu mới phục vụ biểu quyết (Tùy chọn)
                     </label>
                     <input 
                         type="file" 
@@ -370,13 +380,48 @@
             </form>
         </x-hop-thoai>
 
+        @php
+            $meetingDocsMap = ($meetings ?? collect())->mapWithKeys(function ($m) {
+                return [
+                    $m->MaPhienHop => ($m->taiLieu ?? collect())->map(function ($d) {
+                        return [
+                            'id' => $d->MaTaiLieu,
+                            'name' => $d->TenTaiLieu,
+                            'ext' => strtoupper($d->DinhDang ?: 'PDF'),
+                        ];
+                    })->values(),
+                ];
+            });
+        @endphp
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                const meetingDocsMap = @json($meetingDocsMap);
+                const docsListBox = document.getElementById('createVoteMeetingDocsList');
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.get('create') === '1' @if($errors->any()) || true @endif) {
                     if (window.STUModal) {
                         window.STUModal.open('createVoteModal');
                     }
+                }
+
+                function renderMeetingScopedDocs(meetingId) {
+                    if (!docsListBox) return;
+                    if (!meetingId) {
+                        docsListBox.innerHTML = 'Vui lòng chọn chương trình họp ở trên để hiển thị đúng danh sách tài liệu của phiên họp đó.';
+                        return;
+                    }
+                    const docs = meetingDocsMap[meetingId] || [];
+                    if (!docs.length) {
+                        docsListBox.innerHTML = 'Phiên họp #' + meetingId + ' chưa có tài liệu đính kèm sẵn. Bạn có thể tải tệp mới ở ô bên dưới.';
+                        return;
+                    }
+                    docsListBox.innerHTML = docs.map(function (doc) {
+                        const safeName = String(doc.name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return '<label style="display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;color:var(--color-text-main);margin:0;">'
+                            + '<input type="checkbox" name="meeting_doc_ids[]" value="' + doc.id + '">'
+                            + '<span><strong>#TL-' + doc.id + '</strong> — ' + safeName + ' <span style="color:var(--color-text-muted);font-size:11px;">(' + doc.ext + ')</span></span>'
+                            + '</label>';
+                    }).join('');
                 }
 
                 // Handler cho Selection đổi mục chương trình họp
@@ -398,8 +443,10 @@
                             previewMeeting.textContent = '🏛️ ' + (opt.dataset.meeting || '');
                             previewSubmitter.textContent = '👤 Trình: ' + (opt.dataset.submitter || 'Đơn vị');
                             previewCard.style.display = 'block';
+                            renderMeetingScopedDocs(opt.dataset.meetingId || '');
                         } else {
                             previewCard.style.display = 'none';
+                            renderMeetingScopedDocs('');
                         }
                     });
 

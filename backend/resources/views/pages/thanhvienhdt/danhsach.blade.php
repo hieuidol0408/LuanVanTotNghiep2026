@@ -8,13 +8,30 @@
 
 @section('content')
 <div class="stu-page-container">
-    <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6">
+    <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6" style="gap: 14px; flex-wrap: wrap;">
         <div>
             <x-thanh-dieu-huong :items="['Thành viên Hội đồng' => null]" />
             <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 0;">Danh sách Thành viên Hội đồng trường STU</h1>
-            <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Nhiệm kỳ IV (2020 - 2025) - Đại học Công nghệ Sài Gòn</p>
+            <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Nhiệm kỳ IV (2020 - 2025) - Đại học Công nghệ Sài Gòn (Bảng <code>THANH_VIEN_HDT</code>)</p>
         </div>
+        @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY']))
+            <button type="button" class="stu-btn stu-btn-primary" data-modal-open="addMemberHdtModal" style="height: 38px; font-weight: 600;">
+                <i class="bi bi-person-plus"></i>
+                <span>Thêm thành viên HĐT</span>
+            </button>
+        @endif
     </div>
+
+    @if ($errors->any())
+        <div class="stu-alert stu-alert-danger stu-mb-4" style="padding: 12px 16px; border-radius: 8px; background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b;">
+            <div style="font-weight: 700; margin-bottom: 4px;">Không thể lưu thông tin Thành viên Hội đồng trường:</div>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- Thống kê nhanh --}}
     <div class="stu-grid stu-grid-cols-3 stu-mb-6" style="gap: 16px;">
@@ -75,7 +92,7 @@
                         <th>Quyền biểu quyết</th>
                         <th>Email liên hệ</th>
                         @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY']))
-                            <th class="text-end" style="width: 90px;">Thao tác</th>
+                            <th class="text-end" style="width: 145px;">Thao tác</th>
                         @endif
                     </tr>
                 </x-slot:thead>
@@ -94,11 +111,11 @@
                                 $chucVu = $m->ChucDanhHoiDongTruong ?: ($m->ChucDanh ?: 'Ủy viên HĐT');
                             @endphp
                             @if(str_contains($chucVu, 'Chủ tịch'))
-                                <span class="badge bg-primary text-white">{{ $chucVu }}</span>
+                                <span class="badge bg-primary text-white" style="color: #ffffff; padding: 5px 10px; line-height: 1.3; white-space: nowrap;">{{ $chucVu }}</span>
                             @elseif(str_contains($chucVu, 'Phó Chủ tịch') || str_contains($chucVu, 'Thư ký'))
-                                <span class="badge bg-info text-white">{{ $chucVu }}</span>
+                                <span class="badge bg-info text-white" style="color: #ffffff; padding: 5px 10px; line-height: 1.3; white-space: nowrap;">{{ $chucVu }}</span>
                             @else
-                                <span class="badge bg-light text-dark border">{{ $chucVu }}</span>
+                                <span class="badge bg-light text-dark border" style="padding: 5px 10px; line-height: 1.3; white-space: nowrap;">{{ $chucVu }}</span>
                             @endif
                         </td>
                         <td>
@@ -130,13 +147,18 @@
                         </td>
                         @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY']))
                             <td class="text-end">
-                                <form method="POST" action="{{ route('members.destroy', $m->MaThanhVien) }}" style="display:inline-block; margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn thành viên này khỏi danh sách không? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Ẩn thành viên (Bảo toàn dữ liệu)">
-                                        <i class="bi bi-eye-slash"></i> Ẩn
+                                <div class="stu-table-actions-group" style="justify-content: flex-end;">
+                                    <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" data-modal-open="editMemberHdtModal-{{ $m->MaThanhVien }}" title="Cập nhật Thành viên HĐT">
+                                        <i class="bi bi-pencil"></i> Sửa
                                     </button>
-                                </form>
+                                    <form method="POST" action="{{ route('members.destroy', $m->MaThanhVien) }}" style="display:inline-block; margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn thành viên này khỏi danh sách không? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="stu-btn stu-btn-secondary stu-btn-sm" title="Ẩn thành viên (Bảo toàn dữ liệu)">
+                                            <i class="bi bi-eye-slash"></i> Ẩn
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         @endif
                     </tr>
@@ -155,4 +177,172 @@
     </div>
     </div>
 </div>
+
+@if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR', 'SECRETARY']))
+    <datalist id="chucDanhHdtSuggestions">
+        <option value="Chủ tịch Hội đồng trường">
+        <option value="Phó Chủ tịch Hội đồng trường">
+        <option value="Thư ký Hội đồng trường">
+        <option value="Thành viên Hội đồng trường">
+        <option value="Thành viên Hội đồng trường (Hiệu trưởng)">
+    </datalist>
+
+    {{-- Modal Thêm mới Thành viên HĐT (Đầy đủ thuộc tính bảng THANH_VIEN_HDT) --}}
+    <x-hop-thoai id="addMemberHdtModal" title="Thêm Thành Viên Hội Đồng Trường (THANH_VIEN_HDT)" size="md">
+        <form method="POST" action="{{ route('members.store') }}">
+            @csrf
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Tài khoản người dùng (<code>MaNguoiDung</code>) <span style="color: var(--color-danger);">*</span>
+                </label>
+                <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                    <option value="">-- Chọn người dùng bổ nhiệm vào Hội đồng trường --</option>
+                    @foreach($availableUsers ?? [] as $u)
+                        <option value="{{ $u->MaNguoiDung }}" {{ (string) old('MaNguoiDung') === (string) $u->MaNguoiDung ? 'selected' : '' }}>
+                            #ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }}{{ $u->donVi ? ' · ' . $u->donVi->TenDonVi : '' }})
+                        </option>
+                    @endforeach
+                </select>
+                @if(($availableUsers ?? collect())->isEmpty())
+                    <div style="font-size: 11.5px; color: var(--color-warning); margin-top: 4px;">
+                        Tất cả tài khoản hiện có đều đã nằm trong danh sách Thành viên HĐT. Vui lòng tạo thêm tài khoản tại <strong>Quản lý người dùng</strong> trước.
+                    </div>
+                @endif
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Chức danh Hội đồng trường (<code>ChucDanhHoiDongTruong</code>) <span style="color: var(--color-danger);">*</span>
+                </label>
+                <input type="text" name="ChucDanhHoiDongTruong" list="chucDanhHdtSuggestions" required
+                       value="{{ old('ChucDanhHoiDongTruong') }}"
+                       class="stu-form-control" placeholder="Ví dụ: Thành viên Hội đồng trường, Phó Chủ tịch HĐT..." style="height: 38px; font-size: 13px;">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Nhiệm kỳ (<code>NhiemKy</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <input type="text" name="NhiemKy" required value="{{ old('NhiemKy', '2020-2025') }}"
+                           class="stu-form-control" placeholder="2020-2025" style="height: 38px; font-size: 13px;">
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Quyền biểu quyết (<code>CoQuyenBieuQuyet</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="CoQuyenBieuQuyet" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <option value="1" {{ old('CoQuyenBieuQuyet', '1') == '1' ? 'selected' : '' }}>Có quyền biểu quyết (1)</option>
+                        <option value="0" {{ old('CoQuyenBieuQuyet') === '0' ? 'selected' : '' }}>Không có quyền biểu quyết (0)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Ngày bắt đầu (<code>NgayBatDau</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <input type="date" name="NgayBatDau" required value="{{ old('NgayBatDau', date('Y-m-d')) }}"
+                           class="stu-form-control" style="height: 38px; font-size: 13px;">
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Ngày kết thúc (<code>NgayKetThuc</code>)
+                    </label>
+                    <input type="date" name="NgayKetThuc" value="{{ old('NgayKetThuc') }}"
+                           class="stu-form-control" style="height: 38px; font-size: 13px;">
+                </div>
+            </div>
+
+            <div class="stu-flex stu-justify-end stu-gap-2" style="padding-top: 14px; border-top: 1px solid var(--color-border);">
+                <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                <button type="submit" class="stu-btn stu-btn-primary">Lưu Thành viên HĐT</button>
+            </div>
+        </form>
+    </x-hop-thoai>
+
+    {{-- Modal Cập nhật từng Thành viên HĐT --}}
+    @foreach($members as $m)
+        @php
+            $mStart = $m->NgayBatDau ?: $m->NgayBatDauThamGia;
+        @endphp
+        <x-hop-thoai id="editMemberHdtModal-{{ $m->MaThanhVien }}" title="Cập Nhật Thành Viên HĐT #TV-{{ $m->MaThanhVien }}" size="md">
+            <form method="POST" action="{{ route('members.update', $m->MaThanhVien) }}">
+                @csrf
+                @method('PUT')
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Tài khoản người dùng (<code>MaNguoiDung</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        @foreach($allUsers ?? [] as $u)
+                            <option value="{{ $u->MaNguoiDung }}" {{ (int) $m->MaNguoiDung === (int) $u->MaNguoiDung ? 'selected' : '' }}>
+                                #ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Chức danh Hội đồng trường (<code>ChucDanhHoiDongTruong</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <input type="text" name="ChucDanhHoiDongTruong" list="chucDanhHdtSuggestions" required
+                           value="{{ $m->ChucDanhHoiDongTruong ?: $m->ChucDanh }}"
+                           class="stu-form-control" style="height: 38px; font-size: 13px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-weight: 700;">
+                            Nhiệm kỳ (<code>NhiemKy</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input type="text" name="NhiemKy" required value="{{ $m->NhiemKy }}"
+                               class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-weight: 700;">
+                            Quyền biểu quyết (<code>CoQuyenBieuQuyet</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="CoQuyenBieuQuyet" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="1" {{ (int) ($m->CoQuyenBieuQuyet ?? 1) === 1 ? 'selected' : '' }}>Có quyền biểu quyết (1)</option>
+                            <option value="0" {{ (int) ($m->CoQuyenBieuQuyet ?? 1) === 0 ? 'selected' : '' }}>Không có quyền biểu quyết (0)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-weight: 700;">
+                            Ngày bắt đầu (<code>NgayBatDau</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input type="date" name="NgayBatDau" required
+                               value="{{ $mStart ? \Carbon\Carbon::parse($mStart)->format('Y-m-d') : '' }}"
+                               class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-weight: 700;">
+                            Ngày kết thúc (<code>NgayKetThuc</code>)
+                        </label>
+                        <input type="date" name="NgayKetThuc"
+                               value="{{ $m->NgayKetThuc ? \Carbon\Carbon::parse($m->NgayKetThuc)->format('Y-m-d') : '' }}"
+                               class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    </div>
+                </div>
+
+                <div class="stu-flex stu-justify-end stu-gap-2" style="padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                    <button type="submit" class="stu-btn stu-btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </x-hop-thoai>
+    @endforeach
+@endif
 @endsection

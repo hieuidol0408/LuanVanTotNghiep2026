@@ -141,24 +141,17 @@
                         </div>
                     </div>
 
-                    {{-- Đơn vị Phối hợp --}}
+                    {{-- Hướng dẫn phân công Đơn vị Phối hợp tách riêng ở bảng PHAN_CONG_NHIEM_VU --}}
                     <div class="col-md-6">
-                        <div class="p-3 bg-light rounded border">
-                            <h6 class="fw-bold text-dark mb-3">
-                                <i class="bi bi-diagram-3 text-secondary me-2"></i>Đơn vị Phối hợp thực hiện (Tùy chọn)
+                        <div class="p-3 bg-light rounded border h-100 d-flex flex-column justify-content-center">
+                            <h6 class="fw-bold text-dark mb-2">
+                                <i class="bi bi-diagram-3 text-secondary me-2"></i>Đơn vị Phối hợp thực hiện
                             </h6>
-                            <p class="small text-muted mb-2">Chọn các đơn vị tham gia phối hợp thực hiện cùng đơn vị chủ trì:</p>
-                            <div class="overflow-auto border rounded bg-white p-2" style="max-height: 180px;">
-                                @foreach($departments as $dept)
-                                    <div class="form-check py-1">
-                                        <input class="form-check-input" type="checkbox" name="phoi_hop_don_vi_ids[]" 
-                                               value="{{ $dept->MaDonVi }}" id="coop_{{ $dept->MaDonVi }}"
-                                               {{ is_array(old('phoi_hop_don_vi_ids')) && in_array($dept->MaDonVi, old('phoi_hop_don_vi_ids')) ? 'checked' : '' }}>
-                                        <label class="form-check-label small" for="coop_{{ $dept->MaDonVi }}">
-                                            {{ $dept->TenDonVi }}
-                                        </label>
-                                    </div>
-                                @endforeach
+                            <p class="small text-muted mb-2">
+                                Theo chuẩn lược đồ quan hệ CSDL, biểu mẫu Tạo Nhiệm vụ (<code>NHIEM_VU</code>) chỉ khởi tạo nhiệm vụ và gắn Đơn vị Chủ trì đầu mối (BR-10).
+                            </p>
+                            <div class="p-2 rounded bg-white border small text-secondary">
+                                Sau khi lưu nhiệm vụ, sử dụng biểu mẫu <strong>Phân công đơn vị (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để gán thêm các Đơn vị Phối hợp (hệ thống tự động chặn trùng với Đơn vị Chủ trì).
                             </div>
                         </div>
                     </div>

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\TaiLieu;
 use App\Services\DocumentPreviewService;
+use App\Support\DuplicateNameChecker;
+use App\Support\RolePermissions;
 use App\Support\SearchCodeHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +74,105 @@ class TaiLieuWebController extends Controller
         $types = TaiLieu::select('LoaiTaiLieu')->distinct()->pluck('LoaiTaiLieu')->filter();
 
         return view('pages.tailieu.danhsach', compact('documents', 'types', 'isCouncilMember'));
+    }
+
+    /**
+     * Tải lên tài liệu mới vào Kho tài liệu số (POST /documents — bảng TAI_LIEU).
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'], true)) {
+            return redirect()->route('documents.index')
+                ->with('error', 'Bạn không có thẩm quyền thêm tài liệu vào Kho tài liệu số.');
+        }
+
+        $validated = $request->validate([
+            'TenTaiLieu' => ['required', 'string', 'max:255'],
+            'LoaiTaiLieu' => ['required', 'string', 'max:100'],
+            'file' => ['required', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg'],
+        ], [
+            'TenTaiLieu.required' => 'Vui lòng nhập tên tài liệu.',
+            'LoaiTaiLieu.required' => 'Vui lòng chọn phân loại tài liệu.',
+            'file.required' => 'Vui lòng chọn tập tin tải lên.',
+            'file.max' => 'Dung lượng tệp không được vượt quá 20MB.',
+            'file.extensions' => 'Định dạng tập tin không được hỗ trợ (PDF, Word, Excel, PowerPoint, ảnh hoặc nén .zip/.rar).',
+        ]);
+
+        $tenTaiLieu = trim($validated['TenTaiLieu']);
+        if (DuplicateNameChecker::exists(TaiLieu::query(), 'TenTaiLieu', $tenTaiLieu)) {
+            return DuplicateNameChecker::failWeb('TenTaiLieu', "Tài liệu có tên \"{$tenTaiLieu}\" đã tồn tại trong Kho tài liệu số.");
+        }
+
+        $uploadedFile = $request->file('file');
+        $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $uploadedFile->getClientOriginalName());
+        $fileName = time() . '_' . $safeName;
+        $path = $uploadedFile->storeAs('documents/library', $fileName, 'public');
+
+        $doc = TaiLieu::create([
+            'TenTaiLieu' => $tenTaiLieu,
+            'LoaiTaiLieu' => trim($validated['LoaiTaiLieu']),
+            'DuongDan' => '/storage/' . $path,
+            'DinhDang' => strtolower((string) $uploadedFile->getClientOriginalExtension()),
+            'DungLuong' => (int) $uploadedFile->getSize(),
+            'NgayTaiLen' => now(),
+            'MaNguoiDung' => Auth::user()?->MaNguoiDung ?? 1,
+        ]);
+
+        return redirect()->route('documents.index')
+            ->with('success', "Đã tải lên Tài liệu #TL-{$doc->MaTaiLieu} (\"{$doc->TenTaiLieu}\") vào Kho tài liệu số thành công.");
+    }
+
+    /**
+     * Cập nhật thông tin hoặc thay thế tập tin Tài liệu (PUT /documents/{id} — bảng TAI_LIEU).
+     */
+    public function update(Request $request, int|string $id): RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'], true)) {
+            return redirect()->route('documents.index')
+                ->with('error', 'Bạn không có thẩm quyền cập nhật tài liệu.');
+        }
+
+        $doc = TaiLieu::findOrFail($id);
+
+        $validated = $request->validate([
+            'TenTaiLieu' => ['required', 'string', 'max:255'],
+            'LoaiTaiLieu' => ['required', 'string', 'max:100'],
+            'file' => ['nullable', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,png,jpg,jpeg'],
+        ], [
+            'TenTaiLieu.required' => 'Vui lòng nhập tên tài liệu.',
+            'LoaiTaiLieu.required' => 'Vui lòng chọn phân loại tài liệu.',
+            'file.max' => 'Dung lượng tệp không được vượt quá 20MB.',
+            'file.extensions' => 'Định dạng tập tin không được hỗ trợ.',
+        ]);
+
+        $tenTaiLieu = trim($validated['TenTaiLieu']);
+        if (DuplicateNameChecker::exists(TaiLieu::where('MaTaiLieu', '!=', $doc->MaTaiLieu), 'TenTaiLieu', $tenTaiLieu)) {
+            return DuplicateNameChecker::failWeb('TenTaiLieu', "Tài liệu có tên \"{$tenTaiLieu}\" đã tồn tại trong Kho tài liệu số.");
+        }
+
+        $updateData = [
+            'TenTaiLieu' => $tenTaiLieu,
+            'LoaiTaiLieu' => trim($validated['LoaiTaiLieu']),
+        ];
+
+        if ($request->hasFile('file')) {
+            $uploadedFile = $request->file('file');
+            $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $uploadedFile->getClientOriginalName());
+            $fileName = time() . '_' . $safeName;
+            $path = $uploadedFile->storeAs('documents/library', $fileName, 'public');
+
+            $updateData['DuongDan'] = '/storage/' . $path;
+            $updateData['DinhDang'] = strtolower((string) $uploadedFile->getClientOriginalExtension());
+            $updateData['DungLuong'] = (int) $uploadedFile->getSize();
+            $updateData['NgayTaiLen'] = now();
+        }
+
+        $doc->update($updateData);
+
+        return redirect()->route('documents.index')
+            ->with('success', "Đã cập nhật Tài liệu #TL-{$doc->MaTaiLieu} (\"{$doc->TenTaiLieu}\") thành công.");
     }
 
     /**

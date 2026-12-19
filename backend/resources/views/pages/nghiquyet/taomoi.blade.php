@@ -60,9 +60,9 @@
                     <input 
                         type="text" 
                         name="SoNghiQuyet" 
-                        value="{{ old('SoNghiQuyet', $suggestedResolutionNumber ?? '') }}" 
+                        value="{{ old('SoNghiQuyet', '') }}" 
                         class="stu-form-control @error('SoNghiQuyet') is-invalid @enderror" 
-                        placeholder="Ví dụ: 15/NQ-HĐT hoặc 08/NQ-HĐT-2026" 
+                        placeholder="Ví dụ: {{ $suggestedResolutionNumber ?? '08/NQ-HĐT-2026' }} (Nhập thủ công)" 
                         required
                     >
                     @error('SoNghiQuyet')

@@ -549,7 +549,7 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div class="stu-form-group" style="margin-bottom: 0;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị chủ trì</label>
-                        <select name="chu_tri_don_vi_id" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                        <select name="chu_tri_don_vi_id" id="edit_lead_unit_select" class="stu-form-control" style="height: 38px; font-size: 13px;">
                             @foreach($departments as $dept)
                                 <option value="{{ $dept->MaDonVi }}" {{ old('chu_tri_don_vi_id', $leadAssignment?->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>
                                     {{ $dept->TenDonVi }}
@@ -568,17 +568,38 @@
                 </div>
 
                 <div class="stu-form-group" style="margin-bottom: 14px;">
-                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị phối hợp</label>
-                    <div style="max-height: 100px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị phối hợp <span style="font-weight: 400; font-size: 11px; color: var(--color-text-muted);">(Không trùng đơn vị chủ trì)</span></label>
+                    <div id="edit_coop_units_box" style="max-height: 100px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
                         @foreach($departments as $dept)
-                            <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
+                            @php $isCurrentLeadDept = (int) old('chu_tri_don_vi_id', $leadAssignment?->MaDonVi) === (int) $dept->MaDonVi; @endphp
+                            <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0; opacity: {{ $isCurrentLeadDept ? '0.45' : '1' }};" data-coop-label="{{ $dept->MaDonVi }}">
                                 <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}"
-                                    {{ in_array((int) $dept->MaDonVi, old('phoi_hop_don_vi_ids', $coopDeptIds)) ? 'checked' : '' }}>
+                                    {{ (!$isCurrentLeadDept && in_array((int) $dept->MaDonVi, old('phoi_hop_don_vi_ids', $coopDeptIds))) ? 'checked' : '' }}
+                                    {{ $isCurrentLeadDept ? 'disabled' : '' }}>
                                 <span>{{ $dept->TenDonVi }}</span>
                             </label>
                         @endforeach
                     </div>
                 </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const leadSel = document.getElementById('edit_lead_unit_select');
+                        const coopBox = document.getElementById('edit_coop_units_box');
+                        if (!leadSel || !coopBox) return;
+                        function syncCoopDisabled() {
+                            const leadVal = String(leadSel.value || '');
+                            coopBox.querySelectorAll('input[name="phoi_hop_don_vi_ids[]"]').forEach(function (cb) {
+                                const isSame = String(cb.value) === leadVal;
+                                if (isSame) cb.checked = false;
+                                cb.disabled = isSame;
+                                const lbl = cb.closest('label');
+                                if (lbl) lbl.style.opacity = isSame ? '0.45' : '1';
+                            });
+                        }
+                        leadSel.addEventListener('change', syncCoopDisabled);
+                        syncCoopDisabled();
+                    });
+                </script>
             @endif
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-border); padding-top: 14px; margin-top: 16px;">

@@ -8,13 +8,44 @@
 
 @section('content')
 <div class="stu-page-container">
-    <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6">
+    @php
+        $canManageDocs = auth()->user() && in_array(auth()->user()->role, ['CHAIR', 'SECRETARY', 'ADMIN']);
+        $docTypeOptions = [
+            'PUBLIC_AGENDA' => 'Công khai phiên họp (PUBLIC_AGENDA)',
+            'REGULATION' => 'Quy chế - Quy định (REGULATION)',
+            'INTERNAL' => 'Nội bộ HĐT (INTERNAL)',
+            'Tài liệu chung' => 'Tài liệu chung',
+            'Kịch bản họp' => 'Kịch bản họp',
+            'Biên bản họp' => 'Biên bản họp',
+            'Tờ trình đính kèm' => 'Tờ trình đính kèm',
+            'Văn bản Nghị quyết chính thức' => 'Văn bản Nghị quyết chính thức',
+            'Minh chứng báo cáo' => 'Minh chứng báo cáo',
+        ];
+    @endphp
+    <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6" style="gap: 14px; flex-wrap: wrap;">
         <div>
             <x-thanh-dieu-huong :items="['Kho tài liệu số' => null]" />
             <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 0;">Kho Văn bản &amp; Tài liệu số Hội đồng trường</h1>
-            <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Quản lý hồ sơ, nghị quyết, biên bản và tài liệu phiên họp theo chuẩn BR-05, BR-06</p>
+            <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Quản lý hồ sơ, nghị quyết, biên bản và tài liệu phiên họp (Bảng <code>TAI_LIEU</code> — BR-05, BR-06)</p>
         </div>
+        @if($canManageDocs)
+            <button type="button" class="stu-btn stu-btn-primary" data-modal-open="addDocumentModal" style="height: 38px; font-weight: 600;">
+                <i class="bi bi-file-earmark-plus"></i>
+                <span>Thêm tài liệu mới</span>
+            </button>
+        @endif
     </div>
+
+    @if ($errors->any())
+        <div class="stu-alert stu-alert-danger stu-mb-4" style="padding: 12px 16px; border-radius: 8px; background-color: #fef2f2; border: 1px solid #fecaca; color: #991b1b;">
+            <div style="font-weight: 700; margin-bottom: 4px;">Không thể lưu thông tin Tài liệu:</div>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- Bộ lọc & Tìm kiếm --}}
     <div class="stu-card stu-mb-6" style="padding: 20px 24px; border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); background: var(--color-bg-surface);">
@@ -65,6 +96,14 @@
             @php
                 $isInternal = $doc->LoaiTaiLieu === 'INTERNAL';
                 $canDownload = !$isInternal || $isCouncilMember;
+                $typeLabel = $doc->LoaiTaiLieu === 'INTERNAL'
+                    ? 'Nội bộ HĐT'
+                    : ($doc->LoaiTaiLieu === 'PUBLIC_AGENDA'
+                        ? 'Công khai phiên họp'
+                        : ($doc->LoaiTaiLieu === 'REGULATION'
+                            ? 'Quy chế - Quy định'
+                            : ($doc->LoaiTaiLieu ?: 'Tài liệu chung')));
+                $shortExt = strtoupper(str_replace('application/', '', (string) ($doc->DinhDang ?: pathinfo((string) $doc->DuongDan, PATHINFO_EXTENSION))));
             @endphp
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm">
@@ -72,9 +111,9 @@
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <span class="badge {{ $isInternal ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle' }}">
                                 <i class="bi {{ $isInternal ? 'bi-lock-fill' : 'bi-file-earmark-text' }} me-1"></i>
-                                {{ $isInternal ? 'Nội bộ HĐT' : 'Tài liệu chung' }}
+                                {{ $typeLabel }}
                             </span>
-                            <span class="small text-muted">#{{ $doc->MaTaiLieu }}</span>
+                            <span class="small text-muted">#TL-{{ $doc->MaTaiLieu }}</span>
                         </div>
 
                         <h6 class="fw-bold text-dark mb-2 text-truncate" title="{{ $doc->TenTaiLieu }}">
@@ -84,7 +123,7 @@
                         <div class="small text-muted mb-3 flex-grow-1">
                             <div><i class="bi bi-person me-1"></i>{{ $doc->nguoiDung?->HoTen ?? 'Ban Thư ký HĐT' }}</div>
                             <div><i class="bi bi-calendar3 me-1"></i>{{ $doc->NgayTaiLen ? \Carbon\Carbon::parse($doc->NgayTaiLen)->format('d/m/Y H:i') : '--' }}</div>
-                            <div><i class="bi bi-hdd me-1"></i>{{ $doc->DungLuong ? round($doc->DungLuong / 1024, 1) . ' KB' : 'Tệp đính kèm' }}</div>
+                            <div><i class="bi bi-hdd me-1"></i>{{ $shortExt ?: 'FILE' }} &bull; {{ $doc->DungLuong ? round($doc->DungLuong / 1024, 1) . ' KB' : 'Tệp đính kèm' }}</div>
                         </div>
 
                         <div class="pt-2 border-top d-flex justify-content-between align-items-center gap-2">
@@ -107,7 +146,10 @@
                                     <i class="bi bi-shield-lock me-1"></i> Hạn chế quyền xem
                                 </button>
                             @endif
-                            @if(auth()->user() && in_array(auth()->user()->role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                            @if($canManageDocs)
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-modal-open="editDocumentModal-{{ $doc->MaTaiLieu }}" title="Cập nhật tài liệu">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
                                 <form method="POST" action="{{ route('documents.destroy', $doc->MaTaiLieu) }}" style="margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn tài liệu này khỏi giao diện không? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
                                     @csrf
                                     @method('DELETE')
@@ -132,4 +174,120 @@
         {{ $documents->links() }}
     </div>
 </div>
+
+@if($canManageDocs)
+    {{-- Modal Thêm Tài liệu mới (Đầy đủ thuộc tính bảng TAI_LIEU) --}}
+    <x-hop-thoai id="addDocumentModal" title="Thêm Tài Liệu Mới (TAI_LIEU)" size="md">
+        <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data">
+            @csrf
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Tên tài liệu (<code>TenTaiLieu</code>) <span style="color: var(--color-danger);">*</span>
+                </label>
+                <input type="text" name="TenTaiLieu" id="addDocTitleInput" required value="{{ old('TenTaiLieu') }}"
+                       class="stu-form-control" placeholder="Ví dụ: Quy chế tổ chức và hoạt động HĐT STU 2026" style="height: 38px; font-size: 13px;">
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Loại tài liệu / Cấp bảo mật (<code>LoaiTaiLieu</code>) <span style="color: var(--color-danger);">*</span>
+                </label>
+                <select name="LoaiTaiLieu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                    @foreach($docTypeOptions as $val => $lbl)
+                        <option value="{{ $val }}" {{ old('LoaiTaiLieu', 'PUBLIC_AGENDA') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="stu-form-group" style="margin-bottom: 16px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Tập tin tải lên (tự động ghi <code>DuongDan</code>, <code>DinhDang</code>, <code>DungLuong</code>, <code>NgayTaiLen</code>, <code>MaNguoiDung</code>) <span style="color: var(--color-danger);">*</span>
+                </label>
+                <input type="file" name="file" id="addDocFileInput" required
+                       accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                       class="stu-form-control" style="height: 38px; font-size: 12.5px; padding: 6px 10px;">
+                <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
+                    Hỗ trợ PDF, Word, Excel, PowerPoint, Ảnh, ZIP/RAR — tối đa 20MB. Người tải lên: <strong>{{ auth()->user()?->HoTen }} (#ND-{{ auth()->user()?->MaNguoiDung }})</strong>.
+                </div>
+            </div>
+
+            <div class="stu-flex stu-justify-end stu-gap-2" style="padding-top: 14px; border-top: 1px solid var(--color-border);">
+                <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                <button type="submit" class="stu-btn stu-btn-primary">Lưu tài liệu</button>
+            </div>
+        </form>
+    </x-hop-thoai>
+
+    {{-- Modal Cập nhật từng Tài liệu --}}
+    @foreach($documents as $doc)
+        <x-hop-thoai id="editDocumentModal-{{ $doc->MaTaiLieu }}" title="Cập Nhật Tài Liệu #TL-{{ $doc->MaTaiLieu }}" size="md">
+            <form method="POST" action="{{ route('documents.update', $doc->MaTaiLieu) }}" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Tên tài liệu (<code>TenTaiLieu</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <input type="text" name="TenTaiLieu" required value="{{ $doc->TenTaiLieu }}"
+                           class="stu-form-control" style="height: 38px; font-size: 13px;">
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Loại tài liệu (<code>LoaiTaiLieu</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="LoaiTaiLieu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        @if(! array_key_exists($doc->LoaiTaiLieu, $docTypeOptions) && $doc->LoaiTaiLieu)
+                            <option value="{{ $doc->LoaiTaiLieu }}" selected>{{ $doc->LoaiTaiLieu }}</option>
+                        @endif
+                        @foreach($docTypeOptions as $val => $lbl)
+                            <option value="{{ $val }}" {{ $doc->LoaiTaiLieu === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary); line-height: 1.55;">
+                    <div><strong>Đường dẫn (<code>DuongDan</code>):</strong> <code>{{ $doc->DuongDan }}</code></div>
+                    <div><strong>Định dạng (<code>DinhDang</code>):</strong> {{ $doc->DinhDang ?: '--' }} &bull; <strong>Dung lượng (<code>DungLuong</code>):</strong> {{ $doc->DungLuong ? number_format($doc->DungLuong) . ' bytes' : '--' }}</div>
+                    <div><strong>Ngày tải lên (<code>NgayTaiLen</code>):</strong> {{ $doc->NgayTaiLen ? \Carbon\Carbon::parse($doc->NgayTaiLen)->format('d/m/Y H:i') : '--' }} &bull; <strong>Người tải (<code>MaNguoiDung</code>):</strong> #{{ $doc->MaNguoiDung }}</div>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 16px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Thay thế tập tin mới (Tùy chọn)
+                    </label>
+                    <input type="file" name="file"
+                           accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg"
+                           class="stu-form-control" style="height: 38px; font-size: 12.5px; padding: 6px 10px;">
+                    <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
+                        Để trống nếu chỉ muốn đổi Tên hoặc Loại tài liệu mà giữ nguyên tệp cũ.
+                    </div>
+                </div>
+
+                <div class="stu-flex stu-justify-end stu-gap-2" style="padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                    <button type="submit" class="stu-btn stu-btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </x-hop-thoai>
+    @endforeach
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const fileInput = document.getElementById('addDocFileInput');
+            const titleInput = document.getElementById('addDocTitleInput');
+            if (fileInput && titleInput) {
+                fileInput.addEventListener('change', function () {
+                    const f = this.files && this.files[0];
+                    if (f && !titleInput.value.trim()) {
+                        const base = f.name.lastIndexOf('.') > 0 ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
+                        titleInput.value = base;
+                    }
+                });
+            }
+        });
+    </script>
+@endif
 @endsection

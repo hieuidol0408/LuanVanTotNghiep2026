@@ -91,8 +91,8 @@ class BieuQuyetWebController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $meetings = PhienHop::orderBy('MaPhienHop', 'asc')->get();
-        $agendaItems = ChuongTrinhHop::with(['phienHop', 'hoSoTrinh'])
+        $meetings = PhienHop::with('taiLieu')->orderBy('MaPhienHop', 'asc')->get();
+        $agendaItems = ChuongTrinhHop::with(['phienHop.taiLieu', 'hoSoTrinh'])
             ->orderBy('MaPhienHop', 'asc')
             ->orderBy('ThuTu')
             ->get();
@@ -147,6 +147,8 @@ class BieuQuyetWebController extends Controller
         $validated = $request->validate([
             'MaChuongTrinh' => ['required', 'integer', 'exists:chuong_trinh_hop,MaChuongTrinh'],
             'NoiDung' => ['required', 'string', 'min:5', 'max:255'],
+            'meeting_doc_ids' => ['nullable', 'array'],
+            'meeting_doc_ids.*' => ['integer', 'exists:tai_lieu,MaTaiLieu'],
             'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
             'files' => ['nullable', 'array'],
             'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
@@ -156,9 +158,15 @@ class BieuQuyetWebController extends Controller
             'NoiDung.required' => 'Vui lòng nhập câu hỏi / nội dung biểu quyết.',
             'NoiDung.min' => 'Nội dung biểu quyết phải có ít nhất 5 ký tự.',
             'NoiDung.max' => 'Nội dung biểu quyết không được vượt quá 255 ký tự.',
+            'meeting_doc_ids.*.exists' => 'Tài liệu phiên họp được chọn không tồn tại.',
             'files.*.mimes' => 'Chỉ chấp nhận tệp tài liệu biểu quyết định dạng PDF, Word, Excel, PowerPoint hoặc ảnh (.png, .jpg).',
             'files.*.max' => 'Dung lượng mỗi tệp không được vượt quá 20MB.',
         ]);
+
+        $agenda = ChuongTrinhHop::findOrFail($validated['MaChuongTrinh']);
+        if ($docScopeError = $this->validateMeetingScopedDocIds((int) $agenda->MaPhienHop, (array) ($validated['meeting_doc_ids'] ?? []))) {
+            return back()->withInput()->withErrors(['meeting_doc_ids' => $docScopeError])->with('error', $docScopeError);
+        }
 
         $trimmedContent = trim($validated['NoiDung']);
         if (DuplicateNameChecker::exists(NoiDungBieuQuyet::query(), 'NoiDung', $trimmedContent)) {
@@ -178,7 +186,7 @@ class BieuQuyetWebController extends Controller
         ];
 
         // Dùng Transaction để đảm bảo tạo Nội dung biểu quyết và lưu các tệp đính kèm diễn ra đồng bộ (cùng thành công hoặc cùng rollback)
-        $vote = DB::transaction(function () use ($trimmedContent, $meta, $validated, $request) {
+        $vote = DB::transaction(function () use ($trimmedContent, $meta, $validated, $request, $agenda) {
             $createdVote = NoiDungBieuQuyet::create([
                 'NoiDung' => $trimmedContent,
                 'ThoiGianMo' => null, // Chưa mở cổng biểu quyết khi mới tạo
@@ -188,8 +196,10 @@ class BieuQuyetWebController extends Controller
                 'MaChuongTrinh' => $validated['MaChuongTrinh'],
             ]);
 
-            // Hỗ trợ đính kèm nhiều tệp tài liệu biểu quyết ngay lúc tạo (lưu vào bảng tai_lieu_bieu_quyet)
-            $this->storeAndAttachVoteDocuments($createdVote, $request);
+            $this->attachExistingMeetingDocuments($createdVote, (array) ($validated['meeting_doc_ids'] ?? []));
+
+            // Hỗ trợ đính kèm nhiều tệp tài liệu biểu quyết ngay lúc tạo (lưu vào bảng tai_lieu_bieu_quyet & tai_lieu_phien_hop)
+            $this->storeAndAttachVoteDocuments($createdVote, $request, 'Tài liệu biểu quyết', (int) $agenda->MaPhienHop);
 
             return $createdVote;
         });
@@ -208,6 +218,7 @@ class BieuQuyetWebController extends Controller
         }
         $vote = NoiDungBieuQuyet::with([
             'chuongTrinhHop.phienHop.thamDu.thanhVienHdt.nguoiDung',
+            'chuongTrinhHop.phienHop.taiLieu',
             'ketQuaBieuQuyet',
             'nghiQuyet.phienHop',
             'taiLieu' => fn ($q) => $q->orderBy('tai_lieu.MaTaiLieu', 'asc'),
@@ -216,6 +227,7 @@ class BieuQuyetWebController extends Controller
         $user = Auth::user();
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
         $meeting = $vote->chuongTrinhHop?->phienHop;
+        $meetingDocs = $meeting?->taiLieu ?? collect();
 
         // Đọc cấu hình ngưỡng thông qua & hình thức biểu quyết từ GhiChu và tổng hợp kết quả thống nhất (BR-07, BR-09)
         $voteStats = $vote->calculateStats();
@@ -293,7 +305,8 @@ class BieuQuyetWebController extends Controller
             'validDelegations',
             'officialMembers',
             'canDecideTie',
-            'role'
+            'role',
+            'meetingDocs'
         ));
     }
 
@@ -613,17 +626,24 @@ class BieuQuyetWebController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::findOrFail($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop')->findOrFail($id);
 
-        $request->validate([
-            'file' => ['required_without:files', 'nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
+        $validated = $request->validate([
+            'file' => ['required_without_all:files,meeting_doc_ids', 'nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
             'files' => ['nullable', 'array'],
             'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
+            'meeting_doc_ids' => ['nullable', 'array'],
+            'meeting_doc_ids.*' => ['integer', 'exists:tai_lieu,MaTaiLieu'],
             'LoaiTaiLieu' => ['nullable', 'string', 'max:100'],
         ], [
-            'file.required_without' => 'Vui lòng chọn ít nhất một tập tin tài liệu để đính kèm.',
+            'file.required_without_all' => 'Vui lòng chọn tài liệu thuộc phiên họp hoặc tải lên ít nhất một tập tin.',
             'files.*.mimes' => 'Chỉ chấp nhận tệp định dạng PDF, Word, Excel, PowerPoint hoặc ảnh (.png, .jpg).',
         ]);
+
+        $meetingId = (int) ($vote->chuongTrinhHop?->MaPhienHop ?? 0);
+        if ($meetingId > 0 && ($docScopeError = $this->validateMeetingScopedDocIds($meetingId, (array) ($validated['meeting_doc_ids'] ?? [])))) {
+            return back()->withInput()->withErrors(['meeting_doc_ids' => $docScopeError])->with('error', $docScopeError);
+        }
 
         $voteDocQuery = TaiLieu::whereHas('bieuQuyet', fn ($q) => $q->where('noi_dung_bieu_quyet.MaNoiDung', $vote->MaNoiDung));
         $incomingFiles = array_merge(
@@ -642,7 +662,12 @@ class BieuQuyetWebController extends Controller
         }
 
         $docType = trim((string) $request->input('LoaiTaiLieu')) ?: 'Tài liệu biểu quyết';
-        $attachedCount = DB::transaction(fn () => $this->storeAndAttachVoteDocuments($vote, $request, $docType));
+        $attachedCount = DB::transaction(function () use ($vote, $request, $docType, $validated, $meetingId) {
+            $linkedExisting = $this->attachExistingMeetingDocuments($vote, (array) ($validated['meeting_doc_ids'] ?? []));
+            $uploadedNew = $this->storeAndAttachVoteDocuments($vote, $request, $docType, $meetingId > 0 ? $meetingId : null);
+
+            return $linkedExisting + $uploadedNew;
+        });
 
         if ($attachedCount === 0) {
             return back()->with('error', 'Không có tệp hợp lệ nào được tải lên.');
@@ -680,9 +705,54 @@ class BieuQuyetWebController extends Controller
     }
 
     /**
-     * Lưu và gắn một hoặc nhiều tệp tài liệu vào bảng trung gian `tai_lieu_bieu_quyet`.
+     * Kiểm tra danh sách MaTaiLieu chọn gắn vào Biểu quyết phải thuộc đúng Phiên họp của chương trình họp đó (`tai_lieu_phien_hop`).
      */
-    private function storeAndAttachVoteDocuments(NoiDungBieuQuyet $vote, Request $request, string $docType = 'Tài liệu biểu quyết'): int
+    private function validateMeetingScopedDocIds(int $meetingId, array $docIds): ?string
+    {
+        $requestedIds = collect($docIds)->map(fn ($v) => (int) $v)->filter(fn ($v) => $v > 0)->unique()->values();
+        if ($requestedIds->isEmpty()) {
+            return null;
+        }
+
+        $allowedIds = DB::table('tai_lieu_phien_hop')
+            ->where('MaPhienHop', $meetingId)
+            ->pluck('MaTaiLieu')
+            ->map(fn ($v) => (int) $v);
+
+        if ($requestedIds->diff($allowedIds)->isNotEmpty()) {
+            return 'Chỉ được đính kèm các tài liệu thuộc đúng Phiên họp của nội dung chương trình này.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Gắn các tài liệu có sẵn của Phiên họp vào bảng trung gian `tai_lieu_bieu_quyet`.
+     */
+    private function attachExistingMeetingDocuments(NoiDungBieuQuyet $vote, array $docIds): int
+    {
+        $ids = collect($docIds)->map(fn ($v) => (int) $v)->filter(fn ($v) => $v > 0)->unique()->values();
+        $count = 0;
+        foreach ($ids as $docId) {
+            $inserted = DB::table('tai_lieu_bieu_quyet')->insertOrIgnore([
+                'MaTaiLieu' => $docId,
+                'MaNoiDung' => $vote->MaNoiDung,
+            ]);
+            $count += (int) $inserted;
+        }
+
+        return $count;
+    }
+
+    /**
+     * Lưu và gắn một hoặc nhiều tệp tài liệu vào bảng trung gian `tai_lieu_bieu_quyet` (đồng thời gắn vào `tai_lieu_phien_hop` của phiên họp đó).
+     */
+    private function storeAndAttachVoteDocuments(
+        NoiDungBieuQuyet $vote,
+        Request $request,
+        string $docType = 'Tài liệu biểu quyết',
+        ?int $meetingId = null
+    ): int
     {
         $uploadedFiles = [];
         if ($request->hasFile('file') && $request->file('file') instanceof UploadedFile) {
@@ -716,6 +786,13 @@ class BieuQuyetWebController extends Controller
                 'MaTaiLieu' => $taiLieu->MaTaiLieu,
                 'MaNoiDung' => $vote->MaNoiDung,
             ]);
+
+            if ($meetingId) {
+                DB::table('tai_lieu_phien_hop')->insertOrIgnore([
+                    'MaTaiLieu' => $taiLieu->MaTaiLieu,
+                    'MaPhienHop' => $meetingId,
+                ]);
+            }
             $count++;
         }
 

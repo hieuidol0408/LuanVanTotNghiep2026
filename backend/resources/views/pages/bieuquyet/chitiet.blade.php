@@ -537,11 +537,28 @@
                 </div>
 
                 @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                    @php
+                        $alreadyAttachedIds = $vote->taiLieu->pluck('MaTaiLieu')->map(fn ($v) => (int) $v)->all();
+                        $availableMeetingDocs = ($meetingDocs ?? collect())->reject(fn ($d) => in_array((int) $d->MaTaiLieu, $alreadyAttachedIds, true));
+                    @endphp
                     <form method="POST" action="{{ route('votes.documents.store', $vote->MaNoiDung) }}" enctype="multipart/form-data" style="margin-bottom: 10px; padding: 8px 10px; background: var(--color-bg-subtle); border: 1px dashed var(--color-border); border-radius: 6px;">
                         @csrf
+                        @if($availableMeetingDocs->isNotEmpty())
+                            <div style="font-size: 11.5px; font-weight: 700; color: var(--color-primary); margin-bottom: 4px;">
+                                Chọn từ tài liệu Phiên họp #{{ $meeting?->MaPhienHop }}:
+                            </div>
+                            <div style="max-height: 95px; overflow-y: auto; background: #fff; border: 1px solid var(--color-border); border-radius: 5px; padding: 5px 8px; margin-bottom: 6px;">
+                                @foreach($availableMeetingDocs as $mDoc)
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 0; cursor: pointer; margin: 0;">
+                                        <input type="checkbox" name="meeting_doc_ids[]" value="{{ $mDoc->MaTaiLieu }}">
+                                        <span><strong>#TL-{{ $mDoc->MaTaiLieu }}</strong> — {{ $mDoc->TenTaiLieu }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
                         <div style="display: flex; gap: 6px; align-items: center;">
-                            <input type="file" name="files[]" multiple required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg" class="stu-form-control" style="font-size: 11.5px; height: 32px; padding: 3px 8px;">
-                            <button type="submit" class="stu-btn stu-btn-primary stu-btn-sm" style="white-space: nowrap; height: 32px;">Tải lên</button>
+                            <input type="file" name="files[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg" class="stu-form-control" style="font-size: 11.5px; height: 32px; padding: 3px 8px;">
+                            <button type="submit" class="stu-btn stu-btn-primary stu-btn-sm" style="white-space: nowrap; height: 32px;">Gắn / Tải lên</button>
                         </div>
                     </form>
                 @endif

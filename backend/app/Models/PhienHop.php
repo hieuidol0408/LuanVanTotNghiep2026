@@ -138,4 +138,36 @@ class PhienHop extends Model
     {
         return $query->whereNotIn('TrangThai', array_merge(self::ENDED_STATUSES, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn']));
     }
+
+    /**
+     * Kiểm tra phiên họp đã qua ngày tổ chức (`NgayHop < hôm nay`) nhưng vẫn chưa bấm kết thúc.
+     */
+    public function isOverdueUnended(): bool
+    {
+        if ($this->isEnded()) {
+            return false;
+        }
+
+        $rawStatus = mb_strtoupper(trim((string) ($this->getRawOriginal('TrangThai') ?? $this->TrangThai)), 'UTF-8');
+        if (in_array($rawStatus, ['HỦY', 'ĐÃ HỦY', 'CANCELLED', 'ĐÃ ẨN'], true)) {
+            return false;
+        }
+
+        $date = $this->NgayHop ?: $this->ThoiGianBatDau;
+        if (! $date) {
+            return false;
+        }
+
+        return \Carbon\Carbon::parse($date)->startOfDay()->lt(now()->startOfDay());
+    }
+
+    /**
+     * Scope lọc các phiên họp đã quá ngày tổ chức nhưng chưa chốt kết thúc.
+     */
+    public function scopeOverdueUnended($query)
+    {
+        return $query->notEnded()
+            ->whereNotNull('NgayHop')
+            ->whereDate('NgayHop', '<', now()->toDateString());
+    }
 }

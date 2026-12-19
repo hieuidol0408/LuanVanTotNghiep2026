@@ -2425,9 +2425,11 @@ select.stu-form-control optgroup {
     border-radius: 999px;
 }
 .bg-primary { background-color: var(--color-primary) !important; }
+.bg-info    { background-color: #0284c7 !important; }
 .bg-success { background-color: var(--color-success) !important; }
 .bg-warning { background-color: var(--color-warning) !important; }
 .bg-danger  { background-color: var(--color-danger) !important; }
+.text-white { color: #ffffff !important; }
 
 /* ==========================================================================
    RESOLUTION PROGRESS CHART CARD (BIỂU ĐỒ TỔNG HỢP NGHỊ QUYẾT)

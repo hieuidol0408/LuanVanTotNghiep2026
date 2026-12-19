@@ -13,6 +13,8 @@ use App\Http\Controllers\Web\BaoCaoWebController;
 use App\Http\Controllers\Web\NhiemVuWebController;
 use App\Http\Controllers\Web\NguoiDungWebController;
 use App\Http\Controllers\Web\BieuQuyetWebController;
+use App\Http\Controllers\Web\DonViWebController;
+use App\Http\Controllers\Web\VaiTroWebController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -160,6 +162,8 @@ Route::prefix('agendas')->name('agendas.')->group(function () {
 // --- 10. KHO TÀI LIỆU SỐ & TRÌNH XEM FILE TRỰC TIẾP (DOCUMENTS) ---
 Route::prefix('documents')->name('documents.')->group(function () {
     Route::get('/', [TaiLieuWebController::class, 'index'])->name('index');                  // Danh sách kho tài liệu số
+    Route::post('/', [TaiLieuWebController::class, 'store'])->name('store');                 // Tải lên tài liệu mới (TAI_LIEU)
+    Route::put('/{id}', [TaiLieuWebController::class, 'update'])->name('update');            // Cập nhật thông tin / thay tệp tài liệu (TAI_LIEU)
     Route::get('/{id}/view', [TaiLieuWebController::class, 'view'])->name('view');           // Stream file gốc để xem trực tiếp trong PDF.js / trình duyệt
     Route::get('/{id}/preview', [TaiLieuWebController::class, 'preview'])->name('preview');  // Mở trang xem trước tài liệu độc lập (tab mới)
     Route::get('/{id}/content', [TaiLieuWebController::class, 'content'])->name('content');  // Trả JSON nội dung HTML chuyển đổi từ Word/Excel/PPTX (DocumentPreviewService)
@@ -167,10 +171,26 @@ Route::prefix('documents')->name('documents.')->group(function () {
     Route::delete('/{id}', [TaiLieuWebController::class, 'destroy'])->name('destroy');       // Xóa mềm tài liệu
 });
 
-// --- 11. QUẢN LÝ THÀNH VIÊN HĐT, TÀI KHOẢN & HỒ SƠ CÁ NHÂN ---
+// --- 11. QUẢN LÝ THÀNH VIÊN HĐT, ĐƠN VỊ, VAI TRÒ, TÀI KHOẢN & HỒ SƠ CÁ NHÂN ---
 Route::prefix('members')->name('members.')->group(function () {
-    Route::get('/', [ThanhVienHdtWebController::class, 'index'])->name('index');         // Danh sách thành viên Hội đồng trường theo nhiệm kỳ
+    Route::get('/', [ThanhVienHdtWebController::class, 'index'])->name('index');          // Danh sách thành viên Hội đồng trường theo nhiệm kỳ
+    Route::post('/', [ThanhVienHdtWebController::class, 'store'])->name('store');         // Thêm mới thành viên HĐT (THANH_VIEN_HDT)
+    Route::put('/{id}', [ThanhVienHdtWebController::class, 'update'])->name('update');    // Cập nhật chức danh, nhiệm kỳ, quyền biểu quyết
     Route::delete('/{id}', [ThanhVienHdtWebController::class, 'destroy'])->name('destroy'); // Ẩn thành viên HĐT
+});
+
+Route::prefix('departments')->name('departments.')->group(function () {
+    Route::get('/', [DonViWebController::class, 'index'])->name('index');                 // Danh sách đơn vị trực thuộc (DON_VI)
+    Route::post('/', [DonViWebController::class, 'store'])->name('store');                // Thêm mới đơn vị
+    Route::put('/{id}', [DonViWebController::class, 'update'])->name('update');           // Cập nhật đơn vị
+    Route::delete('/{id}', [DonViWebController::class, 'destroy'])->name('destroy');      // Ẩn đơn vị
+});
+
+Route::prefix('roles')->name('roles.')->group(function () {
+    Route::get('/', [VaiTroWebController::class, 'index'])->name('index');                // Danh sách vai trò RBAC (VAI_TRO)
+    Route::post('/', [VaiTroWebController::class, 'store'])->name('store');               // Thêm mới vai trò
+    Route::put('/{id}', [VaiTroWebController::class, 'update'])->name('update');          // Cập nhật vai trò
+    Route::delete('/{id}', [VaiTroWebController::class, 'destroy'])->name('destroy');     // Ẩn vai trò
 });
 
 Route::prefix('users')->name('users.')->group(function () {

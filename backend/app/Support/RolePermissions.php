@@ -37,6 +37,8 @@ class RolePermissions
         'documents' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'users' => ['ADMIN', 'CHAIR'],
+        'departments' => ['ADMIN', 'CHAIR'],
+        'roles' => ['ADMIN', 'CHAIR'],
     ];
 
     /**

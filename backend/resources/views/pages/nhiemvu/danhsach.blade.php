@@ -39,6 +39,40 @@
         </div>
     </div>
 
+    {{-- Thanh 3 Form chuẩn Lược đồ quan hệ: NHIEM_VU -> PHAN_CONG_NHIEM_VU -> BAO_CAO --}}
+    <div class="stu-card stu-mb-6" style="padding: 14px 18px; border-radius: 12px; border: 1px solid #dbeafe; background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: stretch;">
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">Biểu mẫu 1 • Bảng NHIEM_VU</div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Khởi tạo Nhiệm vụ từ Nghị quyết</div>
+                </div>
+                @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
+                    <button type="button" class="stu-btn stu-btn-primary stu-btn-sm" data-modal-open="createTaskModal" style="white-space: nowrap;">+ Tạo NV</button>
+                @endif
+            </div>
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; color: #0f766e; text-transform: uppercase;">Biểu mẫu 2 • Bảng PHAN_CONG_NHIEM_VU</div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Gán Đơn vị Chủ trì / Phối hợp</div>
+                </div>
+                @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" class="stu-btn stu-btn-secondary stu-btn-sm" data-modal-open="assignUnitModal" style="white-space: nowrap;">+ Phân công</button>
+                        <a href="{{ route('tasks.assignments.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" title="Mở trang Phân công nhiệm vụ">DS</a>
+                    </div>
+                @endif
+            </div>
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase;">Biểu mẫu 3 • Bảng BAO_CAO</div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--color-text-main);">Báo cáo Tiến độ &amp; Minh chứng</div>
+                </div>
+                <a href="{{ route('task-reports.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="white-space: nowrap; border: 1px solid #cbd5e1;">Xem Báo cáo</a>
+            </div>
+        </div>
+    </div>
+
     {{-- Banner Cảnh báo Nhiệm vụ Sắp đến hạn / Quá hạn --}}
     @if(($overdueTasks ?? 0) > 0 || ($dueSoonTasks ?? 0) > 0)
         <div class="stu-card stu-mb-6" style="padding: 14px 20px; border-radius: 12px; border: 1px solid {{ ($overdueTasks ?? 0) > 0 ? '#fecaca' : '#fde68a' }}; background: {{ ($overdueTasks ?? 0) > 0 ? '#fef2f2' : '#fffbeb' }}; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
@@ -231,6 +265,123 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Truy xuất tiến độ Nghị quyết theo chuỗi khóa ngoại: NGHI_QUYET -> NHIEM_VU -> PHAN_CONG_NHIEM_VU -> BAO_CAO --}}
+    @if(isset($resolutionSummaries) && $resolutionSummaries->isNotEmpty())
+        @php
+            $fkFilterId = request()->filled('resolution_id') ? (int) request('resolution_id') : null;
+            $fkTraceSummaries = $fkFilterId
+                ? $resolutionSummaries->filter(fn ($s) => (int) $s['resolution']->MaNghiQuyet === $fkFilterId)
+                : $resolutionSummaries;
+        @endphp
+        <div class="stu-card stu-mb-6" style="padding: 18px 22px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div>
+                    <h3 style="font-size: 15.5px; font-weight: 800; color: var(--color-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <i class="bi bi-diagram-2-fill"></i>
+                        <span>Truy xuất tiến độ Nghị quyết theo chuỗi khóa ngoại</span>
+                    </h3>
+                    <p style="font-size: 12px; color: var(--color-text-muted); margin: 3px 0 0 0;">
+                        Chuỗi truy vết chuẩn CSDL: <code>NGHI_QUYET</code> &rarr; <code>NHIEM_VU</code> &rarr; <code>PHAN_CONG_NHIEM_VU</code> &rarr; <code>BAO_CAO</code> (lấy báo cáo mới nhất tính % hoàn thành)
+                    </p>
+                </div>
+                <form method="GET" action="{{ route('tasks.index') }}" style="display: flex; align-items: center; gap: 8px;">
+                    <select name="resolution_id" class="stu-form-control" onchange="this.form.submit()" style="height: 34px; font-size: 12.5px; min-width: 240px;">
+                        <option value="">-- Tất cả Nghị quyết đang triển khai --</option>
+                        @foreach($resolutionSummaries as $sOpt)
+                            <option value="{{ $sOpt['resolution']->MaNghiQuyet }}" {{ $fkFilterId === (int) $sOpt['resolution']->MaNghiQuyet ? 'selected' : '' }}>
+                                {{ $sOpt['resolution']->SoNghiQuyet }} (Tiến độ: {{ $sOpt['overall_progress'] }}%)
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="stu-table" style="width: 100%; font-size: 12.5px; margin: 0;">
+                    <thead>
+                        <tr style="background: var(--color-bg-subtle);">
+                            <th style="padding: 9px 10px;">1. Nghị quyết (<code>NGHI_QUYET</code>)</th>
+                            <th style="padding: 9px 10px;">2. Nhiệm vụ (<code>NHIEM_VU</code>)</th>
+                            <th style="padding: 9px 10px;">3. Phân công (<code>PHAN_CONG_NHIEM_VU</code>)</th>
+                            <th style="padding: 9px 10px;">4. Báo cáo mới nhất (<code>BAO_CAO</code>)</th>
+                            <th style="padding: 9px 10px; text-align: right;">% Tiến độ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($fkTraceSummaries as $fkSum)
+                            @php $fkNq = $fkSum['resolution']; @endphp
+                            @foreach($fkNq->nhiemVu as $fkNv)
+                                @php
+                                    $fkAssigns = $fkNv->phanCongNhiemVu ?? collect();
+                                    $fkLead = $fkAssigns->first(fn ($pc) => in_array(mb_strtoupper((string) $pc->VaiTroThucHien, 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true))
+                                        ?? $fkAssigns->first();
+                                    $fkCoops = $fkAssigns->filter(fn ($pc) => $fkLead && (int) $pc->MaPhanCong !== (int) $fkLead->MaPhanCong);
+                                    $fkAllReports = $fkAssigns->flatMap(fn ($pc) => $pc->baoCao ?? collect());
+                                    $fkValidReports = $fkAllReports->filter(fn ($r) => ! in_array(strtoupper(trim((string) $r->TrangThaiXacNhan)), ['REJECTED', 'REVISION_REQUIRED', 'ĐÃ ẨN'], true));
+                                    $fkLatestBc = ($fkValidReports->isNotEmpty() ? $fkValidReports : $fkAllReports)->sortByDesc('MaBaoCao')->first();
+                                    $fkPct = $fkNv->currentProgress();
+                                @endphp
+                                <tr>
+                                    <td style="padding: 9px 10px; vertical-align: top;">
+                                        <a href="{{ route('resolutions.show', $fkNq->MaNghiQuyet) }}" style="font-weight: 700; color: var(--color-primary); text-decoration: none;">
+                                            {{ $fkNq->SoNghiQuyet }}
+                                        </a>
+                                        <div style="font-size: 11px; color: var(--color-text-muted);">Mã NQ: #NQ-{{ $fkNq->MaNghiQuyet }} • TB: {{ $fkSum['overall_progress'] }}%</div>
+                                    </td>
+                                    <td style="padding: 9px 10px; vertical-align: top;">
+                                        <a href="{{ route('tasks.show', $fkNv->MaNhiemVu) }}" style="font-weight: 700; color: var(--color-text-main); text-decoration: none;">
+                                            #NV-{{ str_pad((string) $fkNv->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}
+                                        </a>
+                                        <div style="font-size: 12px; color: var(--color-text-secondary);">{{ \Illuminate\Support\Str::limit($fkNv->TenNhiemVu, 58) }}</div>
+                                    </td>
+                                    <td style="padding: 9px 10px; vertical-align: top;">
+                                        @if($fkLead)
+                                            <div>
+                                                <span style="font-weight: 700; color: #0f766e;">#PC-{{ $fkLead->MaPhanCong }}</span>
+                                                <span>— {{ $fkLead->donVi?->TenDonVi ?? 'Đơn vị' }}</span>
+                                                <span style="font-size: 10.5px; font-weight: 700; background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 999px;">Chủ trì</span>
+                                            </div>
+                                        @else
+                                            <span style="color: var(--color-text-muted);">Chưa phân công</span>
+                                        @endif
+                                        @if($fkCoops->isNotEmpty())
+                                            <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
+                                                Phối hợp:
+                                                @foreach($fkCoops as $cp)
+                                                    <span>#PC-{{ $cp->MaPhanCong }} ({{ $cp->donVi?->TenDonVi }}){{ !$loop->last ? ',' : '' }}</span>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td style="padding: 9px 10px; vertical-align: top;">
+                                        @if($fkLatestBc)
+                                            <a href="{{ route('task-reports.show', $fkLatestBc->MaBaoCao) }}" style="font-weight: 700; color: #1d4ed8; text-decoration: none;">
+                                                #BC-{{ $fkLatestBc->MaBaoCao }}
+                                            </a>
+                                            <span style="font-size: 11.5px; color: var(--color-text-secondary);">
+                                                ({{ $fkLatestBc->NgayBaoCao ? \Carbon\Carbon::parse($fkLatestBc->NgayBaoCao)->format('d/m/Y') : 'N/A' }} • {{ (int) $fkLatestBc->TienDo }}%)
+                                            </span>
+                                            <div style="font-size: 11px; color: var(--color-text-muted);">{{ \Illuminate\Support\Str::limit($fkLatestBc->NoiDungTienDo ?: $fkLatestBc->NoiDung, 50) }}</div>
+                                        @else
+                                            <span style="font-size: 11.5px; color: var(--color-text-muted); font-style: italic;">Chưa phát sinh báo cáo (0%)</span>
+                                        @endif
+                                    </td>
+                                    <td style="padding: 9px 10px; text-align: right; vertical-align: top; white-space: nowrap;">
+                                        <span style="font-size: 13.5px; font-weight: 800; color: {{ $fkPct >= 100 ? '#059669' : 'var(--color-primary)' }};">{{ $fkPct }}%</span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 14px; color: var(--color-text-muted);">Chưa có nhiệm vụ cho Nghị quyết đã chọn.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     @endif
@@ -553,19 +704,9 @@
             </div>
         </div>
 
-        {{-- 4. Đơn vị phối hợp (tùy chọn nhiều đơn vị) --}}
-        <div class="stu-form-group" style="margin-bottom: 14px;">
-            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Đơn vị phối hợp (Tùy chọn)
-            </label>
-            <div style="max-height: 110px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
-                @foreach($departments as $dept)
-                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; margin: 0;">
-                        <input type="checkbox" name="phoi_hop_don_vi_ids[]" value="{{ $dept->MaDonVi }}" {{ is_array(old('phoi_hop_don_vi_ids')) && in_array($dept->MaDonVi, old('phoi_hop_don_vi_ids')) ? 'checked' : '' }}>
-                        <span>{{ $dept->TenDonVi }}</span>
-                    </label>
-                @endforeach
-            </div>
+        {{-- 4. Ghi chú: Đơn vị phối hợp gán riêng tại biểu mẫu PHAN_CONG_NHIEM_VU --}}
+        <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary);">
+            <strong>Phân công Đơn vị phối hợp:</strong> Thực hiện tại biểu mẫu riêng <strong>Phân công đơn vị (<code>PHAN_CONG_NHIEM_VU</code>)</strong> sau khi khởi tạo nhiệm vụ (hệ thống tự động chặn trùng với Đơn vị chủ trì).
         </div>
 
         {{-- 5. Thời gian thực hiện (Ngày giao & Hạn hoàn thành) --}}

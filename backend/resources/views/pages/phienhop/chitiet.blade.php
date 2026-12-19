@@ -350,10 +350,26 @@
                             {{ $agenda->NoiDung ?: ($dossier?->TieuDe ?: '—') }}
                         </div>
                         @if($agenda->noiDungBieuQuyet && $agenda->noiDungBieuQuyet->count() > 0)
-                            <div style="margin-top: 4px;">
-                                <span class="stu-badge stu-badge-success" style="font-size: 10px; padding: 1px 6px;">
-                                    {{ $agenda->noiDungBieuQuyet->count() }} biểu quyết
-                                </span>
+                            <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 4px;">
+                                @foreach($agenda->noiDungBieuQuyet->sortBy('MaNoiDung') as $bq)
+                                    @php
+                                        $bqResultLabel = $bq->KetQua ?: ($bq->TrangThai ?: 'Chưa mở');
+                                        $bqPillStyle = match (true) {
+                                            in_array($bq->KetQua, ['Đã thông qua', 'PASSED'], true) => 'background:#dcfce7;color:#166534;border:1px solid #86efac;',
+                                            in_array($bq->KetQua, ['Không thông qua', 'REJECTED', 'FAILED'], true) => 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;',
+                                            $bq->KetQua === 'Chờ quyết định' => 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;',
+                                            in_array($bq->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở'], true) => 'background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;',
+                                            default => 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;',
+                                        };
+                                    @endphp
+                                    <a href="{{ route('votes.show', $bq->MaNoiDung) }}"
+                                       title="Xem chi tiết biểu quyết: {{ $bq->NoiDung }}"
+                                       style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; width: fit-content; max-width: 100%; {{ $bqPillStyle }}">
+                                        <span>#BQ-{{ $bq->MaNoiDung }}</span>
+                                        <span>&bull; {{ $bqResultLabel }}</span>
+                                        <span style="opacity: 0.75;">&rarr;</span>
+                                    </a>
+                                @endforeach
                             </div>
                         @endif
                     </td>
@@ -364,6 +380,9 @@
                             </a>
                             <div style="display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 11px; color: var(--color-text-muted); flex-wrap: wrap;">
                                 <span>Mã: {{ $dossier->ma_ho_so_hien_thi }}</span>
+                                @if($dossier->taiLieu && $dossier->taiLieu->count() > 0)
+                                    <span class="stu-badge stu-badge-info" style="font-size: 10px; padding: 1px 6px;">{{ $dossier->taiLieu->count() }} tài liệu</span>
+                                @endif
                                 @if($dossier->donVi)
                                     <span>&bull; {{ $dossier->donVi->TenDonVi }}</span>
                                 @endif
@@ -426,49 +445,83 @@
         </x-bang-du-lieu>
     </div>
 
-    <!-- ==================== TAB 5: TÀI LIỆU PHIÊN HỌP (BR-05) ==================== -->
+    <!-- ==================== TAB 5: TÀI LIỆU PHIÊN HỌP & LIÊN KẾT HỒ SƠ TRÌNH ==================== -->
+    @php
+        $meetingDossiers = $meetingDossiers ?? collect();
+        $meetingDossierIds = $meetingDossiers->pluck('MaHoSo')->map(fn ($v) => (int) $v)->all();
+        $attachedMeetingDocIds = $meeting->taiLieu->pluck('MaTaiLieu')->map(fn ($v) => (int) $v)->all();
+    @endphp
     <div class="stu-tab-pane {{ $activeTab === 'docs' ? 'active' : '' }}" id="pane-docs">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); gap: 12px; flex-wrap: wrap;">
             <div>
                 <h3 style="font-size: var(--font-size-base); font-weight: 700; color: var(--color-primary); margin-bottom: 2px;">
-                    Kho Tài liệu Phiên họp (Độc lập với Hồ sơ trình)
+                    Kho Tài liệu Phiên họp &amp; Nguồn Hồ sơ trình
                 </h3>
-                <p style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
-                    Tuân thủ <strong>BR-05</strong>: Tài liệu phiên họp được quản lý tách biệt hoàn toàn với hồ sơ trình, phục vụ kịch bản điều hành và dự thảo kết luận.
+                <p style="font-size: var(--font-size-xs); color: var(--color-text-muted); margin: 0;">
+                    Gắn tài liệu từ các <strong>Hồ sơ trình</strong> trong Chương trình họp hoặc tải tệp mới có liên kết rõ <strong>Mã hồ sơ</strong> (<code>TAI_LIEU_PHIEN_HOP</code> &harr; <code>TAI_LIEU_HO_SO</code>).
                 </p>
             </div>
             @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
                 <x-nut-bam variant="primary" size="sm" data-modal-open="uploadDocModal">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                    <span>Tải lên tài liệu họp</span>
+                    <span>Gắn / Tải lên tài liệu họp</span>
                 </x-nut-bam>
             @endif
         </div>
 
         <x-bang-du-lieu 
-            :headers="['Tên tài liệu', 'Phân loại', 'Định dạng / Dung lượng', 'Ngày tải lên']"
+            :headers="['Tên tài liệu', 'Hồ sơ trình nguồn (Mã HS)', 'Phân loại', 'Định dạng / Ngày tải']"
             :hasActions="true"
             actionTitle="Thao tác"
             :empty="$meeting->taiLieu->isEmpty()"
             emptyTitle="Chưa có tài liệu đính kèm"
-            emptyMessage="Chưa có văn bản hay kịch bản họp nào được đính kèm vào phiên này."
+            emptyMessage="Chưa có tài liệu nào được gắn từ Hồ sơ trình hoặc tải lên cho phiên họp này."
         >
             @foreach($meeting->taiLieu as $doc)
+                @php
+                    $linkedDossiers = ($doc->hoSoTrinh ?? collect())->sortByDesc(fn ($hs) => in_array((int) $hs->MaHoSo, $meetingDossierIds, true));
+                    $shortFormat = strtoupper(str_replace('application/', '', (string) ($doc->DinhDang ?: pathinfo((string) $doc->DuongDan, PATHINFO_EXTENSION))));
+                @endphp
                 <tr>
-                    <td style="font-weight: 600;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: var(--color-primary); flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                            <span>{{ $doc->TenTaiLieu }}</span>
+                    <td style="font-weight: 600; max-width: 220px;">
+                        <div style="display: flex; align-items: flex-start; gap: 8px;">
+                            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: var(--color-primary); flex-shrink: 0; margin-top: 2px;"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            <span style="word-break: break-word; overflow-wrap: anywhere; line-height: 1.4;">{{ $doc->TenTaiLieu }}</span>
                         </div>
                     </td>
-                    <td style="font-size: var(--font-size-xs);">
+                    <td style="min-width: 195px; max-width: 245px;">
+                        @if($linkedDossiers->isNotEmpty())
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                @foreach($linkedDossiers as $hs)
+                                    <div>
+                                        <a href="{{ route('submissions.show', $hs->MaHoSo) }}"
+                                           style="display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--color-primary); text-decoration: none; white-space: nowrap;"
+                                           title="Mở chi tiết Hồ sơ trình: {{ $hs->TieuDe }}">
+                                            <span class="stu-badge stu-badge-primary" style="font-size: 10.5px; padding: 1px 7px; white-space: nowrap;">{{ $hs->ma_ho_so_hien_thi }}</span>
+                                            <span style="color: var(--color-text-muted); font-weight: 600; white-space: nowrap;">(Mã HS #{{ $hs->MaHoSo }})</span>
+                                        </a>
+                                        <div style="font-size: 11.5px; color: var(--color-text-secondary); margin-top: 2px; line-height: 1.35;">
+                                            {{ \Illuminate\Support\Str::limit($hs->TieuDe, 60) }}
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <span class="stu-badge stu-badge-neutral" style="font-size: 11px; white-space: nowrap;">Tài liệu chung phiên họp</span>
+                        @endif
+                    </td>
+                    <td style="font-size: var(--font-size-xs); white-space: nowrap;">
                         <span class="stu-badge stu-badge-info">{{ $doc->LoaiTaiLieu }}</span>
                     </td>
-                    <td style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
-                        {{ strtoupper($doc->DinhDang) }} ({{ round(($doc->DungLuong ?? 0) / 1024, 1) }} KB)
-                    </td>
-                    <td style="font-size: 11px; color: var(--color-text-muted); white-space: nowrap;">
-                        {{ $doc->NgayTaiLen ? date('d/m/Y H:i', strtotime($doc->NgayTaiLen)) : '' }}
+                    <td style="font-size: 11.5px; color: var(--color-text-muted); white-space: nowrap;">
+                        <div style="font-weight: 600; color: var(--color-text-secondary);">
+                            {{ $shortFormat }} ({{ round(($doc->DungLuong ?? 0) / 1024, 1) }} KB)
+                        </div>
+                        @if($doc->NgayTaiLen)
+                            <div style="font-size: 11px; margin-top: 2px;">
+                                {{ date('d/m/Y H:i', strtotime($doc->NgayTaiLen)) }}
+                            </div>
+                        @endif
                     </td>
                     <td class="col-actions">
                         <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
@@ -906,30 +959,118 @@
     </form>
 </x-hop-thoai>
 
-<!-- Modal 4: Tải lên tài liệu họp (BR-05) -->
-<x-hop-thoai id="uploadDocModal" title="Tải Lên Tài Liệu Phiên Họp" size="md">
+<!-- Modal 4: Gắn tài liệu từ Hồ sơ trình hoặc Tải lên tài liệu mới cho phiên họp -->
+@php
+    $hasDossierDocsToPick = $meetingDossiers->contains(fn ($hs) => $hs->taiLieu && $hs->taiLieu->isNotEmpty());
+    $defaultDocSource = old('doc_source', $hasDossierDocsToPick ? 'from_dossier' : 'upload_new');
+    $meetingDossierDocsPayload = $meetingDossiers->mapWithKeys(function ($hs) use ($attachedMeetingDocIds) {
+        return [
+            (string) $hs->MaHoSo => [
+                'id' => (int) $hs->MaHoSo,
+                'code' => $hs->ma_ho_so_hien_thi,
+                'title' => $hs->TieuDe,
+                'docs' => ($hs->taiLieu ?? collect())->map(fn ($d) => [
+                    'id' => (int) $d->MaTaiLieu,
+                    'name' => $d->TenTaiLieu,
+                    'type' => $d->LoaiTaiLieu ?: 'Tài liệu hồ sơ',
+                    'ext' => strtoupper((string) ($d->DinhDang ?: pathinfo((string) $d->DuongDan, PATHINFO_EXTENSION))),
+                    'size_kb' => round(($d->DungLuong ?? 0) / 1024, 1),
+                    'attached' => in_array((int) $d->MaTaiLieu, $attachedMeetingDocIds, true),
+                ])->values()->all(),
+            ],
+        ];
+    })->all();
+@endphp
+<x-hop-thoai id="uploadDocModal" title="Gắn / Tải Lên Tài Liệu Phiên Họp" size="md">
     <form method="POST" action="{{ route('meetings.documents.upload', $meeting->MaPhienHop) }}" enctype="multipart/form-data" id="modalUploadDocForm">
         @csrf
-        <x-bieu-mau.o-nhap name="TenTaiLieu" id="modalDocTitleInput" label="Tên tài liệu" placeholder="Ví dụ: Kịch bản điều hành phiên họp thứ 5" required />
-        <x-bieu-mau.o-chon name="LoaiTaiLieu" label="Phân loại tài liệu" required>
-            <option value="Kịch bản họp">Kịch bản họp</option>
-            <option value="Dự thảo kết luận">Dự thảo kết luận</option>
-            <option value="Tài liệu chung">Tài liệu chung</option>
-            <option value="Biên bản họp">Biên bản họp</option>
-        </x-bieu-mau.o-chon>
-        
-        <div class="stu-form-group">
-            <x-bieu-mau.nhan required>Tập tin đính kèm (PDF, Word, Excel, PPT - Max 20MB)</x-bieu-mau.nhan>
-            <input type="file" name="file" id="modalDocFileInput" class="stu-input" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
-            <div id="modalDocFormatError" class="stu-form-error" style="display: none; color: var(--color-danger, #ef4444); font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
-            <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
-                * Định dạng được phép: <strong>.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx</strong>. Hệ thống sẽ báo lỗi nếu tải lên tệp khác định dạng.
+        <input type="hidden" name="doc_source" id="meetingDocSourceInput" value="{{ $defaultDocSource }}">
+
+        {{-- Thanh chọn 2 chế độ nguồn tài liệu --}}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; margin-bottom: 16px;">
+            <button type="button" id="docModeBtnFromDossier" data-doc-mode="from_dossier"
+                    style="padding: 8px 10px; border-radius: 7px; border: 0; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;">
+                <i class="bi bi-folder2-open"></i> Chọn từ Hồ sơ trình
+            </button>
+            <button type="button" id="docModeBtnUploadNew" data-doc-mode="upload_new"
+                    style="padding: 8px 10px; border-radius: 7px; border: 0; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;">
+                <i class="bi bi-cloud-arrow-up"></i> Tải lên tệp mới
+            </button>
+        </div>
+
+        {{-- CHẾ ĐỘ 1: CHỌN TÀI LIỆU CÓ SẴN TỪ HỒ SƠ TRÌNH TRONG CHƯƠNG TRÌNH HỌP --}}
+        <div id="docPanelFromDossier" style="display: {{ $defaultDocSource === 'from_dossier' ? 'block' : 'none' }};">
+            @if($meetingDossiers->isEmpty())
+                <div style="padding: 14px; border-radius: 8px; background: var(--color-bg-subtle); border: 1px dashed var(--color-border); font-size: 12.5px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                    Phiên họp này chưa gắn <strong>Hồ sơ trình</strong> nào trong Tab <em>4. Chương trình họp</em>. Vui lòng đưa hồ sơ vào chương trình họp trước, hoặc chuyển sang tab <strong>Tải lên tệp mới</strong> để đính tài liệu điều hành chung.
+                </div>
+            @else
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Chọn Hồ sơ trình trong Chương trình họp <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="MaHoSo" id="fromDossierSelect" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                        <option value="">-- Chọn Hồ sơ trình để lấy tài liệu --</option>
+                        @foreach($meetingDossiers as $hs)
+                            <option value="{{ $hs->MaHoSo }}" {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
+                                [Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} (Mã HS #{{ $hs->MaHoSo }}) — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 55) }} ({{ $hs->taiLieu->count() }} tệp)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 12px;">
+                    <label class="stu-form-label" style="font-weight: 700;">
+                        Tài liệu thuộc hồ sơ đã chọn <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <div id="fromDossierDocsContainer" style="border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; background: var(--color-bg-subtle); max-height: 220px; overflow-y: auto; font-size: 12.5px; color: var(--color-text-muted);">
+                        Vui lòng chọn một Hồ sơ trình ở trên để xem danh sách tài liệu của hồ sơ đó.
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        {{-- CHẾ ĐỘ 2: TẢI LÊN TỆP MỚI CHO PHIÊN HỌP (GẮN KÈM MÃ HỒ SƠ TRÌNH) --}}
+        <div id="docPanelUploadNew" style="display: {{ $defaultDocSource === 'upload_new' ? 'block' : 'none' }};">
+            <div class="stu-form-group" style="margin-bottom: 14px;">
+                <label class="stu-form-label" style="font-weight: 700;">
+                    Thuộc Hồ sơ trình (Mã HS)
+                </label>
+                <select name="MaHoSo" id="uploadNewDossierSelect" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    <option value="">-- Tài liệu chung toàn phiên họp (Kịch bản / Biên bản chung) --</option>
+                    @foreach($meetingDossiers as $hs)
+                        <option value="{{ $hs->MaHoSo }}" {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
+                            [Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} (Mã HS #{{ $hs->MaHoSo }}) — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 55) }}
+                        </option>
+                    @endforeach
+                </select>
+                <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
+                    Nếu chọn Hồ sơ trình, tệp tải lên sẽ gắn đồng thời vào <strong>Phiên họp</strong> (<code>TAI_LIEU_PHIEN_HOP</code>) và <strong>Hồ sơ trình</strong> (<code>TAI_LIEU_HO_SO</code>) để biết rõ nguồn mã hồ sơ.
+                </div>
+            </div>
+
+            <x-bieu-mau.o-nhap name="TenTaiLieu" id="modalDocTitleInput" label="Tên tài liệu" placeholder="Ví dụ: Tờ trình mở ngành / Kịch bản điều hành phiên họp" required />
+            <x-bieu-mau.o-chon name="LoaiTaiLieu" id="modalDocTypeSelect" label="Phân loại tài liệu" required>
+                <option value="Tài liệu hồ sơ trình">Tài liệu hồ sơ trình</option>
+                <option value="Kịch bản họp">Kịch bản họp</option>
+                <option value="Dự thảo kết luận">Dự thảo kết luận</option>
+                <option value="Tài liệu chung">Tài liệu chung</option>
+                <option value="Biên bản họp">Biên bản họp</option>
+            </x-bieu-mau.o-chon>
+            
+            <div class="stu-form-group">
+                <x-bieu-mau.nhan required>Tập tin đính kèm (PDF, Word, Excel, PPT - Max 20MB)</x-bieu-mau.nhan>
+                <input type="file" name="file" id="modalDocFileInput" class="stu-input" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                <div id="modalDocFormatError" class="stu-form-error" style="display: none; color: var(--color-danger, #ef4444); font-size: 12px; margin-top: 6px; font-weight: 500;"></div>
+                <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
+                    * Định dạng được phép: <strong>.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx</strong>. Hệ thống sẽ báo lỗi nếu tải lên tệp khác định dạng.
+                </div>
             </div>
         </div>
 
         <div class="stu-flex stu-justify-end stu-gap-3" style="margin-top: var(--space-4);">
             <x-nut-bam variant="secondary" data-modal-close>Đóng</x-nut-bam>
-            <x-nut-bam type="submit" variant="primary">Tải lên</x-nut-bam>
+            <x-nut-bam type="submit" variant="primary" id="modalDocSubmitBtn">Lưu tài liệu</x-nut-bam>
         </div>
     </form>
 </x-hop-thoai>
@@ -1007,9 +1148,29 @@
             </small>
         </div>
 
+        <div class="stu-form-group" style="margin-bottom: 14px;">
+            <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
+                Chọn tài liệu thuộc Phiên họp #{{ $meeting->MaPhienHop }} ({{ $meeting->taiLieu->count() }} tài liệu)
+            </label>
+            @if($meeting->taiLieu->isNotEmpty())
+                <div style="max-height: 120px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background: var(--color-bg-subtle);">
+                    @foreach($meeting->taiLieu as $mDoc)
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 0; cursor: pointer; margin: 0;">
+                            <input type="checkbox" name="meeting_doc_ids[]" value="{{ $mDoc->MaTaiLieu }}">
+                            <span><strong>#TL-{{ $mDoc->MaTaiLieu }}</strong> — {{ $mDoc->TenTaiLieu }} <span style="color: var(--color-text-muted); font-size: 11px;">({{ strtoupper($mDoc->DinhDang ?: 'PDF') }})</span></span>
+                        </label>
+                    @endforeach
+                </div>
+            @else
+                <div style="padding: 8px 12px; border: 1px dashed var(--color-border); border-radius: 8px; font-size: 12px; color: var(--color-text-muted);">
+                    Phiên họp này chưa có tài liệu gắn sẵn. Có thể tải tệp mới ở ô bên dưới.
+                </div>
+            @endif
+        </div>
+
         <div class="stu-form-group" style="margin-bottom: 20px;">
             <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
-                Tài liệu đính kèm phục vụ biểu quyết (Có thể chọn nhiều tệp)
+                Hoặc tải thêm tệp tài liệu mới phục vụ biểu quyết (Tùy chọn)
             </label>
             <input 
                 type="file" 
@@ -1225,6 +1386,130 @@
                     docTitleInput.value = baseName;
                 }
             });
+        }
+
+        // Chuyển đổi 2 chế độ trong Modal Gắn / Tải lên Tài liệu phiên họp (Chọn từ Hồ sơ trình vs Tải tệp mới)
+        const meetingDossierDocsMap = @json($meetingDossierDocsPayload ?? []);
+        const docSourceInput = document.getElementById('meetingDocSourceInput');
+        const btnFromDossier = document.getElementById('docModeBtnFromDossier');
+        const btnUploadNew = document.getElementById('docModeBtnUploadNew');
+        const panelFromDossier = document.getElementById('docPanelFromDossier');
+        const panelUploadNew = document.getElementById('docPanelUploadNew');
+        const fromDossierSelect = document.getElementById('fromDossierSelect');
+        const fromDossierDocsContainer = document.getElementById('fromDossierDocsContainer');
+        const uploadNewDossierSelect = document.getElementById('uploadNewDossierSelect');
+        const modalDocTitleInput = document.getElementById('modalDocTitleInput');
+        const modalDocTypeSelect = document.getElementById('modalDocTypeSelect');
+        const modalDocSubmitBtn = document.getElementById('modalDocSubmitBtn');
+
+        function escapeHtmlText(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setMeetingDocMode(mode, preselectDossierId) {
+            if (!docSourceInput || !panelFromDossier || !panelUploadNew) return;
+            const isFromDossier = mode === 'from_dossier';
+            docSourceInput.value = isFromDossier ? 'from_dossier' : 'upload_new';
+
+            panelFromDossier.style.display = isFromDossier ? 'block' : 'none';
+            panelUploadNew.style.display = isFromDossier ? 'none' : 'block';
+
+            if (btnFromDossier && btnUploadNew) {
+                btnFromDossier.style.background = isFromDossier ? 'var(--color-primary)' : 'transparent';
+                btnFromDossier.style.color = isFromDossier ? '#ffffff' : 'var(--color-text-secondary)';
+                btnUploadNew.style.background = !isFromDossier ? 'var(--color-primary)' : 'transparent';
+                btnUploadNew.style.color = !isFromDossier ? '#ffffff' : 'var(--color-text-secondary)';
+            }
+
+            if (fromDossierSelect) {
+                fromDossierSelect.disabled = !isFromDossier;
+                fromDossierSelect.required = isFromDossier;
+            }
+            if (uploadNewDossierSelect) {
+                uploadNewDossierSelect.disabled = isFromDossier;
+                if (!isFromDossier && preselectDossierId) {
+                    uploadNewDossierSelect.value = String(preselectDossierId);
+                }
+            }
+            if (modalDocTitleInput) {
+                modalDocTitleInput.disabled = isFromDossier;
+                modalDocTitleInput.required = !isFromDossier;
+            }
+            if (modalDocTypeSelect) {
+                modalDocTypeSelect.disabled = isFromDossier;
+                modalDocTypeSelect.required = !isFromDossier;
+            }
+            if (modalDocInput) {
+                modalDocInput.disabled = isFromDossier;
+                modalDocInput.required = !isFromDossier;
+            }
+            if (modalDocSubmitBtn) {
+                modalDocSubmitBtn.textContent = isFromDossier ? 'Gắn tài liệu vào phiên họp' : 'Tải lên tài liệu';
+            }
+        }
+
+        function renderDossierDocuments(dossierId) {
+            if (!fromDossierDocsContainer) return;
+            const entry = meetingDossierDocsMap[String(dossierId)];
+            if (!entry) {
+                fromDossierDocsContainer.innerHTML = 'Vui lòng chọn một Hồ sơ trình ở trên để xem danh sách tài liệu của hồ sơ đó.';
+                return;
+            }
+            if (!entry.docs || entry.docs.length === 0) {
+                fromDossierDocsContainer.innerHTML =
+                    '<div style="color: var(--color-text-secondary); line-height: 1.5;">'
+                    + 'Hồ sơ <strong>' + escapeHtmlText(entry.code) + ' (Mã HS #' + entry.id + ')</strong> chưa có tập tin đính kèm nào.'
+                    + '<div style="margin-top: 8px;"><button type="button" class="stu-btn stu-btn-outline stu-btn-xs" id="switchUploadForDossierBtn">Tải tệp mới và gắn cho hồ sơ này</button></div>'
+                    + '</div>';
+                const switchBtn = document.getElementById('switchUploadForDossierBtn');
+                if (switchBtn) {
+                    switchBtn.addEventListener('click', function () {
+                        setMeetingDocMode('upload_new', entry.id);
+                    });
+                }
+                return;
+            }
+
+            let html = '<div style="display: flex; flex-direction: column; gap: 8px;">';
+            entry.docs.forEach(function (doc) {
+                const disabledAttr = doc.attached ? 'disabled checked' : '';
+                const badgeHtml = doc.attached
+                    ? '<span class="stu-badge stu-badge-success" style="font-size: 10px; padding: 1px 6px;">Đã gắn vào phiên</span>'
+                    : '<span class="stu-badge stu-badge-info" style="font-size: 10px; padding: 1px 6px;">' + escapeHtmlText(doc.type) + '</span>';
+                html += '<label style="display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 7px; background: var(--color-bg-surface); border: 1px solid var(--color-border); cursor: ' + (doc.attached ? 'default' : 'pointer') + ';">'
+                    + '<input type="checkbox" name="selected_doc_ids[]" value="' + doc.id + '" ' + disabledAttr + ' style="margin-top: 3px;">'
+                    + '<div style="flex: 1; min-width: 0;">'
+                    + '<div style="font-weight: 600; color: var(--color-text-main); word-break: break-word;">' + escapeHtmlText(doc.name) + '</div>'
+                    + '<div style="display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; font-size: 11px; color: var(--color-text-muted);">'
+                    + badgeHtml
+                    + '<span>' + escapeHtmlText(doc.ext) + ' (' + doc.size_kb + ' KB)</span>'
+                    + '</div>'
+                    + '</div>'
+                    + '</label>';
+            });
+            html += '</div>';
+            fromDossierDocsContainer.innerHTML = html;
+        }
+
+        if (btnFromDossier && btnUploadNew) {
+            btnFromDossier.addEventListener('click', function () { setMeetingDocMode('from_dossier'); });
+            btnUploadNew.addEventListener('click', function () { setMeetingDocMode('upload_new'); });
+        }
+        if (fromDossierSelect) {
+            fromDossierSelect.addEventListener('change', function () {
+                renderDossierDocuments(this.value);
+            });
+            if (fromDossierSelect.value) {
+                renderDossierDocuments(fromDossierSelect.value);
+            }
+        }
+        if (docSourceInput) {
+            setMeetingDocMode(docSourceInput.value || 'upload_new');
         }
 
         // Handler cho Selection đổi mục chương trình họp trong Modal Biểu quyết

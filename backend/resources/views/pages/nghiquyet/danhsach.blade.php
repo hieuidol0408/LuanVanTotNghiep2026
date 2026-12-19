@@ -293,9 +293,9 @@
                     type="text" 
                     name="SoNghiQuyet" 
                     id="modalSoNghiQuyet"
-                    value="{{ old('SoNghiQuyet', $suggestedResolutionNumber ?? (str_pad((string) ($resolutions->total() + 1), 2, '0', STR_PAD_LEFT) . '/NQ-HĐT-' . date('Y'))) }}" 
+                    value="{{ old('SoNghiQuyet', '') }}" 
                     class="stu-form-control" 
-                    placeholder="Ví dụ: 08/NQ-HĐT-2026" 
+                    placeholder="Ví dụ: {{ $suggestedResolutionNumber ?? '08/NQ-HĐT-2026' }} (Nhập thủ công)" 
                     required
                     style="height: 38px; font-size: 13px;"
                 >
@@ -527,10 +527,6 @@
                 if (previewTitle) previewTitle.textContent = opt.dataset.title || '';
                 if (previewLocation) previewLocation.textContent = opt.dataset.location || 'Hội trường STU';
                 modalMeetingPreview.style.display = 'block';
-
-                if (modalTrichYeu && !modalTrichYeu.value.trim()) {
-                    modalTrichYeu.value = 'Nghị quyết thông qua tại phiên họp: ' + (opt.dataset.title || '');
-                }
             } else {
                 modalMeetingPreview.style.display = 'none';
             }
