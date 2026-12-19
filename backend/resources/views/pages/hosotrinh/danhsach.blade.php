@@ -179,11 +179,20 @@
                         @endif
 
                         {{-- Hàng 2 (Dưới): Sửa & Ẩn --}}
-                        @if(in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN']))
+                        @php
+                            $itemCanEdit = in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
+                                || ($role === 'UNIT_REP' && ! $item->isLockedForUnit());
+                            $itemCanDelete = in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])
+                                && $item->chuongTrinhHop->isEmpty()
+                                && $item->nghiQuyet->isEmpty();
+                        @endphp
+                        @if($itemCanEdit)
                             <a href="{{ route('submissions.edit', $item->MaHoSo) }}" class="stu-btn-2x2 btn-update" title="Chỉnh sửa hồ sơ trình">
                                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 <span>Sửa</span>
                             </a>
+                        @endif
+                        @if($itemCanDelete)
                             <form method="POST" action="{{ route('submissions.destroy', $item->MaHoSo) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn hồ sơ trình {{ $item->ma_ho_so_hien_thi }} khỏi danh sách hiển thị? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
                                 @csrf
                                 @method('DELETE')

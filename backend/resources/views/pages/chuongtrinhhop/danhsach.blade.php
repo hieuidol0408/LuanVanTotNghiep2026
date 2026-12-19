@@ -325,16 +325,16 @@
 
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
-                    Nội dung chương trình họp <span style="color: #dc2626;">*</span>
+                    Nội dung chương trình họp <span class="js-agenda-required-mark" style="color: #dc2626;">*</span>
                 </label>
-                <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control" placeholder="Nhập trực tiếp nội dung vấn đề cần xem xét/thảo luận tại phiên họp...">{{ old('NoiDung') }}</textarea>
+                <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control js-agenda-content-input" placeholder="Nhập trực tiếp nội dung vấn đề cần xem xét/thảo luận tại phiên họp...">{{ old('NoiDung') }}</textarea>
             </div>
 
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                     Hồ sơ trình liên kết (Mã hồ sơ — Tùy chọn)
                 </label>
-                <select name="MaHoSo" class="stu-form-control">
+                <select name="MaHoSo" class="stu-form-control js-agenda-dossier-select">
                     <option value="">-- Không gắn hồ sơ trình (chỉ thảo luận theo nội dung) --</option>
                     @foreach($availableDossiers ?? [] as $d)
                         <option value="{{ $d->MaHoSo }}"
@@ -399,16 +399,16 @@
 
                 <div class="stu-form-group" style="margin-bottom: 14px;">
                     <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
-                        Nội dung chương trình họp <span style="color: #dc2626;">*</span>
+                        Nội dung chương trình họp <span class="js-agenda-required-mark" style="color: #dc2626;">*</span>
                     </label>
-                    <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control">{{ $agenda->NoiDung ?: $agenda->hoSoTrinh?->TieuDe }}</textarea>
+                    <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control js-agenda-content-input">{{ $agenda->NoiDung ?: $agenda->hoSoTrinh?->TieuDe }}</textarea>
                 </div>
 
                 <div class="stu-form-group" style="margin-bottom: 14px;">
                     <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                         Hồ sơ trình liên kết (Mã hồ sơ — Tùy chọn)
                     </label>
-                    <select name="MaHoSo" class="stu-form-control">
+                    <select name="MaHoSo" class="stu-form-control js-agenda-dossier-select">
                         <option value="">-- Không gắn hồ sơ trình --</option>
                         @foreach($availableDossiers ?? [] as $d)
                             <option value="{{ $d->MaHoSo }}"
@@ -461,6 +461,30 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-agenda-dossier-select').forEach(function (selectEl) {
+            const formEl = selectEl.closest('form');
+            const contentInput = formEl ? formEl.querySelector('.js-agenda-content-input') : null;
+            const requiredMark = formEl ? formEl.querySelector('.js-agenda-required-mark') : null;
+            if (!contentInput) return;
+
+            const defaultPlaceholder = contentInput.getAttribute('placeholder') || '';
+            const syncRequiredState = function () {
+                const hasDossier = selectEl.value !== '';
+                if (hasDossier) {
+                    contentInput.removeAttribute('required');
+                    contentInput.setAttribute('placeholder', 'Có thể để trống để tự động lấy tiêu đề của hồ sơ trình được chọn...');
+                    if (requiredMark) requiredMark.style.display = 'none';
+                } else {
+                    contentInput.setAttribute('required', 'required');
+                    contentInput.setAttribute('placeholder', defaultPlaceholder);
+                    if (requiredMark) requiredMark.style.display = '';
+                }
+            };
+
+            selectEl.addEventListener('change', syncRequiredState);
+            syncRequiredState();
+        });
+
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('create') === '1' || urlParams.get('add') === '1' @if($errors->any()) || true @endif) {
             if (window.STUModal) {

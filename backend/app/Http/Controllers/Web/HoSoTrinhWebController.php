@@ -38,7 +38,7 @@ class HoSoTrinhWebController extends Controller
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
         $userDeptId = $user?->department_id ?? session('department_id');
 
-        $query = HoSoTrinh::with(['donVi', 'nguoiDung', 'taiLieu', 'nghiQuyet']);
+        $query = HoSoTrinh::with(['donVi', 'nguoiDung', 'taiLieu', 'chuongTrinhHop', 'nghiQuyet']);
 
         // [RBAC] Đại diện đơn vị (UNIT_REP) chỉ được quản lý hồ sơ thuộc đơn vị mình
         if ($role === 'UNIT_REP' && $userDeptId) {
@@ -253,6 +253,21 @@ class HoSoTrinhWebController extends Controller
      */
     public function edit(int|string $id): View|RedirectResponse
     {
+        $dossier = HoSoTrinh::findOrFail($id);
+        $user = Auth::user();
+        $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
+        $userDeptId = $user?->department_id ?? session('department_id');
+
+        if ($role === 'UNIT_REP' && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
+            return redirect()->route('submissions.index')
+                ->with('error', 'Bạn không có quyền cập nhật hồ sơ của đơn vị khác.');
+        }
+
+        if ($role === 'UNIT_REP' && $dossier->isLockedForUnit()) {
+            return redirect()->route('submissions.show', $dossier->MaHoSo)
+                ->with('error', 'Hồ sơ đã đạt "Đủ điều kiện" hoặc "Đã xếp lịch" họp, đơn vị không được phép tự chỉnh sửa.');
+        }
+
         return redirect()->route('submissions.show', ['id' => $id, 'edit' => 1]);
     }
 
@@ -275,6 +290,11 @@ class HoSoTrinhWebController extends Controller
         if (! in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])) {
             return redirect()->route('submissions.show', $dossier->MaHoSo)
                 ->with('error', 'Bạn không có quyền cập nhật hồ sơ trình.');
+        }
+
+        if ($role === 'UNIT_REP' && $dossier->isLockedForUnit()) {
+            return redirect()->route('submissions.show', $dossier->MaHoSo)
+                ->with('error', 'Hồ sơ đã đạt "Đủ điều kiện" hoặc "Đã xếp lịch" họp, đơn vị không được phép tự chỉnh sửa.');
         }
 
         $validated = $request->validate([
@@ -384,6 +404,10 @@ class HoSoTrinhWebController extends Controller
         if (! in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền thực hiện thao tác này.');
+        }
+
+        if ($dossier->chuongTrinhHop()->exists() || $dossier->nghiQuyet()->exists()) {
+            return back()->with('error', 'Không thể xóa/ẩn hồ sơ trình đã được đưa vào chương trình họp hoặc đã gắn với nghị quyết.');
         }
 
         $code = $dossier->ma_ho_so_hien_thi;

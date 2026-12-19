@@ -11,6 +11,7 @@ use App\Support\SearchCodeHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -36,7 +37,7 @@ class ChuongTrinhHopWebController extends Controller
 
         // Danh sách hồ sơ trình đủ điều kiện đưa vào chương trình họp (tùy chọn liên kết - BR-08)
         $availableDossiers = HoSoTrinh::with('donVi')
-            ->whereIn('TrangThai', ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'])
+            ->whereIn('TrangThai', ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES)
             ->orderBy('MaHoSo', 'asc')
             ->get();
 
@@ -161,7 +162,7 @@ class ChuongTrinhHopWebController extends Controller
         ]);
 
         $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
-        if ($meeting->isEnded() || in_array($meeting->TrangThai, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'], true)) {
+        if ($meeting->isClosedOrCancelled()) {
             $msg = 'Không thể thêm nội dung chương trình vào phiên họp đã kết thúc hoặc đã hủy.';
             return back()->withInput()->with('error', $msg)->withErrors(['MaPhienHop' => $msg]);
         }
@@ -171,7 +172,7 @@ class ChuongTrinhHopWebController extends Controller
 
         if ($dossierId !== null) {
             $dossier = HoSoTrinh::findOrFail($dossierId);
-            if (! in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'], true)) {
+            if (! in_array($dossier->TrangThai, ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES, true)) {
                 $msg = 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.';
                 return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
             }
@@ -213,15 +214,19 @@ class ChuongTrinhHopWebController extends Controller
             $thuTu = $maxOrder + 1;
         }
 
-        ChuongTrinhHop::create([
-            'MaPhienHop' => $validated['MaPhienHop'],
-            'MaHoSo' => $dossierId,
-            'NoiDung' => $noiDung,
-            'ThuTu' => $thuTu,
-            'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
-            'GhiChu' => $validated['GhiChu'] ?? null,
-            'MaNguoiDung' => Auth::id(),
-        ]);
+        DB::transaction(function () use ($validated, $dossierId, $noiDung, $thuTu) {
+            ChuongTrinhHop::create([
+                'MaPhienHop' => $validated['MaPhienHop'],
+                'MaHoSo' => $dossierId,
+                'NoiDung' => $noiDung,
+                'ThuTu' => $thuTu,
+                'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
+                'GhiChu' => $validated['GhiChu'] ?? null,
+                'MaNguoiDung' => Auth::id(),
+            ]);
+
+            ChuongTrinhHop::syncDossierScheduledStatus($dossierId);
+        });
 
         return back()->with('success', "Đã thêm mục mới vào chương trình họp (Thứ tự #{$thuTu}) thành công!");
     }
@@ -236,12 +241,15 @@ class ChuongTrinhHopWebController extends Controller
             return back()->with('error', 'Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có quyền cập nhật chương trình họp.');
         }
 
-        $agenda = ChuongTrinhHop::findOrFail($id);
+        $agenda = ChuongTrinhHop::with(['phienHop', 'hoSoTrinh'])->findOrFail($id);
+        if ($agenda->phienHop && $agenda->phienHop->isClosedOrCancelled()) {
+            return back()->with('error', 'Không thể cập nhật nội dung chương trình thuộc phiên họp đã kết thúc hoặc đã hủy.');
+        }
 
         $validated = $request->validate([
             'ThuTu' => ['required', 'integer', 'min:1'],
             'TrangThai' => ['required', 'string', 'in:' . implode(',', ChuongTrinhHop::STATUSES)],
-            'NoiDung' => ['nullable', 'string', 'min:3', 'max:2000'],
+            'NoiDung' => ['required_without:MaHoSo', 'nullable', 'string', 'min:3', 'max:2000'],
             'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
         ], [
@@ -249,6 +257,7 @@ class ChuongTrinhHopWebController extends Controller
             'ThuTu.integer' => 'Thứ tự xem xét phải là số nguyên.',
             'ThuTu.min' => 'Thứ tự xem xét phải lớn hơn hoặc bằng 1.',
             'TrangThai.required' => 'Vui lòng chọn trạng thái xử lý.',
+            'NoiDung.required_without' => 'Vui lòng nhập nội dung chương trình họp khi không gắn hồ sơ trình.',
             'NoiDung.min' => 'Nội dung chương trình họp phải có ít nhất 3 ký tự.',
         ]);
 
@@ -269,11 +278,19 @@ class ChuongTrinhHopWebController extends Controller
                 ->withErrors(['ThuTu' => $msg]);
         }
 
+        $oldDossierId = $agenda->MaHoSo ? (int) $agenda->MaHoSo : null;
         $dossierId = array_key_exists('MaHoSo', $validated)
             ? (! empty($validated['MaHoSo']) ? (int) $validated['MaHoSo'] : null)
-            : $agenda->MaHoSo;
+            : $oldDossierId;
 
-        if ($dossierId !== null && $dossierId !== (int) $agenda->MaHoSo) {
+        $selectedDossier = $agenda->hoSoTrinh;
+        if ($dossierId !== null && $dossierId !== $oldDossierId) {
+            $selectedDossier = HoSoTrinh::findOrFail($dossierId);
+            if (! in_array($selectedDossier->TrangThai, ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES, true)) {
+                $msg = 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.';
+                return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
+            }
+
             $dossierExists = ChuongTrinhHop::where('MaPhienHop', $agenda->MaPhienHop)
                 ->where('MaHoSo', $dossierId)
                 ->where('MaChuongTrinh', '!=', $agenda->MaChuongTrinh)
@@ -284,17 +301,25 @@ class ChuongTrinhHopWebController extends Controller
             }
         }
 
-        $noiDung = array_key_exists('NoiDung', $validated) && trim((string) $validated['NoiDung']) !== ''
-            ? trim((string) $validated['NoiDung'])
-            : ($agenda->NoiDung ?: ($agenda->hoSoTrinh?->TieuDe ?? ''));
+        $inputNoiDung = array_key_exists('NoiDung', $validated) ? trim((string) ($validated['NoiDung'] ?? '')) : null;
+        $noiDung = ($inputNoiDung !== null && $inputNoiDung !== '')
+            ? $inputNoiDung
+            : ($dossierId !== null ? ($selectedDossier?->TieuDe ?? $agenda->NoiDung) : $agenda->NoiDung);
 
-        $agenda->update([
-            'ThuTu' => $newOrder,
-            'TrangThai' => $validated['TrangThai'],
-            'NoiDung' => $noiDung,
-            'MaHoSo' => $dossierId,
-            'GhiChu' => $validated['GhiChu'] ?? null,
-        ]);
+        DB::transaction(function () use ($agenda, $newOrder, $validated, $noiDung, $dossierId, $oldDossierId) {
+            $agenda->update([
+                'ThuTu' => $newOrder,
+                'TrangThai' => $validated['TrangThai'],
+                'NoiDung' => $noiDung,
+                'MaHoSo' => $dossierId,
+                'GhiChu' => $validated['GhiChu'] ?? null,
+            ]);
+
+            ChuongTrinhHop::syncDossierScheduledStatus($dossierId);
+            if ($oldDossierId !== null && $oldDossierId !== $dossierId) {
+                ChuongTrinhHop::syncDossierScheduledStatus($oldDossierId);
+            }
+        });
 
         $msg = "Đã cập nhật mục chương trình họp (Thứ tự #{$agenda->ThuTu} - {$agenda->TrangThai}) thành công!";
         if (str_contains((string) url()->previous(), '/meetings/')) {
@@ -314,10 +339,23 @@ class ChuongTrinhHopWebController extends Controller
             return back()->with('error', 'Bạn không có quyền ẩn mục chương trình họp.');
         }
 
-        $agenda = ChuongTrinhHop::findOrFail($id);
+        $agenda = ChuongTrinhHop::with('phienHop')->findOrFail($id);
+        if ($agenda->phienHop && $agenda->phienHop->isClosedOrCancelled()) {
+            return back()->with('error', 'Không thể gỡ mục chương trình thuộc phiên họp đã kết thúc hoặc đã hủy.');
+        }
+
+        if ($agenda->noiDungBieuQuyet()->exists()) {
+            return back()->with('error', 'Không thể ẩn mục chương trình họp đã phát sinh nội dung biểu quyết.');
+        }
+
         $meetingId = $agenda->MaPhienHop;
-        $agenda->update(['TrangThai' => 'Đã ẩn']);
-        $agenda->delete();
+        $oldDossierId = $agenda->MaHoSo ? (int) $agenda->MaHoSo : null;
+
+        DB::transaction(function () use ($agenda, $oldDossierId) {
+            $agenda->update(['TrangThai' => 'Đã ẩn']);
+            $agenda->delete();
+            ChuongTrinhHop::syncDossierScheduledStatus($oldDossierId);
+        });
 
         if (str_contains((string) url()->previous(), '/meetings/')) {
             return redirect()->route('meetings.show', ['id' => $meetingId, 'tab' => 'agenda'])

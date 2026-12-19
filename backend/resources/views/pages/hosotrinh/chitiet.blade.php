@@ -37,11 +37,20 @@
                     <span>Đưa vào phiên họp</span>
                 </button>
             @endif
-            @if(in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN']))
+            @php
+                $canEditDossier = in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
+                    || ($role === 'UNIT_REP' && ! $dossier->isLockedForUnit());
+                $canDeleteDossier = in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])
+                    && $dossier->chuongTrinhHop->isEmpty()
+                    && $dossier->nghiQuyet->isEmpty();
+            @endphp
+            @if($canEditDossier)
                 <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" data-modal-open="editSubmissionModal" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Chỉnh sửa hồ sơ</span>
                 </button>
+            @endif
+            @if($canDeleteDossier)
                 <form method="POST" action="{{ route('submissions.destroy', $dossier->MaHoSo) }}" style="display: inline-flex; margin: 0;" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn hồ sơ trình {{ $dossier->ma_ho_so_hien_thi }} khỏi danh sách hiển thị? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">
                     @csrf
                     @method('DELETE')
@@ -261,7 +270,7 @@
                     <div style="font-size: 14px; font-weight: 600; color: var(--color-text-body); margin-bottom: 6px;">
                         Hồ sơ này chưa được đưa vào chương trình nghị sự của phiên họp nào.
                     </div>
-                    @if(in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ']))
+                    @if(in_array($dossier->TrangThai, \App\Models\ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES))
                         <p style="font-size: 12.5px; color: var(--color-success); margin: 0 0 14px 0; font-weight: 500;">
                             ✓ Hồ sơ đã đạt thẩm định <strong>ĐỦ ĐIỀU KIỆN</strong>. Thư ký hoặc Chủ tịch có thể xếp lịch đưa vào phiên họp ngay bên dưới:
                         </p>
@@ -291,7 +300,7 @@
     </div>
 </div>
 
-@if(in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN']))
+@if($canEditDossier)
     {{-- Modal Chỉnh sửa Hồ sơ trình --}}
     <x-hop-thoai id="editSubmissionModal" title="Cập nhật Hồ sơ trình: {{ $dossier->ma_ho_so_hien_thi }}" size="lg">
         <form method="POST" action="{{ route('submissions.update', $dossier->MaHoSo) }}" enctype="multipart/form-data">
@@ -309,7 +318,7 @@
                         <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Trạng thái hồ sơ</label>
                         @php $curStatus = old('TrangThai', $dossier->TrangThai); @endphp
                         <select name="TrangThai" class="stu-form-control">
-                            @foreach(['Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'Đầy đủ', 'Đủ điều kiện'] as $st)
+                            @foreach(['Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'Đầy đủ', 'Đủ điều kiện', 'Đã xếp lịch'] as $st)
                                 <option value="{{ $st }}" {{ $curStatus === $st ? 'selected' : '' }}>{{ $st }}</option>
                             @endforeach
                         </select>
@@ -421,7 +430,7 @@
                 </label>
                 <div class="stu-flex stu-flex-col stu-gap-2" style="margin-top: 6px;">
                     <label style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid #bbf7d0; background: #f0fdf4; border-radius: 8px; cursor: pointer;">
-                        <input type="radio" name="decision" value="ELIGIBLE" required {{ in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ']) ? 'checked' : '' }} style="accent-color: var(--color-success); width: 16px; height: 16px;">
+                        <input type="radio" name="decision" value="ELIGIBLE" required {{ in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đã xếp lịch']) ? 'checked' : '' }} style="accent-color: var(--color-success); width: 16px; height: 16px;">
                         <div>
                             <strong style="color: #166534; font-size: 13px;">✓ ĐỦ ĐIỀU KIỆN VÀO PHIÊN HỌP (ELIGIBLE)</strong>
                             <div style="font-size: 11.5px; color: #15803d;">Hồ sơ đầy đủ tính pháp lý, hợp lệ để xếp lịch nghị sự trong phiên họp HĐT.</div>
@@ -437,7 +446,7 @@
                     </label>
 
                     <label style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid var(--color-border); background: var(--color-bg-surface); border-radius: 8px; cursor: pointer;">
-                        <input type="radio" name="decision" value="COMPLETE" {{ $dossier->TrangThai === 'Mới tạo' ? 'checked' : '' }} style="accent-color: var(--color-primary); width: 16px; height: 16px;">
+                        <input type="radio" name="decision" value="COMPLETE" {{ $dossier->TrangThai === 'Đầy đủ' ? 'checked' : '' }} style="accent-color: var(--color-primary); width: 16px; height: 16px;">
                         <div>
                             <strong style="color: var(--color-primary); font-size: 13px;">📄 HỒ SƠ ĐÃ TIẾP NHẬN ĐẦY ĐỦ (COMPLETE)</strong>
                             <div style="font-size: 11.5px; color: var(--color-text-muted);">Đã tiếp nhận hồ sơ từ đơn vị, chuyển giao thường trực thẩm tra nội dung.</div>

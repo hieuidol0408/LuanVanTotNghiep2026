@@ -528,7 +528,7 @@ class PhienHopWebController extends Controller
         // Danh sách hồ sơ trình đủ điều kiện có thể đưa vào chương trình họp (tùy chọn gắn kèm)
         $existingDossierIds = $meeting->chuongTrinhHop->pluck('MaHoSo')->filter()->toArray();
         $availableDossiers = HoSoTrinh::with(['donVi', 'nguoiDung'])
-            ->whereIn('TrangThai', ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'])
+            ->whereIn('TrangThai', ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES)
             ->whereNotIn('MaHoSo', $existingDossierIds)
             ->orderBy('MaHoSo', 'asc')
             ->get();
@@ -976,7 +976,7 @@ class PhienHopWebController extends Controller
         }
 
         $meeting = PhienHop::findOrFail($id);
-        if ($meeting->isEnded() || in_array($meeting->TrangThai, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'], true)) {
+        if ($meeting->isClosedOrCancelled()) {
             return back()->with('error', 'Không thể thêm mục chương trình vào phiên họp đã kết thúc hoặc đã hủy.');
         }
 
@@ -997,7 +997,7 @@ class PhienHopWebController extends Controller
 
         if ($dossierId !== null) {
             $dossier = HoSoTrinh::findOrFail($dossierId);
-            if (! in_array($dossier->TrangThai, ['Đủ điều kiện', 'Đầy đủ', 'Đã xếp lịch'], true)) {
+            if (! in_array($dossier->TrangThai, ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES, true)) {
                 $msg = 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.';
                 return back()->withInput()->with('error', $msg)->withErrors(['MaHoSo' => $msg]);
             }
@@ -1038,15 +1038,19 @@ class PhienHopWebController extends Controller
             $thuTu = $maxOrder + 1;
         }
 
-        ChuongTrinhHop::create([
-            'MaPhienHop' => $id,
-            'MaHoSo' => $dossierId,
-            'NoiDung' => $noiDung,
-            'ThuTu' => $thuTu,
-            'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
-            'GhiChu' => $validated['GhiChu'] ?? null,
-            'MaNguoiDung' => Auth::id(),
-        ]);
+        DB::transaction(function () use ($id, $dossierId, $noiDung, $thuTu, $validated) {
+            ChuongTrinhHop::create([
+                'MaPhienHop' => $id,
+                'MaHoSo' => $dossierId,
+                'NoiDung' => $noiDung,
+                'ThuTu' => $thuTu,
+                'TrangThai' => $validated['TrangThai'] ?? 'Chưa xem xét',
+                'GhiChu' => $validated['GhiChu'] ?? null,
+                'MaNguoiDung' => Auth::id(),
+            ]);
+
+            ChuongTrinhHop::syncDossierScheduledStatus($dossierId);
+        });
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'agenda'])
             ->with('success', "Đã thêm nội dung vào chương trình họp (Thứ tự: #{$thuTu}).");

@@ -23,6 +23,11 @@ class ChuongTrinhHop extends Model
         'Tạm hoãn',
     ];
 
+    public const ELIGIBLE_DOSSIER_STATUSES = [
+        'Đủ điều kiện',
+        'Đã xếp lịch',
+    ];
+
     protected $table = 'chuong_trinh_hop';
     protected $primaryKey = 'MaChuongTrinh';
     public $timestamps = false;
@@ -77,5 +82,33 @@ class ChuongTrinhHop extends Model
     public function noiDungBieuQuyet(): HasMany
     {
         return $this->hasMany(NoiDungBieuQuyet::class, 'MaChuongTrinh', 'MaChuongTrinh');
+    }
+
+    /**
+     * Đồng bộ trạng thái Hồ sơ trình sang "Đã xếp lịch" khi có mục chương trình họp gắn với hồ sơ,
+     * hoặc trả về "Đủ điều kiện" nếu hồ sơ không còn xuất hiện trong mục chương trình họp nào.
+     */
+    public static function syncDossierScheduledStatus(?int $dossierId): void
+    {
+        if ($dossierId === null) {
+            return;
+        }
+
+        $dossier = HoSoTrinh::find($dossierId);
+        if (! $dossier) {
+            return;
+        }
+
+        $hasActiveAgenda = static::where('MaHoSo', $dossierId)->exists();
+        if ($hasActiveAgenda) {
+            if ($dossier->TrangThai === 'Đủ điều kiện') {
+                $dossier->update(['TrangThai' => 'Đã xếp lịch']);
+            }
+            return;
+        }
+
+        if ($dossier->TrangThai === 'Đã xếp lịch') {
+            $dossier->update(['TrangThai' => 'Đủ điều kiện']);
+        }
     }
 }

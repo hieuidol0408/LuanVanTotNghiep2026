@@ -82,7 +82,7 @@
                         </label>
                         @php $curStatus = old('TrangThai', $dossier->TrangThai); @endphp
                         <select name="TrangThai" class="stu-form-control">
-                            @foreach(['Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'Đầy đủ', 'Đủ điều kiện'] as $st)
+                            @foreach(['Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'Đầy đủ', 'Đủ điều kiện', 'Đã xếp lịch'] as $st)
                                 <option value="{{ $st }}" {{ $curStatus === $st ? 'selected' : '' }}>{{ $st }}</option>
                             @endforeach
                         </select>

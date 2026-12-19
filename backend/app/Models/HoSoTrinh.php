@@ -24,6 +24,11 @@ class HoSoTrinh extends Model
     protected $primaryKey = 'MaHoSo';
     public $timestamps = false;
 
+    public const UNIT_LOCKED_STATUSES = [
+        'Đủ điều kiện',
+        'Đã xếp lịch',
+    ];
+
     protected $fillable = [
         'TieuDe',
         'NoiDungTomTat',
@@ -130,5 +135,13 @@ class HoSoTrinh extends Model
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_ho_so', 'MaHoSo', 'MaTaiLieu');
+    }
+
+    /**
+     * Kiểm tra hồ sơ đã khóa quyền tự chỉnh sửa đối với đơn vị trình (UNIT_REP).
+     */
+    public function isLockedForUnit(): bool
+    {
+        return in_array($this->TrangThai, self::UNIT_LOCKED_STATUSES, true);
     }
 }

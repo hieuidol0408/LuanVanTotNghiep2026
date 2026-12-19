@@ -167,6 +167,20 @@ class PhienHop extends Model
         return in_array($raw, ['COMPLETED', 'ĐÃ KẾT THÚC'], true);
     }
 
+    /**
+     * Kiểm tra phiên họp đã kết thúc hoặc đã hủy/ẩn (không cho phép thay đổi chương trình họp).
+     */
+    public function isClosedOrCancelled(): bool
+    {
+        if ($this->isEnded()) {
+            return true;
+        }
+
+        $raw = mb_strtoupper(trim((string) ($this->getRawOriginal('TrangThai') ?? $this->TrangThai)), 'UTF-8');
+
+        return in_array($raw, ['HỦY', 'ĐÃ HỦY', 'CANCELLED', 'ĐÃ ẨN'], true);
+    }
+
     public function scopeEnded($query)
     {
         return $query->whereIn('TrangThai', self::ENDED_STATUSES);

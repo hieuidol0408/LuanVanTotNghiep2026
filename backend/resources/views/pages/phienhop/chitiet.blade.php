@@ -890,9 +890,9 @@
 
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
-                Nội dung chương trình họp <span style="color: #dc2626;">*</span>
+                Nội dung chương trình họp <span id="addAgendaNoiDungRequiredMark" style="color: #dc2626;">*</span>
             </label>
-            <textarea name="NoiDung" required minlength="3" rows="2" class="stu-form-control" placeholder="Nhập trực tiếp nội dung vấn đề cần họp và thảo luận trong phiên này...">{{ old('NoiDung') }}</textarea>
+            <textarea id="addAgendaNoiDungInput" name="NoiDung" required minlength="3" rows="2" class="stu-form-control" placeholder="Nhập trực tiếp nội dung vấn đề cần họp và thảo luận trong phiên này...">{{ old('NoiDung') }}</textarea>
         </div>
 
         <div class="stu-form-group" style="margin-bottom: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
@@ -1726,25 +1726,47 @@
 
         // Handler cho Selection đổi hồ sơ trình trong Modal Đưa vào chương trình họp
         const addAgendaSelect = document.getElementById('addAgendaDossierSelect');
+        const addAgendaNoiDungInput = document.getElementById('addAgendaNoiDungInput');
+        const addAgendaNoiDungRequiredMark = document.getElementById('addAgendaNoiDungRequiredMark');
         const addAgendaPreview = document.getElementById('addAgendaDossierPreview');
         const agendaPreviewCodeBadge = document.getElementById('agendaPreviewCodeBadge');
         const agendaPreviewUnitBadge = document.getElementById('agendaPreviewUnitBadge');
         const agendaPreviewTitle = document.getElementById('agendaPreviewTitle');
         const agendaPreviewSubmitter = document.getElementById('agendaPreviewSubmitter');
 
-        if (addAgendaSelect && addAgendaPreview) {
-            addAgendaSelect.addEventListener('change', function () {
+        if (addAgendaSelect) {
+            const defaultAgendaPlaceholder = addAgendaNoiDungInput ? (addAgendaNoiDungInput.getAttribute('placeholder') || '') : '';
+            const syncAddAgendaRequired = function () {
                 const opt = addAgendaSelect.options[addAgendaSelect.selectedIndex];
-                if (opt && opt.value) {
-                    if (agendaPreviewCodeBadge) agendaPreviewCodeBadge.textContent = opt.dataset.code || '#HS';
-                    if (agendaPreviewUnitBadge) agendaPreviewUnitBadge.textContent = '🏢 ' + (opt.dataset.unit || '');
-                    if (agendaPreviewTitle) agendaPreviewTitle.textContent = opt.dataset.title || '';
-                    if (agendaPreviewSubmitter) agendaPreviewSubmitter.textContent = '👤 Người trình: ' + (opt.dataset.submitter || '');
-                    addAgendaPreview.style.display = 'block';
-                } else {
-                    addAgendaPreview.style.display = 'none';
+                const hasDossier = !!(opt && opt.value);
+
+                if (addAgendaNoiDungInput) {
+                    if (hasDossier) {
+                        addAgendaNoiDungInput.removeAttribute('required');
+                        addAgendaNoiDungInput.setAttribute('placeholder', 'Có thể để trống để tự động lấy tiêu đề hồ sơ trình...');
+                        if (addAgendaNoiDungRequiredMark) addAgendaNoiDungRequiredMark.style.display = 'none';
+                    } else {
+                        addAgendaNoiDungInput.setAttribute('required', 'required');
+                        addAgendaNoiDungInput.setAttribute('placeholder', defaultAgendaPlaceholder);
+                        if (addAgendaNoiDungRequiredMark) addAgendaNoiDungRequiredMark.style.display = '';
+                    }
                 }
-            });
+
+                if (addAgendaPreview) {
+                    if (hasDossier) {
+                        if (agendaPreviewCodeBadge) agendaPreviewCodeBadge.textContent = opt.dataset.code || '#HS';
+                        if (agendaPreviewUnitBadge) agendaPreviewUnitBadge.textContent = '🏢 ' + (opt.dataset.unit || '');
+                        if (agendaPreviewTitle) agendaPreviewTitle.textContent = opt.dataset.title || '';
+                        if (agendaPreviewSubmitter) agendaPreviewSubmitter.textContent = '👤 Người trình: ' + (opt.dataset.submitter || '');
+                        addAgendaPreview.style.display = 'block';
+                    } else {
+                        addAgendaPreview.style.display = 'none';
+                    }
+                }
+            };
+
+            addAgendaSelect.addEventListener('change', syncAddAgendaRequired);
+            syncAddAgendaRequired();
         }
 
         window.openVotingForAgenda = function (agendaId) {
