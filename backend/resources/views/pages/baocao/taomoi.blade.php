@@ -134,7 +134,7 @@
                     {{-- 3. Nội dung công việc đã thực hiện --}}
                     <div class="stu-form-group" style="margin-bottom: 16px; width: 100%; box-sizing: border-box;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                            Nội dung công việc đã thực hiện <span style="color: var(--color-danger);">*</span>
+                            Nội dung công việc đã thực hiện (<code>NoiDungTienDo</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <textarea name="NoiDung" rows="4" 
                                   class="stu-form-control @error('NoiDung') is-invalid @enderror" 

@@ -30,36 +30,7 @@
 </div>
 
 @if(isset($overdueUnendedMeetings) && $overdueUnendedMeetings->isNotEmpty())
-    <div class="stu-card" style="padding: 16px 20px; margin-bottom: var(--space-5); border-radius: 12px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; background: #fef2f2;">
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
-            <span style="width: 34px; height: 34px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <i class="bi bi-exclamation-triangle-fill"></i>
-            </span>
-            <div style="flex: 1; min-width: 0;">
-                <div style="font-size: 13.5px; font-weight: 800; color: #991b1b; margin-bottom: 4px;">
-                    Cảnh báo phiên họp đã quá ngày nhưng chưa kết thúc ({{ $overdueUnendedMeetings->count() }} phiên)
-                </div>
-                <div style="font-size: 12.5px; color: #7f1d1d; margin-bottom: 10px;">
-                    Các phiên họp dưới đây đã qua ngày tổ chức nhưng chưa được chốt thời gian kết thúc. Vui lòng vào chi tiết phiên họp để bấm <strong>Kết thúc phiên họp</strong> trước khi ban hành Nghị quyết:
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    @foreach($overdueUnendedMeetings as $om)
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: #ffffff; border: 1px solid #fecaca;">
-                            <div style="font-size: 12.5px; color: #1e293b;">
-                                <strong style="color: #dc2626;">#{{ $om->MaPhienHop }}</strong> —
-                                <strong>{{ $om->TenPhienHop }}</strong>
-                                <span style="color: #64748b;">(Ngày họp: {{ $om->NgayHop ? date('d/m/Y', strtotime($om->NgayHop)) : '--' }} • Trạng thái: {{ $om->TrangThai }})</span>
-                            </div>
-                            <a href="{{ route('meetings.show', $om->MaPhienHop) }}" class="stu-btn stu-btn-danger stu-btn-xs" style="white-space: nowrap;">
-                                <i class="bi bi-check2-circle"></i>
-                                <span>Vào kết thúc phiên</span>
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('pages.phienhop.canhbaophienquahan', ['meetings' => $overdueUnendedMeetings])
 @endif
 
 <!-- THANH TÌM KIẾM & BỘ LỌC ĐA TIÊU CHÍ -->

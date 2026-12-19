@@ -144,24 +144,24 @@
             </h3>
 
             <form method="GET" action="{{ route('tasks.assignments.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Mã #PC-, #NV-, người phụ trách..." class="stu-form-control" style="height: 34px; width: 220px; font-size: 12.5px;">
-                <select name="task_id" class="stu-form-control" style="height: 34px; width: 210px; font-size: 12.5px;">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Mã #PC-, #NV-, người phụ trách..." class="stu-form-control" style="height: 34px; flex: 1 1 200px; max-width: 240px; min-width: 150px; font-size: 12.5px;">
+                <select name="task_id" class="stu-form-control" style="height: 34px; flex: 1 1 190px; max-width: 230px; min-width: 150px; font-size: 12.5px;">
                     <option value="">-- Tất cả nhiệm vụ --</option>
                     @foreach($tasks as $tItem)
-                        <option value="{{ $tItem->MaNhiemVu }}" {{ (string) $selectedTaskId === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
-                            #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 32) }}
+                        <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) $selectedTaskId === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                            #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 28) }}
                         </option>
                     @endforeach
                 </select>
-                <select name="don_vi_id" class="stu-form-control" style="height: 34px; width: 170px; font-size: 12.5px;">
+                <select name="don_vi_id" class="stu-form-control" style="height: 34px; flex: 1 1 160px; max-width: 190px; min-width: 135px; font-size: 12.5px;">
                     <option value="ALL">-- Tất cả đơn vị --</option>
                     @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}" {{ (string) request('don_vi_id') === (string) $dept->MaDonVi ? 'selected' : '' }}>
-                            {{ $dept->TenDonVi }}
+                        <option value="{{ $dept->MaDonVi }}" title="{{ $dept->TenDonVi }}" {{ (string) request('don_vi_id') === (string) $dept->MaDonVi ? 'selected' : '' }}>
+                            {{ \Illuminate\Support\Str::limit($dept->TenDonVi, 26) }}
                         </option>
                     @endforeach
                 </select>
-                <select name="role_filter" class="stu-form-control" style="height: 34px; width: 150px; font-size: 12.5px;">
+                <select name="role_filter" class="stu-form-control" style="height: 34px; flex: 0 1 155px; max-width: 170px; min-width: 130px; font-size: 12.5px;">
                     <option value="">-- Tất cả vai trò --</option>
                     <option value="LEAD" {{ request('role_filter') === 'LEAD' ? 'selected' : '' }}>Đơn vị chủ trì</option>
                     <option value="COOP" {{ request('role_filter') === 'COOP' ? 'selected' : '' }}>Đơn vị phối hợp</option>
@@ -228,6 +228,11 @@
                             </td>
                             <td style="text-align: right;">
                                 <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                    @if($canManageAssignments)
+                                        <button type="button" class="stu-btn stu-btn-secondary stu-btn-xs" data-modal-open="editAssignmentModal-{{ $pc->MaPhanCong }}" title="Chỉnh sửa phân công #PC-{{ $pc->MaPhanCong }}">
+                                            Sửa
+                                        </button>
+                                    @endif
                                     <a href="{{ route('tasks.show', $pc->MaNhiemVu) }}" class="stu-btn stu-btn-outline stu-btn-xs">Xem NV</a>
                                     @if($canManageAssignments && ! $isLead && ! $hasReports)
                                         <form method="POST" action="{{ route('tasks.assignments.destroy', $pc->MaPhanCong) }}" style="margin: 0;" onsubmit="return confirm('Bạn có chắc muốn gỡ phân công đơn vị phối hợp này?');">
@@ -258,5 +263,84 @@
             {{ $assignments->links() }}
         </div>
     </div>
+
+    {{-- Modal Chỉnh sửa từng dòng phân công đơn vị (PHAN_CONG_NHIEM_VU) --}}
+    @if($canManageAssignments)
+        @foreach($assignments as $pc)
+            @php
+                $isEditLead = in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
+            @endphp
+            <x-hop-thoai id="editAssignmentModal-{{ $pc->MaPhanCong }}" title="Cập Nhật Phân Công #PC-{{ $pc->MaPhanCong }}" size="md">
+                <form method="POST" action="{{ route('tasks.assignments.update', $pc->MaPhanCong) }}">
+                    @csrf
+                    @method('PUT')
+                    @if($selectedTaskId)
+                        <input type="hidden" name="filter_task_id" value="{{ $selectedTaskId }}">
+                    @endif
+
+                    <div class="stu-form-group" style="margin-bottom: 14px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Nhiệm vụ (<code>MaNhiemVu</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            @foreach($tasks as $tItem)
+                                <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (int) $pc->MaNhiemVu === (int) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 44) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 14px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Đơn vị thực hiện (<code>MaDonVi</code>) <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->MaDonVi }}" {{ (int) $pc->MaDonVi === (int) $dept->MaDonVi ? 'selected' : '' }}>
+                                    {{ $dept->TenDonVi }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div class="stu-form-group" style="margin-bottom: 0;">
+                            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                                Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
+                            </label>
+                            <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                                <option value="Đơn vị chủ trì" {{ $isEditLead ? 'selected' : '' }}>Đơn vị chủ trì</option>
+                                <option value="Đơn vị phối hợp" {{ ! $isEditLead ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                            </select>
+                        </div>
+
+                        <div class="stu-form-group" style="margin-bottom: 0;">
+                            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                                Trạng thái thực hiện <span style="color: var(--color-danger);">*</span>
+                            </label>
+                            <select name="TrangThaiThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                                <option value="Chưa thực hiện" {{ $pc->TrangThaiThucHien === 'Chưa thực hiện' ? 'selected' : '' }}>Chưa thực hiện</option>
+                                <option value="Đang thực hiện" {{ $pc->TrangThaiThucHien === 'Đang thực hiện' ? 'selected' : '' }}>Đang thực hiện</option>
+                                <option value="Hoàn tất" {{ $pc->TrangThaiThucHien === 'Hoàn tất' ? 'selected' : '' }}>Hoàn tất</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 16px;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Người phụ trách đầu mối <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <input type="text" name="TenNguoiPhuTrach" value="{{ $pc->TenNguoiPhuTrach }}" required class="stu-form-control" style="height: 38px; font-size: 13px;">
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                        <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                        <button type="submit" class="stu-btn stu-btn-primary">Lưu cập nhật</button>
+                    </div>
+                </form>
+            </x-hop-thoai>
+        @endforeach
+    @endif
 </div>
 @endsection

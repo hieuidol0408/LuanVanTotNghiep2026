@@ -60,8 +60,24 @@ class VotingApiTest extends TestCase
     public function test_secretary_can_open_voting(): void
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $vote = NoiDungBieuQuyet::first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
         $this->assertNotNull($vote);
+
+        // Đảm bảo phiên họp đạt túc số >= 2/3 thành viên chính thức có mặt trước khi mở cổng biểu quyết
+        $meeting = $vote->chuongTrinhHop?->phienHop;
+        if ($meeting && ! $meeting->calculateQuorum()['is_valid']) {
+            if ($meeting->thamDu()->count() > 0) {
+                $meeting->thamDu()->update(['TrangThaiThamDu' => 'Có mặt']);
+            } else {
+                $member = ThanhVienHdt::where(fn ($q) => $q->whereNull('CoQuyenBieuQuyet')->orWhere('CoQuyenBieuQuyet', 1))->firstOrFail();
+                ThamDu::create([
+                    'MaPhienHop' => $meeting->MaPhienHop,
+                    'MaThanhVien' => $member->MaThanhVien,
+                    'TrangThaiThamDu' => 'Có mặt',
+                ]);
+            }
+            $meeting->unsetRelation('thamDu');
+        }
 
         $response = $this->actingAs($secretary, 'sanctum')->postJson("/api/v1/votings/{$vote->MaNoiDung}/open");
 

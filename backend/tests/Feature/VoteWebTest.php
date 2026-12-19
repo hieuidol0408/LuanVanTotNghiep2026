@@ -70,9 +70,25 @@ class VoteWebTest extends TestCase
         $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->first();
         $this->actingAs($chair);
 
-        $vote = NoiDungBieuQuyet::first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
         if (! $vote) {
             $this->markTestSkipped('Chưa có nội dung biểu quyết.');
+        }
+
+        // Đảm bảo phiên họp đạt túc số >= 2/3 thành viên chính thức có mặt trước khi mở cổng biểu quyết
+        $meeting = $vote->chuongTrinhHop?->phienHop;
+        if ($meeting && ! $meeting->calculateQuorum()['is_valid']) {
+            if ($meeting->thamDu()->count() > 0) {
+                $meeting->thamDu()->update(['TrangThaiThamDu' => 'Có mặt']);
+            } else {
+                $member = ThanhVienHdt::where(fn ($q) => $q->whereNull('CoQuyenBieuQuyet')->orWhere('CoQuyenBieuQuyet', 1))->firstOrFail();
+                ThamDu::create([
+                    'MaPhienHop' => $meeting->MaPhienHop,
+                    'MaThanhVien' => $member->MaThanhVien,
+                    'TrangThaiThamDu' => 'Có mặt',
+                ]);
+            }
+            $meeting->unsetRelation('thamDu');
         }
 
         // Mở biểu quyết
@@ -438,5 +454,84 @@ class VoteWebTest extends TestCase
             ->assertDontSee("meetingVoteNoiDungInput.value", false)
             ->getContent();
         $this->assertMatchesRegularExpression('/id="meetingVoteNoiDungInput"[^>]*><\/textarea>/s', $meetingHtml);
+    }
+
+    /**
+     * 11. Chốt chặn túc số >= 2/3 thành viên chính thức có quyền biểu quyết có mặt khi mở cổng biểu quyết
+     *     và hiển thị đúng thông tin bảo mật bỏ phiếu kín + tỷ lệ túc số động trên giao diện chi tiết.
+     */
+    public function test_open_voting_enforces_two_thirds_quorum_and_detail_shows_accurate_copy(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        $members = ThanhVienHdt::where(function ($q) {
+            $q->whereNull('CoQuyenBieuQuyet')->orWhere('CoQuyenBieuQuyet', 1);
+        })->take(3)->get();
+        $this->assertCount(3, $members, 'Cần ít nhất 3 thành viên HĐT có quyền biểu quyết để kiểm thử túc số 2/3.');
+
+        $meeting = PhienHop::create([
+            'TenPhienHop' => 'Phiên kiểm thử túc số ' . uniqid(),
+            'NgayHop' => now()->toDateString(),
+            'ThoiGianBatDau' => now()->format('Y-m-d H:i:s'),
+            'ThoiGianKetThuc' => null,
+            'DiaDiem' => 'Phòng họp A1',
+            'HinhThuc' => 'Trực tiếp',
+            'TrangThai' => 'Đang diễn ra',
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+        ]);
+
+        // Chỉ 1/3 có mặt (33.3% < 2/3)
+        $attendances = [];
+        foreach ($members as $idx => $member) {
+            $attendances[] = ThamDu::create([
+                'MaPhienHop' => $meeting->MaPhienHop,
+                'MaThanhVien' => $member->MaThanhVien,
+                'TrangThaiThamDu' => $idx === 0 ? 'Có mặt' : 'Vắng mặt',
+            ]);
+        }
+
+        $agenda = \App\Models\ChuongTrinhHop::create([
+            'MaPhienHop' => $meeting->MaPhienHop,
+            'NoiDung' => 'Nội dung kiểm thử túc số 2/3',
+            'ThuTu' => 1,
+            'TrangThai' => 'Chờ xem xét',
+        ]);
+
+        $vote = NoiDungBieuQuyet::create([
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Biểu quyết kiểm thử túc số ' . uniqid(),
+            'TrangThai' => 'Chưa mở',
+            'GhiChu' => json_encode(['voting_type' => 'SECRET', 'pass_threshold' => 50], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        // 1/3 < 2/3 -> Bị chặn mở cổng và giao diện báo chưa đủ túc số + không còn chữ sai thực tế
+        $this->post(route('votes.open', $vote->MaNoiDung))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $vote->refresh();
+        $this->assertEquals('Chưa mở', $vote->TrangThai);
+
+        $this->get(route('votes.show', $vote->MaNoiDung))
+            ->assertOk()
+            ->assertSee('Chưa đủ túc số')
+            ->assertSee('1 / 3')
+            ->assertDontSee('Đạt 100% túc số phiên họp')
+            ->assertDontSee('mã hóa ẩn danh một chiều')
+            ->assertSee('ẩn danh ở tầng hiển thị và API');
+
+        // Tăng lên 2/3 có mặt (66.7% >= 2/3) -> Mở cổng thành công
+        $attendances[1]->update(['TrangThaiThamDu' => 'Có mặt']);
+
+        $this->post(route('votes.open', $vote->MaNoiDung))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $vote->refresh();
+        $this->assertEquals('Đang mở biểu quyết', $vote->TrangThai);
+
+        $this->get(route('votes.show', $vote->MaNoiDung))
+            ->assertOk()
+            ->assertSee('Đạt túc số')
+            ->assertSee('2 / 3');
     }
 }

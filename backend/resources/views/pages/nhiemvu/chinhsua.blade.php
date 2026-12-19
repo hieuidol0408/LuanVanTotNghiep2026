@@ -53,8 +53,10 @@
                     <select name="MaNghiQuyet" class="stu-form-control" required>
                         <option value="">-- Chọn Nghị quyết căn cứ --</option>
                         @foreach(($resolutions ?? \App\Models\NghiQuyet::availableForTaskAssignment()) as $res)
-                            <option value="{{ $res->MaNghiQuyet }}" {{ old('MaNghiQuyet', $task->MaNghiQuyet) == $res->MaNghiQuyet ? 'selected' : '' }}>
-                                {{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})
+                            <option value="{{ $res->MaNghiQuyet }}"
+                                title="{{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})"
+                                {{ old('MaNghiQuyet', $task->MaNghiQuyet) == $res->MaNghiQuyet ? 'selected' : '' }}>
+                                {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 65) }} ({{ $res->TrangThai }})
                             </option>
                         @endforeach
                     </select>

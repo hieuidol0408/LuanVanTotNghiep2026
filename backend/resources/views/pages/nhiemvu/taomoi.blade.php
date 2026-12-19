@@ -61,9 +61,10 @@
                         <select name="MaNghiQuyet" class="form-select @error('MaNghiQuyet') is-invalid @enderror" required>
                             <option value="">-- Chọn Nghị quyết căn cứ (đã tạo hoặc có sẵn) --</option>
                             @foreach($resolutions as $res)
-                                <option value="{{ $res->MaNghiQuyet }}" 
+                                <option value="{{ $res->MaNghiQuyet }}"
+                                    title="{{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})"
                                     {{ old('MaNghiQuyet', $selectedResolutionId) == $res->MaNghiQuyet ? 'selected' : '' }}>
-                                    {{ $res->SoNghiQuyet }} - {{ $res->TrichYeu }} ({{ $res->TrangThai }})
+                                    {{ $res->SoNghiQuyet }} - {{ \Illuminate\Support\Str::limit($res->TrichYeu, 65) }} ({{ $res->TrangThai }})
                                 </option>
                             @endforeach
                         </select>
@@ -151,7 +152,7 @@
                                 Theo chuẩn lược đồ quan hệ CSDL, biểu mẫu Tạo Nhiệm vụ (<code>NHIEM_VU</code>) chỉ khởi tạo nhiệm vụ và gắn Đơn vị Chủ trì đầu mối (BR-10).
                             </p>
                             <div class="p-2 rounded bg-white border small text-secondary">
-                                Sau khi lưu nhiệm vụ, sử dụng biểu mẫu <strong>Phân công đơn vị (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để gán thêm các Đơn vị Phối hợp (hệ thống tự động chặn trùng với Đơn vị Chủ trì).
+                                Sau khi lưu nhiệm vụ, sử dụng biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> để gán thêm các Đơn vị Phối hợp (hệ thống tự động chặn trùng với Đơn vị Chủ trì).
                             </div>
                         </div>
                     </div>

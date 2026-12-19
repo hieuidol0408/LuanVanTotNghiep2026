@@ -56,8 +56,8 @@
                 <select name="status" class="stu-form-control">
                     <option value="">-- Tất cả trạng thái --</option>
                     <option value="Chờ kiểm tra" {{ request('status') === 'Chờ kiểm tra' ? 'selected' : '' }}>Chờ kiểm tra / Chờ duyệt</option>
-                    <option value="APPROVED" {{ request('status') === 'APPROVED' ? 'selected' : '' }}>Đã phê duyệt (APPROVED)</option>
-                    <option value="REJECTED" {{ request('status') === 'REJECTED' ? 'selected' : '' }}>Yêu cầu bổ sung (REJECTED)</option>
+                    <option value="APPROVED" {{ request('status') === 'APPROVED' ? 'selected' : '' }}>Đã phê duyệt</option>
+                    <option value="REJECTED" {{ request('status') === 'REJECTED' ? 'selected' : '' }}>Yêu cầu bổ sung</option>
                 </select>
             </div>
             <div class="stu-form-group stu-filter-field">
@@ -233,8 +233,9 @@
             <select name="MaPhanCong" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                 <option value="">-- Chọn nhiệm vụ cần nộp báo cáo --</option>
                 @foreach($assignments as $assign)
-                    <option value="{{ $assign->MaPhanCong }}">
-                        #{{ $assign->MaNhiemVu }} - {{ $assign->nhiemVu?->TenNhiemVu }} ({{ $assign->donVi?->TenDonVi }})
+                    <option value="{{ $assign->MaPhanCong }}"
+                        title="#{{ $assign->MaNhiemVu }} - {{ $assign->nhiemVu?->TenNhiemVu }} ({{ $assign->donVi?->TenDonVi }})">
+                        #{{ $assign->MaNhiemVu }} - {{ \Illuminate\Support\Str::limit($assign->nhiemVu?->TenNhiemVu, 52) }} ({{ \Illuminate\Support\Str::limit($assign->donVi?->TenDonVi, 24) }})
                     </option>
                 @endforeach
             </select>
@@ -277,7 +278,7 @@
         {{-- 3. Nội dung báo cáo --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                Nội dung kết quả thực hiện <span style="color: var(--color-danger);">*</span>
+                Nội dung tiến độ thực hiện (<code>NoiDungTienDo</code>) <span style="color: var(--color-danger);">*</span>
             </label>
             <textarea 
                 name="NoiDung" 

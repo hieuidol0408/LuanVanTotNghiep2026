@@ -165,10 +165,14 @@
         <div class="stu-card" style="padding: 12px 14px; border-left: 4px solid var(--color-primary); background: var(--color-bg-surface);">
             <div style="font-size: 10.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px;">Đại biểu có mặt</div>
             <div style="font-size: 21px; font-weight: 800; color: var(--color-primary); margin-top: 2px; display: flex; align-items: baseline; gap: 5px;">
-                {{ $voteStats['present_count'] }}
+                {{ $quorum['present_count'] ?? $voteStats['present_count'] }} / {{ $quorum['total_count'] ?? 0 }}
                 <span style="font-size: 12px; font-weight: 600; color: var(--color-text-muted);">thành viên</span>
             </div>
-            <div style="font-size: 11.5px; color: #16a34a; font-weight: 600; margin-top: 2px;">✓ Đạt 100% túc số phiên họp</div>
+            @if(! empty($quorum['is_valid']))
+                <div style="font-size: 11.5px; color: #16a34a; font-weight: 600; margin-top: 2px;">✓ Đạt túc số ({{ $quorum['percent'] }}%, yêu cầu ≥ 2/3)</div>
+            @else
+                <div style="font-size: 11.5px; color: #dc2626; font-weight: 600; margin-top: 2px;">⚠ Chưa đủ túc số ({{ $quorum['percent'] ?? 0 }}%, cần ≥ {{ $quorum['required_count'] ?? 0 }}/{{ $quorum['total_count'] ?? 0 }})</div>
+            @endif
         </div>
 
         <!-- KPI 2: Phiếu đã thu -->
@@ -400,7 +404,7 @@
             {{-- Ghi chú Bảo mật BR-09 gọn 1 dòng --}}
             <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: var(--radius-md); font-size: 12px; color: #0c4a6e;">
                 <svg width="18" height="18" fill="none" stroke="#0369a1" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                <span><strong>Bảo mật Bỏ phiếu kín (BR-09):</strong> Lá phiếu cá nhân được mã hóa ẩn danh một chiều, không truy vết danh tính và chỉ kết xuất số liệu tổng hợp.</span>
+                <span><strong>Bảo mật Bỏ phiếu kín (BR-09):</strong> Lá phiếu cá nhân được ẩn danh ở tầng hiển thị và API — không công khai ai chọn phương án nào và chỉ kết xuất số liệu tổng hợp (hệ thống chỉ đối chiếu khóa tham dự nội bộ để chống bỏ phiếu trùng theo BR-11).</span>
             </div>
         </div>
 
@@ -442,7 +446,7 @@
                     @elseif($hasVotedDirect)
                         <div style="padding: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); color: #166534; font-size: 12.5px; line-height: 1.5;">
                             <div style="font-weight: 700; font-size: 13.5px; margin-bottom: 4px;">✓ Hệ thống đã ghi nhận lá phiếu của bạn</div>
-                            Tuân thủ <strong>BR-09 (Bỏ phiếu kín)</strong>: Lựa chọn của bạn đã được niêm phong ẩn danh và mỗi thành viên chỉ bỏ phiếu một lần.
+                            Tuân thủ <strong>BR-09 (Bỏ phiếu kín)</strong>: Lựa chọn của bạn đã được ghi nhận, ẩn danh trên giao diện tổng hợp và mỗi thành viên chỉ bỏ phiếu một lần.
                         </div>
                     @else
                         {{-- Form bỏ phiếu trực tiếp gọn gàng --}}
@@ -613,7 +617,10 @@
             <select name="MaThanhVienUyQuyen" class="stu-form-control" required>
                 <option value="">-- Chọn thành viên ủy quyền --</option>
                 @foreach($officialMembers as $m)
-                    <option value="{{ $m->MaThanhVien }}">{{ $m->nguoiDung?->HoTen }} ({{ $m->ChucDanhHoiDongTruong ?: ($m->ChucDanh ?: 'Thành viên HĐT') }})</option>
+                    @php $mTitleLabel = $m->ChucDanhHoiDongTruong ?: ($m->ChucDanh ?: 'Thành viên HĐT'); @endphp
+                    <option value="{{ $m->MaThanhVien }}" title="{{ $m->nguoiDung?->HoTen }} ({{ $mTitleLabel }})">
+                        {{ \Illuminate\Support\Str::limit($m->nguoiDung?->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($mTitleLabel, 24) }})
+                    </option>
                 @endforeach
             </select>
         </div>
@@ -623,7 +630,10 @@
             <select name="MaThanhVienNhanUyQuyen" class="stu-form-control" required>
                 <option value="">-- Chọn người nhận ủy quyền --</option>
                 @foreach($officialMembers as $m)
-                    <option value="{{ $m->MaThanhVien }}">{{ $m->nguoiDung?->HoTen }} ({{ $m->ChucDanhHoiDongTruong ?: ($m->ChucDanh ?: 'Thành viên HĐT') }})</option>
+                    @php $mTitleLabel = $m->ChucDanhHoiDongTruong ?: ($m->ChucDanh ?: 'Thành viên HĐT'); @endphp
+                    <option value="{{ $m->MaThanhVien }}" title="{{ $m->nguoiDung?->HoTen }} ({{ $mTitleLabel }})">
+                        {{ \Illuminate\Support\Str::limit($m->nguoiDung?->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($mTitleLabel, 24) }})
+                    </option>
                 @endforeach
             </select>
         </div>

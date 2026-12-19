@@ -120,6 +120,44 @@ class PhienHop extends Model
     }
 
     /**
+     * Tính toán túc số phiên họp theo quy chế (>= 2/3 thành viên chính thức có quyền biểu quyết có mặt).
+     *
+     * @return array{present_count:int,total_count:int,required_count:int,percent:float,is_valid:bool}
+     */
+    public function calculateQuorum(): array
+    {
+        $attendances = $this->relationLoaded('thamDu')
+            ? $this->thamDu
+            : $this->thamDu()->with('thanhVienHdt')->get();
+
+        $officialAttendances = $attendances->filter(function ($att) {
+            $member = $att->relationLoaded('thanhVienHdt') ? $att->thanhVienHdt : $att->thanhVienHdt()->first();
+            if (! $member) {
+                return false;
+            }
+
+            return $member->CoQuyenBieuQuyet === null || (bool) $member->CoQuyenBieuQuyet;
+        });
+
+        $totalCount = $officialAttendances->count();
+        $presentCount = $officialAttendances->filter(
+            fn ($att) => in_array($att->TrangThaiThamDu, ['PRESENT', 'Có mặt'], true)
+        )->count();
+
+        $requiredCount = $totalCount > 0 ? (int) ceil(($totalCount * 2) / 3) : 0;
+        $percent = $totalCount > 0 ? round(($presentCount / $totalCount) * 100, 1) : 0.0;
+        $isValid = $totalCount > 0 && ($presentCount * 3) >= ($totalCount * 2);
+
+        return [
+            'present_count' => $presentCount,
+            'total_count' => $totalCount,
+            'required_count' => $requiredCount,
+            'percent' => $percent,
+            'is_valid' => $isValid,
+        ];
+    }
+
+    /**
      * Kiểm tra phiên họp đã kết thúc và chốt thời gian kết thúc chưa.
      */
     public function isEnded(): bool

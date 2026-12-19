@@ -199,8 +199,10 @@
                 <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                     <option value="">-- Chọn người dùng bổ nhiệm vào Hội đồng trường --</option>
                     @foreach($availableUsers ?? [] as $u)
-                        <option value="{{ $u->MaNguoiDung }}" {{ (string) old('MaNguoiDung') === (string) $u->MaNguoiDung ? 'selected' : '' }}>
-                            #ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }}{{ $u->donVi ? ' · ' . $u->donVi->TenDonVi : '' }})
+                        <option value="{{ $u->MaNguoiDung }}"
+                            title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }}{{ $u->donVi ? ' · ' . $u->donVi->TenDonVi : '' }})"
+                            {{ (string) old('MaNguoiDung') === (string) $u->MaNguoiDung ? 'selected' : '' }}>
+                            #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($u->email, 24) }})
                         </option>
                     @endforeach
                 </select>
@@ -281,8 +283,10 @@
                     </label>
                     <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                         @foreach($allUsers ?? [] as $u)
-                            <option value="{{ $u->MaNguoiDung }}" {{ (int) $m->MaNguoiDung === (int) $u->MaNguoiDung ? 'selected' : '' }}>
-                                #ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }})
+                            <option value="{{ $u->MaNguoiDung }}"
+                                title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }})"
+                                {{ (int) $m->MaNguoiDung === (int) $u->MaNguoiDung ? 'selected' : '' }}>
+                                #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($u->email, 24) }})
                             </option>
                         @endforeach
                     </select>

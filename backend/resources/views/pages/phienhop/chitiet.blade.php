@@ -567,7 +567,7 @@
                     Nội dung Biểu quyết &amp; Kiểm phiếu Bảo mật (BR-09)
                 </h3>
                 <p style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
-                    Bảo vệ tuyệt đối <strong>nguyên tắc bỏ phiếu kín</strong>: Chỉ hiển thị tổng kết quả kiểm phiếu, tỷ lệ % tán thành; không lưu hoặc hiển thị bất kỳ mối liên hệ nào giữa danh tính người bỏ phiếu và lựa chọn cụ thể.
+                    Bảo vệ <strong>nguyên tắc bỏ phiếu kín</strong>: Chỉ hiển thị tổng kết quả kiểm phiếu và tỷ lệ % tán thành; không hiển thị lựa chọn của từng cá nhân trên giao diện và API (hệ thống chỉ đối chiếu khóa tham dự nội bộ để chống bỏ phiếu trùng theo BR-11).
                 </p>
             </div>
             @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']) && $meeting->chuongTrinhHop->isNotEmpty())
@@ -809,11 +809,12 @@
                     <option value="">-- Hoặc nhập mới thông tin bên dưới --</option>
                     @foreach($availableGuests as $g)
                         <option value="{{ $g->MaKhachMoi }}"
+                            title="{{ $g->HoTen }}{{ $g->DonViCongTac ? ' - ' . $g->DonViCongTac : '' }}{{ $g->ChucVu ? ' (' . $g->ChucVu . ')' : '' }}"
                             data-hoten="{{ $g->HoTen }}"
                             data-donvi="{{ $g->DonViCongTac }}"
                             data-chucvu="{{ $g->ChucVu }}"
                             data-email="{{ $g->Email }}">
-                            {{ $g->HoTen }} {{ $g->DonViCongTac ? ' - ' . $g->DonViCongTac : '' }} {{ $g->ChucVu ? "({$g->ChucVu})" : '' }}
+                            {{ \Illuminate\Support\Str::limit($g->HoTen, 24) }}{{ $g->DonViCongTac ? ' - ' . \Illuminate\Support\Str::limit($g->DonViCongTac, 22) : '' }}{{ $g->ChucVu ? ' (' . \Illuminate\Support\Str::limit($g->ChucVu, 18) . ')' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -1012,8 +1013,10 @@
                     <select name="MaHoSo" id="fromDossierSelect" class="stu-form-control" style="height: 38px; font-size: 13px;">
                         <option value="">-- Chọn Hồ sơ trình để lấy tài liệu --</option>
                         @foreach($meetingDossiers as $hs)
-                            <option value="{{ $hs->MaHoSo }}" {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
-                                [Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} (Mã HS #{{ $hs->MaHoSo }}) — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 55) }} ({{ $hs->taiLieu->count() }} tệp)
+                            <option value="{{ $hs->MaHoSo }}"
+                                title="[Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} — {{ $hs->TieuDe }} ({{ $hs->taiLieu->count() }} tệp)"
+                                {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
+                                #{{ $hs->agenda_order }} {{ $hs->ma_ho_so_hien_thi }} — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 34) }} ({{ $hs->taiLieu->count() }} tệp)
                             </option>
                         @endforeach
                     </select>
@@ -1039,8 +1042,10 @@
                 <select name="MaHoSo" id="uploadNewDossierSelect" class="stu-form-control" style="height: 38px; font-size: 13px;">
                     <option value="">-- Tài liệu chung toàn phiên họp (Kịch bản / Biên bản chung) --</option>
                     @foreach($meetingDossiers as $hs)
-                        <option value="{{ $hs->MaHoSo }}" {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
-                            [Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} (Mã HS #{{ $hs->MaHoSo }}) — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 55) }}
+                        <option value="{{ $hs->MaHoSo }}"
+                            title="[Mục #{{ $hs->agenda_order }}] {{ $hs->ma_ho_so_hien_thi }} — {{ $hs->TieuDe }}"
+                            {{ (string) old('MaHoSo') === (string) $hs->MaHoSo ? 'selected' : '' }}>
+                            #{{ $hs->agenda_order }} {{ $hs->ma_ho_so_hien_thi }} — {{ \Illuminate\Support\Str::limit($hs->TieuDe, 38) }}
                         </option>
                     @endforeach
                 </select>

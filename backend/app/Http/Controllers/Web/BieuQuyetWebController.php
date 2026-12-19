@@ -290,6 +290,15 @@ class BieuQuyetWebController extends Controller
         // Danh sách thành viên phục vụ Modal tạo ủy quyền mới (BR-04)
         $officialMembers = $meeting ? ThanhVienHdt::with('nguoiDung')->get() : collect([]);
 
+        // Tính toán túc số thực tế (>= 2/3 thành viên chính thức có quyền biểu quyết có mặt)
+        $quorum = $meeting ? $meeting->calculateQuorum() : [
+            'present_count' => 0,
+            'total_count' => 0,
+            'required_count' => 0,
+            'percent' => 0.0,
+            'is_valid' => false,
+        ];
+
         // Kiểm tra quyền quyết định khi hòa phiếu: thuộc về người tạo/mở cổng biểu quyết (CHAIR/SECRETARY), tuyệt đối chặn ADMIN
         $canDecideTie = $vote->canUserDecideTie($user);
 
@@ -299,6 +308,7 @@ class BieuQuyetWebController extends Controller
             'votingType',
             'passThreshold',
             'voteStats',
+            'quorum',
             'canVoteDirect',
             'hasVotedDirect',
             'directChoice',
@@ -321,7 +331,23 @@ class BieuQuyetWebController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop')->findOrFail($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop.thamDu.thanhVienHdt')->findOrFail($id);
+
+        // Chốt chặn túc số phiên họp: phải có >= 2/3 thành viên chính thức có quyền biểu quyết có mặt mới được mở cổng biểu quyết
+        $meeting = $vote->chuongTrinhHop?->phienHop;
+        $quorum = $meeting?->calculateQuorum();
+        if (! $quorum || ! $quorum['is_valid']) {
+            $present = $quorum['present_count'] ?? 0;
+            $total = $quorum['total_count'] ?? 0;
+            $required = $quorum['required_count'] ?? 0;
+            $percent = $quorum['percent'] ?? 0;
+            $quorumMsg = $total > 0
+                ? "Không đủ túc số để mở cổng biểu quyết: Hiện có {$present}/{$total} ({$percent}%) thành viên chính thức có quyền biểu quyết có mặt. Quy chế yêu cầu tối thiểu 2/3 ({$required}/{$total} thành viên)."
+                : 'Không thể mở cổng biểu quyết: Phiên họp chưa có danh sách thành viên chính thức có quyền biểu quyết được điểm danh.';
+
+            return back()->with('error', $quorumMsg);
+        }
+
         $user = Auth::user();
         $meta = $vote->decodeMeta();
         $meta['opened_by_user_id'] = $user?->MaNguoiDung;

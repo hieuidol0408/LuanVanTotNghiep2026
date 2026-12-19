@@ -249,7 +249,7 @@ class BieuQuyetController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::find($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop.thamDu.thanhVienHdt')->find($id);
         if (! $vote) {
             return response()->json([
                 'success' => false,
@@ -257,6 +257,25 @@ class BieuQuyetController extends Controller
                 'data' => null,
                 'errors' => null,
             ], 404);
+        }
+
+        // Chốt chặn túc số >= 2/3 thành viên chính thức có quyền biểu quyết có mặt
+        $quorum = $vote->chuongTrinhHop?->phienHop?->calculateQuorum();
+        if (! $quorum || ! $quorum['is_valid']) {
+            $present = $quorum['present_count'] ?? 0;
+            $total = $quorum['total_count'] ?? 0;
+            $required = $quorum['required_count'] ?? 0;
+            $percent = $quorum['percent'] ?? 0;
+            $quorumMsg = $total > 0
+                ? "Không đủ túc số để mở cổng biểu quyết: Hiện có {$present}/{$total} ({$percent}%) thành viên chính thức có quyền biểu quyết có mặt. Quy chế yêu cầu tối thiểu 2/3 ({$required}/{$total} thành viên)."
+                : 'Không thể mở cổng biểu quyết: Phiên họp chưa có danh sách thành viên chính thức có quyền biểu quyết được điểm danh.';
+
+            return response()->json([
+                'success' => false,
+                'message' => $quorumMsg,
+                'data' => ['quorum' => $quorum],
+                'errors' => ['quorum' => [$quorumMsg]],
+            ], 422);
         }
 
         $meta = $vote->decodeMeta();

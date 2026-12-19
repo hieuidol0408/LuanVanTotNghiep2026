@@ -207,16 +207,14 @@ class NhiemVu extends Model
             return $pc->relationLoaded('baoCao') ? $pc->baoCao : $pc->baoCao()->get();
         });
 
-        // Bỏ qua các báo cáo bị từ chối / yêu cầu làm lại / đã ẩn
+        // Bỏ qua các báo cáo bị từ chối / yêu cầu bổ sung / đã ẩn
         $validReports = $allReports->filter(function ($r) {
-            $status = strtoupper(trim((string) $r->TrangThaiXacNhan));
-            return ! in_array($status, ['REJECTED', 'REVISION_REQUIRED', 'ĐÃ ẨN'], true);
+            $status = mb_strtoupper(trim((string) $r->TrangThaiXacNhan), 'UTF-8');
+            return ! in_array($status, ['REJECTED', 'REVISION_REQUIRED', 'YÊU CẦU BỔ SUNG', 'ĐÃ ẨN'], true);
         });
 
-        // Lấy báo cáo hợp lệ mới nhất (theo MaBaoCao giảm dần), giới hạn trong khoảng 0..100
-        $latest = ($validReports->isNotEmpty() ? $validReports : $allReports)
-            ->sortByDesc('MaBaoCao')
-            ->first();
+        // Lấy báo cáo hợp lệ mới nhất (theo MaBaoCao giảm dần). Nếu tất cả đều bị từ chối -> trả về 0% (không lấy % báo cáo bị loại).
+        $latest = $validReports->sortByDesc('MaBaoCao')->first();
 
         return $latest ? max(0, min(100, (int) $latest->TienDo)) : 0;
     }

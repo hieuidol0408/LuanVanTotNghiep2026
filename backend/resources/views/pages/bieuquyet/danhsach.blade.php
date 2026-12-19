@@ -85,8 +85,8 @@
                 <select name="meeting_id" class="stu-form-control">
                     <option value="">Tất cả phiên họp</option>
                     @foreach($meetings as $m)
-                        <option value="{{ $m->MaPhienHop }}" {{ request('meeting_id') == $m->MaPhienHop ? 'selected' : '' }}>
-                            {{ $m->TenPhienHop }}
+                        <option value="{{ $m->MaPhienHop }}" title="#{{ $m->MaPhienHop }} - {{ $m->TenPhienHop }}" {{ request('meeting_id') == $m->MaPhienHop ? 'selected' : '' }}>
+                            #{{ $m->MaPhienHop }} - {{ \Illuminate\Support\Str::limit($m->TenPhienHop, 42) }}
                         </option>
                     @endforeach
                 </select>

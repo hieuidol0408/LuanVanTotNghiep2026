@@ -269,4 +269,88 @@ class BuoiCuoiAdvisorFixesWebTest extends TestCase
             ->assertSee('#BC-' . $report->MaBaoCao)
             ->assertSee('68%');
     }
+
+    /**
+     * Kiểm tra bổ sung:
+     * - currentProgress() trả về 0% nếu toàn bộ báo cáo đều bị REJECTED.
+     * - Trang /tasks/assignments có nút/route Sửa từng dòng (PUT /tasks/assignments/{id}) và chặn trùng đơn vị.
+     * - Modal sửa nhiệm vụ (/tasks/{id}) không còn checkbox phoi_hop_don_vi_ids[].
+     */
+    public function test_rejected_only_reports_return_zero_progress_assignment_update_and_edit_modal_clean(): void
+    {
+        $rector = User::where('email', 'vphieutruong@stu.edu.vn')->firstOrFail();
+        $this->actingAs($rector);
+
+        $res = NghiQuyet::availableForTaskAssignment()->firstOrFail();
+        $depts = DonVi::orderBy('MaDonVi')->take(2)->get();
+        $leadDept = $depts[0];
+        $coopDept = $depts[1];
+
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ kiểm tra báo cáo bị từ chối ' . uniqid(),
+            'NoiDung' => 'Nội dung kiểm tra.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+        $leadPc = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $leadDept->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Trưởng đơn vị chủ trì',
+        ]);
+        $coopPc = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $coopDept->MaDonVi,
+            'VaiTroThucHien' => 'PHỐI HỢP',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+            'TenNguoiPhuTrach' => 'Phụ trách phối hợp',
+        ]);
+        BaoCao::create([
+            'MaPhanCong' => $leadPc->MaPhanCong,
+            'MaNguoiDung' => $rector->MaNguoiDung,
+            'NgayBaoCao' => now()->toDateString(),
+            'TienDo' => 75,
+            'NoiDung' => 'Báo cáo bị từ chối.',
+            'NoiDungTienDo' => 'Báo cáo bị từ chối.',
+            'TrangThaiXacNhan' => 'REJECTED',
+        ]);
+
+        // Chỉ có báo cáo REJECTED -> tiến độ phải là 0%
+        $this->assertSame(0, $task->fresh(['phanCongNhiemVu.baoCao'])->currentProgress());
+
+        // Modal sửa nhiệm vụ không còn checkbox phoi_hop_don_vi_ids[]
+        $this->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertDontSee('name="phoi_hop_don_vi_ids[]"', false);
+
+        // Chặn cập nhật trùng đơn vị trên dòng phân công
+        $this->put(route('tasks.assignments.update', $coopPc->MaPhanCong), [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $leadDept->MaDonVi,
+            'VaiTroThucHien' => 'Đơn vị phối hợp',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Thử trùng đơn vị',
+        ])->assertSessionHasErrors(['MaDonVi']);
+
+        // Cập nhật hợp lệ dòng phân công phối hợp
+        $this->put(route('tasks.assignments.update', $coopPc->MaPhanCong), [
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $coopDept->MaDonVi,
+            'VaiTroThucHien' => 'Đơn vị phối hợp',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Cán bộ mới cập nhật',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $coopPc->refresh();
+        $this->assertSame('Đang thực hiện', $coopPc->TrangThaiThucHien);
+        $this->assertSame('Cán bộ mới cập nhật', $coopPc->TenNguoiPhuTrach);
+
+        // Trang danh sách phân công hiển thị modal Sửa
+        $this->get(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]))
+            ->assertOk()
+            ->assertSee('editAssignmentModal-' . $coopPc->MaPhanCong, false);
+    }
 }

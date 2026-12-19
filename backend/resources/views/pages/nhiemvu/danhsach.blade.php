@@ -29,7 +29,7 @@
             @if(Auth::user() && in_array(Auth::user()->role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE']))
                 <button type="button" class="stu-btn stu-btn-secondary" style="height: 38px;" data-modal-open="assignUnitModal">
                     <i class="bi bi-diagram-3"></i>
-                    <span>Phân công đơn vị</span>
+                    <span>Phân công nhiệm vụ</span>
                 </button>
                 <button type="button" class="stu-btn stu-btn-primary" style="height: 38px;" data-modal-open="createTaskModal">
                     <i class="bi bi-plus-circle"></i>
@@ -289,7 +289,7 @@
                     </p>
                 </div>
                 <form method="GET" action="{{ route('tasks.index') }}" style="display: flex; align-items: center; gap: 8px;">
-                    <select name="resolution_id" class="stu-form-control" onchange="this.form.submit()" style="height: 34px; font-size: 12.5px; min-width: 240px;">
+                    <select name="resolution_id" class="stu-form-control" onchange="this.form.submit()" style="height: 34px; font-size: 12.5px; min-width: 220px; max-width: 100%;">
                         <option value="">-- Tất cả Nghị quyết đang triển khai --</option>
                         @foreach($resolutionSummaries as $sOpt)
                             <option value="{{ $sOpt['resolution']->MaNghiQuyet }}" {{ $fkFilterId === (int) $sOpt['resolution']->MaNghiQuyet ? 'selected' : '' }}>
@@ -706,7 +706,7 @@
 
         {{-- 4. Ghi chú: Đơn vị phối hợp gán riêng tại biểu mẫu PHAN_CONG_NHIEM_VU --}}
         <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary);">
-            <strong>Phân công Đơn vị phối hợp:</strong> Thực hiện tại biểu mẫu riêng <strong>Phân công đơn vị (<code>PHAN_CONG_NHIEM_VU</code>)</strong> sau khi khởi tạo nhiệm vụ (hệ thống tự động chặn trùng với Đơn vị chủ trì).
+            <strong>Phân công Đơn vị phối hợp:</strong> Thực hiện tại biểu mẫu riêng <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong> sau khi khởi tạo nhiệm vụ (hệ thống tự động chặn trùng với Đơn vị chủ trì).
         </div>
 
         {{-- 5. Thời gian thực hiện (Ngày giao & Hạn hoàn thành) --}}
@@ -775,13 +775,13 @@
                     @csrf
                     <div class="stu-form-group" style="margin-bottom: 14px;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                            Chọn Nhiệm vụ (Bảng `nhiem_vu`) <span style="color: var(--color-danger);">*</span>
+                            Chọn Nhiệm vụ (Bảng NHIEM_VU) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                             <option value="">-- Chọn nhiệm vụ cần phân công --</option>
                             @foreach($allScopedTasks ?? $tasks as $tItem)
-                                <option value="{{ $tItem->MaNhiemVu }}">
-                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 60) }}
+                                <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}">
+                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 45) }}
                                 </option>
                             @endforeach
                         </select>
@@ -789,7 +789,7 @@
 
                     <div class="stu-form-group" style="margin-bottom: 14px;">
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                            Chọn Đơn vị thực hiện (Bảng `don_vi`) <span style="color: var(--color-danger);">*</span>
+                            Chọn Đơn vị thực hiện (Bảng DON_VI) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                             <option value="">-- Chọn đơn vị --</option>

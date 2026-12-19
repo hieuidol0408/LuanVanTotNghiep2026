@@ -20,12 +20,14 @@ class RoleVisibilityTest extends TestCase
             ->assertSee('Kho tài liệu số')
             ->assertDontSee('Quản lý phiên họp')
             ->assertDontSee('Tra cứu lịch sử phiên họp')
-            ->assertDontSee('Cập nhật chương trình họp')
+            ->assertDontSee('Quản lý chương trình họp')
             ->assertDontSee('Quản lý Biểu quyết')
             ->assertDontSee('Theo dõi thực hiện nghị quyết')
             ->assertDontSee('Báo cáo tiến độ')
-            ->assertDontSee('Quản lý thành viên &amp; vai trò', false)
-            ->assertDontSee('Quản lý người dùng');
+            ->assertDontSee('Thành viên HĐT')
+            ->assertDontSee(route('users.index'), false)
+            ->assertDontSee(route('departments.index'), false)
+            ->assertDontSee(route('roles.index'), false);
 
         $this->get('/meetings')->assertRedirect(route('dashboard'));
         $this->get('/votes')->assertRedirect(route('dashboard'));
@@ -92,7 +94,9 @@ class RoleVisibilityTest extends TestCase
             ->assertSee('Quản lý phiên họp')
             ->assertSee('Quản lý Nghị quyết')
             ->assertSee('Theo dõi thực hiện nghị quyết')
-            ->assertDontSee('Quản lý người dùng');
+            ->assertDontSee(route('users.index'), false)
+            ->assertDontSee(route('departments.index'), false)
+            ->assertDontSee(route('roles.index'), false);
 
         $this->get('/users')->assertRedirect(route('dashboard'));
 
@@ -116,9 +120,11 @@ class RoleVisibilityTest extends TestCase
             ->assertSee('Báo cáo tiến độ')
             ->assertDontSee('Quản lý phiên họp')
             ->assertDontSee('Tra cứu lịch sử phiên họp')
-            ->assertDontSee('Thành viên Hội đồng')
+            ->assertDontSee('Thành viên HĐT')
             ->assertDontSee('Quản lý Biểu quyết')
-            ->assertDontSee('Quản lý người dùng');
+            ->assertDontSee(route('users.index'), false)
+            ->assertDontSee(route('departments.index'), false)
+            ->assertDontSee(route('roles.index'), false);
 
         $this->get('/meetings')->assertRedirect(route('dashboard'));
         $this->get('/meetings/history')->assertRedirect(route('dashboard'));
@@ -127,7 +133,7 @@ class RoleVisibilityTest extends TestCase
         $this->get('/tasks')
             ->assertOk()
             ->assertSee('Giao nhiệm vụ mới')
-            ->assertSee('Phân công đơn vị');
+            ->assertSee('Phân công nhiệm vụ');
 
         $this->get('/tasks/create')
             ->assertOk();

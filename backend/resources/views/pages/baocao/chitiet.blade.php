@@ -33,12 +33,12 @@
                 @if($report->TrangThaiXacNhan === 'APPROVED')
                     <span class="stu-badge stu-badge-success" style="font-size: 12.5px; padding: 6px 12px; white-space: nowrap;">
                         <i class="bi bi-check-circle-fill"></i>
-                        <span>Đã phê duyệt (APPROVED)</span>
+                        <span>Đã phê duyệt</span>
                     </span>
                 @elseif($report->TrangThaiXacNhan === 'REJECTED')
                     <span class="stu-badge stu-badge-danger" style="font-size: 12.5px; padding: 6px 12px; white-space: nowrap;">
                         <i class="bi bi-x-circle-fill"></i>
-                        <span>Yêu cầu bổ sung (REJECTED)</span>
+                        <span>Yêu cầu bổ sung</span>
                     </span>
                 @else
                     <span class="stu-badge stu-badge-warning" style="font-size: 12.5px; padding: 6px 12px; white-space: nowrap;">
@@ -98,7 +98,7 @@
                     <span>Kết quả công việc đã thực hiện</span>
                 </h3>
                 <div style="color: var(--color-text-body); font-size: 14px; line-height: 1.75; white-space: pre-line; margin-bottom: 18px;">
-                    {{ $report->NoiDung }}
+                    {{ $report->NoiDungTienDo ?: $report->NoiDung }}
                 </div>
 
                 @if($report->NoiDungKhoKhan)

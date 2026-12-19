@@ -720,6 +720,83 @@ class NhiemVuWebController extends Controller
     }
 
     /**
+     * Cập nhật trực tiếp một bản ghi phân công đơn vị (`phan_cong_nhiem_vu` — PUT /tasks/assignments/{assignmentId}).
+     */
+    public function updateAssignment(Request $request, int $assignmentId): RedirectResponse
+    {
+        $role = RolePermissions::currentRole();
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true)) {
+            return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền cập nhật phân công đơn vị thực hiện nhiệm vụ.');
+        }
+
+        $assignment = PhanCongNhiemVu::findOrFail($assignmentId);
+
+        $validated = $request->validate([
+            'MaNhiemVu' => ['required', 'integer', 'exists:nhiem_vu,MaNhiemVu'],
+            'MaDonVi' => ['required', 'integer', 'exists:don_vi,MaDonVi'],
+            'VaiTroThucHien' => ['required', 'string', 'in:Đơn vị chủ trì,Đơn vị phối hợp,CHỦ TRÌ,PHỐI HỢP'],
+            'TenNguoiPhuTrach' => ['required', 'string', 'max:255'],
+            'TrangThaiThucHien' => ['required', 'string', 'in:Chưa thực hiện,Đang thực hiện,Hoàn tất'],
+        ], [
+            'MaNhiemVu.required' => 'Vui lòng chọn nhiệm vụ.',
+            'MaDonVi.required' => 'Vui lòng chọn đơn vị thực hiện.',
+            'VaiTroThucHien.required' => 'Vui lòng chọn vai trò thực hiện.',
+            'TenNguoiPhuTrach.required' => 'Vui lòng nhập tên người phụ trách.',
+            'TrangThaiThucHien.required' => 'Vui lòng chọn trạng thái thực hiện.',
+        ]);
+
+        $normalizedRole = in_array(mb_strtoupper($validated['VaiTroThucHien'], 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)
+            ? 'CHỦ TRÌ'
+            : 'PHỐI HỢP';
+
+        // Chống trùng đơn vị với một bản ghi phân công khác của cùng nhiệm vụ
+        $duplicate = PhanCongNhiemVu::where('MaNhiemVu', $validated['MaNhiemVu'])
+            ->where('MaDonVi', $validated['MaDonVi'])
+            ->where('MaPhanCong', '!=', $assignment->MaPhanCong)
+            ->exists();
+        if ($duplicate) {
+            return back()
+                ->withInput()
+                ->withErrors(['MaDonVi' => 'Đơn vị này đã được phân công trong nhiệm vụ đã chọn (không thể trùng lặp).'])
+                ->with('error', 'Đơn vị này đã được phân công trong nhiệm vụ đã chọn.');
+        }
+
+        // Không cho phép hạ cấp Đơn vị chủ trì duy nhất xuống Phối hợp (BR-10)
+        $wasLead = in_array(mb_strtoupper((string) $assignment->VaiTroThucHien, 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
+        if ($wasLead && $normalizedRole === 'PHỐI HỢP') {
+            $hasOtherLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
+                ->where('MaPhanCong', '!=', $assignment->MaPhanCong)
+                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                ->exists();
+            if (! $hasOtherLead) {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Không thể đổi Đơn vị chủ trì duy nhất sang Phối hợp (BR-10 bắt buộc mỗi nhiệm vụ có 1 Đơn vị chủ trì).');
+            }
+        }
+
+        DB::transaction(function () use ($assignment, $validated, $normalizedRole) {
+            if ($normalizedRole === 'CHỦ TRÌ') {
+                PhanCongNhiemVu::where('MaNhiemVu', $validated['MaNhiemVu'])
+                    ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Đơn vị chủ trì'])
+                    ->where('MaPhanCong', '!=', $assignment->MaPhanCong)
+                    ->update(['VaiTroThucHien' => 'PHỐI HỢP']);
+            }
+
+            $assignment->update([
+                'MaNhiemVu' => $validated['MaNhiemVu'],
+                'MaDonVi' => $validated['MaDonVi'],
+                'VaiTroThucHien' => $normalizedRole,
+                'TrangThaiThucHien' => $validated['TrangThaiThucHien'],
+                'TenNguoiPhuTrach' => trim($validated['TenNguoiPhuTrach']),
+            ]);
+        });
+
+        return redirect()->route('tasks.assignments.index', array_filter(['task_id' => $request->input('filter_task_id', $validated['MaNhiemVu'])]))
+            ->with('success', "Đã cập nhật phân công #PC-{$assignment->MaPhanCong} thành công!");
+    }
+
+    /**
      * Gỡ phân công đơn vị phối hợp chưa phát sinh báo cáo tiến độ (DELETE /tasks/assignments/{assignmentId}).
      */
     public function destroyAssignment(Request $request, int $assignmentId): RedirectResponse

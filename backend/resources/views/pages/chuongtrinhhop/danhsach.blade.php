@@ -337,8 +337,10 @@
                 <select name="MaHoSo" class="stu-form-control">
                     <option value="">-- Không gắn hồ sơ trình (chỉ thảo luận theo nội dung) --</option>
                     @foreach($availableDossiers ?? [] as $d)
-                        <option value="{{ $d->MaHoSo }}" {{ old('MaHoSo') == $d->MaHoSo ? 'selected' : '' }}>
-                            [{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }} ({{ $d->donVi?->TenDonVi }})
+                        <option value="{{ $d->MaHoSo }}"
+                            title="[{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }} ({{ $d->donVi?->TenDonVi }})"
+                            {{ old('MaHoSo') == $d->MaHoSo ? 'selected' : '' }}>
+                            [{{ $d->ma_ho_so_hien_thi }}] {{ \Illuminate\Support\Str::limit($d->TieuDe, 38) }}{{ $d->donVi ? ' (' . \Illuminate\Support\Str::limit($d->donVi->TenDonVi, 18) . ')' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -409,8 +411,10 @@
                     <select name="MaHoSo" class="stu-form-control">
                         <option value="">-- Không gắn hồ sơ trình --</option>
                         @foreach($availableDossiers ?? [] as $d)
-                            <option value="{{ $d->MaHoSo }}" {{ (int) $agenda->MaHoSo === (int) $d->MaHoSo ? 'selected' : '' }}>
-                                [{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }}
+                            <option value="{{ $d->MaHoSo }}"
+                                title="[{{ $d->ma_ho_so_hien_thi }}] {{ $d->TieuDe }}"
+                                {{ (int) $agenda->MaHoSo === (int) $d->MaHoSo ? 'selected' : '' }}>
+                                [{{ $d->ma_ho_so_hien_thi }}] {{ \Illuminate\Support\Str::limit($d->TieuDe, 46) }}
                             </option>
                         @endforeach
                     </select>

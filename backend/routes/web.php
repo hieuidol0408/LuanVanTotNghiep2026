@@ -129,6 +129,7 @@ Route::prefix('tasks')->name('tasks.')->group(function () {
     Route::post('/', [NhiemVuWebController::class, 'store'])->name('store');                                     // Lưu nhiệm vụ + tạo phân công CHỦ TRÌ / PHỐI HỢP trong phan_cong_nhiem_vu
     Route::get('/assignments', [NhiemVuWebController::class, 'assignments'])->name('assignments.index');         // Trang hiển thị kết quả phân công đơn vị (chỉ xem/quản lý phân công)
     Route::post('/assignments', [NhiemVuWebController::class, 'storeAssignment'])->name('assignments.store');    // Thêm đơn vị chủ trì/phối hợp cho 1 nhiệm vụ
+    Route::put('/assignments/{assignmentId}', [NhiemVuWebController::class, 'updateAssignment'])->whereNumber('assignmentId')->name('assignments.update'); // Cập nhật 1 phân công đơn vị
     Route::delete('/assignments/{assignmentId}', [NhiemVuWebController::class, 'destroyAssignment'])->whereNumber('assignmentId')->name('assignments.destroy'); // Gỡ 1 phân công đơn vị
     Route::get('/{id}/assignments', fn (int $id) => redirect()->route('tasks.assignments.index', ['task_id' => $id]))->whereNumber('id')->name('assignments.for-task');
     Route::get('/{id}', [NhiemVuWebController::class, 'show'])->whereNumber('id')->name('show');                 // Chi tiết nhiệm vụ + danh sách đơn vị + lịch sử báo cáo tiến độ
