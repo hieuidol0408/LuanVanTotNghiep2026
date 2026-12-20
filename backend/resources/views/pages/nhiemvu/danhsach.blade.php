@@ -283,13 +283,14 @@
                             @foreach($fkNq->nhiemVu as $fkNv)
                                 @php
                                     $fkAssigns = $fkNv->phanCongNhiemVu ?? collect();
-                                    $fkLead = $fkAssigns->first(fn ($pc) => in_array(mb_strtoupper((string) $pc->VaiTroThucHien, 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true))
+                                    $fkLead = $fkAssigns->first(fn ($pc) => \App\Support\RolePermissions::isLeadAssignment($pc))
                                         ?? $fkAssigns->first();
                                     $fkCoops = $fkAssigns->filter(fn ($pc) => $fkLead && (int) $pc->MaPhanCong !== (int) $fkLead->MaPhanCong);
-                                    $fkAllReports = $fkAssigns->flatMap(fn ($pc) => $pc->baoCao ?? collect());
-                                    $fkValidReports = $fkAllReports->filter(fn ($r) => ! in_array(mb_strtoupper(trim((string) $r->TrangThaiXacNhan), 'UTF-8'), ['REJECTED', 'REVISION_REQUIRED', 'YÊU CẦU BỔ SUNG', 'ĐÃ ẨN'], true));
+                                    $fkLeadReports = $fkLead ? ($fkLead->baoCao ?? collect()) : $fkAssigns->flatMap(fn ($pc) => $pc->baoCao ?? collect());
+                                    $fkValidReports = $fkLeadReports->filter(fn ($r) => ! in_array(mb_strtoupper(trim((string) $r->TrangThaiXacNhan), 'UTF-8'), ['REJECTED', 'REVISION_REQUIRED', 'YÊU CẦU BỔ SUNG', 'ĐÃ ẨN'], true));
                                     $fkLatestBc = $fkValidReports->sortByDesc('MaBaoCao')->first();
-                                    $fkHasRejectedOnly = $fkValidReports->isEmpty() && $fkAllReports->isNotEmpty();
+                                    $fkHasRejectedOnly = $fkValidReports->isEmpty() && $fkLeadReports->isNotEmpty();
+                                    $fkSupportReportsCount = $fkCoops->flatMap(fn ($pc) => $pc->baoCao ?? collect())->count();
                                     $fkPct = $fkNv->currentProgress();
                                 @endphp
                                 <tr>
@@ -337,6 +338,9 @@
                                             <span style="font-size: 11.5px; color: #b45309; font-style: italic;">Chưa có báo cáo hợp lệ (0% — đã từ chối/yêu cầu bổ sung)</span>
                                         @else
                                             <span style="font-size: 11.5px; color: var(--color-text-muted); font-style: italic;">Chưa phát sinh báo cáo (0%)</span>
+                                        @endif
+                                        @if($fkSupportReportsCount > 0)
+                                            <div style="font-size: 10.5px; color: #475569; margin-top: 3px;">+ {{ $fkSupportReportsCount }} báo cáo hỗ trợ (Phối hợp)</div>
                                         @endif
                                     </td>
                                     <td style="padding: 9px 10px; text-align: right; vertical-align: top; white-space: nowrap;">
@@ -744,11 +748,14 @@
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                             Chọn Nhiệm vụ (Bảng NHIEM_VU) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <select name="MaNhiemVu" id="modalAssignTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                             <option value="">-- Chọn nhiệm vụ cần phân công --</option>
                             @foreach($allScopedTasks ?? $tasks as $tItem)
-                                <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}">
-                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 45) }}
+                                @php
+                                    $modalTaskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                @endphp
+                                <option value="{{ $tItem->MaNhiemVu }}" data-has-lead="{{ $modalTaskHasLead ? '1' : '0' }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}">
+                                    #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 45) }}{{ $modalTaskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
                                 </option>
                             @endforeach
                         </select>
@@ -773,9 +780,9 @@
                             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                                 Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
                             </label>
-                            <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                                <option value="Đơn vị chủ trì">Đơn vị chủ trì</option>
-                                <option value="Đơn vị phối hợp" selected>Đơn vị phối hợp</option>
+                            <select name="VaiTroThucHien" id="modalAssignRoleSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                                <option value="Đơn vị chủ trì">Chủ trì (chịu trách nhiệm %)</option>
+                                <option value="Đơn vị phối hợp">Phối hợp (hỗ trợ minh chứng)</option>
                             </select>
                         </div>
 
@@ -811,6 +818,16 @@
                 @if(request('create') || $errors->any())
                     window.STUModal?.open('createTaskModal');
                 @endif
+                const mTaskSel = document.getElementById('modalAssignTaskSelect');
+                const mRoleSel = document.getElementById('modalAssignRoleSelect');
+                if (mTaskSel && mRoleSel) {
+                    mTaskSel.addEventListener('change', function () {
+                        const opt = mTaskSel.options[mTaskSel.selectedIndex];
+                        if (opt && opt.value !== '') {
+                            mRoleSel.value = opt.getAttribute('data-has-lead') === '1' ? 'Đơn vị phối hợp' : 'Đơn vị chủ trì';
+                        }
+                    });
+                }
             });
         </script>
 @endsection

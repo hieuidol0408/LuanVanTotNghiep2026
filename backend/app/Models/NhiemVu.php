@@ -202,8 +202,12 @@ class NhiemVu extends Model
             ? $this->phanCongNhiemVu
             : $this->phanCongNhiemVu()->with('baoCao')->get();
 
-        // Gom toàn bộ báo cáo tiến độ của các phân công thuộc nhiệm vụ này
-        $allReports = $assignments->flatMap(function ($pc) {
+        // Chỉ tính % tiến độ chính thức từ báo cáo của Đơn vị CHỦ TRÌ (báo cáo của đơn vị Phối hợp là báo cáo hỗ trợ)
+        $leadAssignments = $assignments->filter(fn ($pc) => \App\Support\RolePermissions::isLeadAssignment($pc));
+        $sourceAssignments = $leadAssignments->isNotEmpty() ? $leadAssignments : $assignments;
+
+        // Gom các báo cáo thuộc nguồn tính tiến độ chính
+        $allReports = $sourceAssignments->flatMap(function ($pc) {
             return $pc->relationLoaded('baoCao') ? $pc->baoCao : $pc->baoCao()->get();
         });
 
@@ -247,7 +251,8 @@ class NhiemVu extends Model
             $this->phanCongNhiemVu()->update(['TrangThaiThucHien' => 'Chưa thực hiện']);
         }
 
-        $assignmentIds = $assignments->pluck('MaPhanCong')->all();
+        $leadAssignments = $assignments->filter(fn ($pc) => \App\Support\RolePermissions::isLeadAssignment($pc));
+        $assignmentIds = ($leadAssignments->isNotEmpty() ? $leadAssignments : $assignments)->pluck('MaPhanCong')->all();
         $today = now()->toDateString();
 
         $activeReports = BaoCao::whereIn('MaPhanCong', $assignmentIds)

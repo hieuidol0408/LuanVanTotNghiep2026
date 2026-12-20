@@ -73,11 +73,14 @@
                     <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                         Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
                     </label>
-                    <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
+                    <select name="MaNhiemVu" id="assignCreateTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
                         <option value="">-- Chọn nhiệm vụ cần phân công --</option>
                         @foreach($tasks as $tItem)
-                            <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
-                                #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 75) }}
+                            @php
+                                $taskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                            @endphp
+                            <option value="{{ $tItem->MaNhiemVu }}" data-has-lead="{{ $taskHasLead ? '1' : '0' }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                                #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 75) }}{{ $taskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
                             </option>
                         @endforeach
                     </select>
@@ -105,10 +108,13 @@
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                             Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                            <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Đơn vị chủ trì</option>
-                            <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien', 'Đơn vị phối hợp') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                        <select name="VaiTroThucHien" id="assignCreateRoleSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
+                            <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien', 'Đơn vị chủ trì') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Chủ trì — Chịu trách nhiệm báo cáo %</option>
+                            <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Phối hợp — Báo cáo/minh chứng hỗ trợ</option>
                         </select>
+                        <div id="assignCreateRoleHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
+                            Chủ trì chịu trách nhiệm % tiến độ chính; Phối hợp gửi báo cáo/minh chứng hỗ trợ.
+                        </div>
                     </div>
 
                     <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
@@ -166,8 +172,8 @@
                 </select>
                 <select name="role_filter" class="stu-form-control" style="height: 34px; flex: 0 1 155px; max-width: 170px; min-width: 130px; font-size: 12.5px;">
                     <option value="">-- Tất cả vai trò --</option>
-                    <option value="LEAD" {{ request('role_filter') === 'LEAD' ? 'selected' : '' }}>Đơn vị chủ trì</option>
-                    <option value="COOP" {{ request('role_filter') === 'COOP' ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                    <option value="LEAD" {{ request('role_filter') === 'LEAD' ? 'selected' : '' }}>Chủ trì</option>
+                    <option value="COOP" {{ request('role_filter') === 'COOP' ? 'selected' : '' }}>Phối hợp</option>
                 </select>
                 <button type="submit" class="stu-btn stu-btn-primary stu-btn-sm" style="height: 34px;">Lọc</button>
                 <a href="{{ route('tasks.assignments.index') }}" class="stu-btn stu-btn-ghost stu-btn-sm" style="height: 34px;">Đặt lại</a>
@@ -212,9 +218,9 @@
                             <td style="font-weight: 600;">{{ $pc->donVi?->TenDonVi ?? 'Đơn vị #' . $pc->MaDonVi }}</td>
                             <td>
                                 @if($isLead)
-                                    <span class="stu-badge stu-badge-primary" style="font-weight: 700;">Đơn vị chủ trì</span>
+                                    <span class="stu-badge stu-badge-primary" style="font-weight: 700;">Chủ trì</span>
                                 @else
-                                    <span class="stu-badge stu-badge-light">Đơn vị phối hợp</span>
+                                    <span class="stu-badge stu-badge-light">Phối hợp</span>
                                 @endif
                             </td>
                             <td>{{ $pc->TenNguoiPhuTrach ?: '--' }}</td>
@@ -322,8 +328,8 @@
                                 Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
                             </label>
                             <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                                <option value="Đơn vị chủ trì" {{ $isEditLead ? 'selected' : '' }}>Đơn vị chủ trì</option>
-                                <option value="Đơn vị phối hợp" {{ ! $isEditLead ? 'selected' : '' }}>Đơn vị phối hợp</option>
+                                <option value="Đơn vị chủ trì" {{ $isEditLead ? 'selected' : '' }}>Chủ trì — Chịu trách nhiệm báo cáo %</option>
+                                <option value="Đơn vị phối hợp" {{ ! $isEditLead ? 'selected' : '' }}>Phối hợp — Báo cáo/minh chứng hỗ trợ</option>
                             </select>
                         </div>
 
@@ -355,4 +361,35 @@
         @endforeach
     @endif
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const taskSel = document.getElementById('assignCreateTaskSelect');
+        const roleSel = document.getElementById('assignCreateRoleSelect');
+        const roleHint = document.getElementById('assignCreateRoleHint');
+        if (!taskSel || !roleSel || !roleHint) return;
+
+        function updateRoleHint(autoSelect) {
+            const opt = taskSel.options[taskSel.selectedIndex];
+            const hasLead = opt && opt.value !== '' && opt.getAttribute('data-has-lead') === '1';
+            if (autoSelect && opt && opt.value !== '') {
+                roleSel.value = hasLead ? 'Đơn vị phối hợp' : 'Đơn vị chủ trì';
+            }
+            if (roleSel.value === 'Đơn vị chủ trì' && hasLead) {
+                roleHint.style.color = '#b45309';
+                roleHint.textContent = 'Lưu ý: Nhiệm vụ này đã có Chủ trì. Nếu lưu, đơn vị Chủ trì cũ sẽ chuyển sang Phối hợp.';
+            } else if (roleSel.value === 'Đơn vị phối hợp') {
+                roleHint.style.color = 'var(--color-text-muted)';
+                roleHint.textContent = 'Phối hợp được gửi báo cáo/minh chứng hỗ trợ, không làm thay đổi % tiến độ chính.';
+            } else {
+                roleHint.style.color = 'var(--color-text-muted)';
+                roleHint.textContent = 'Chủ trì chịu trách nhiệm cập nhật % tiến độ chính và nghiệm thu nhiệm vụ.';
+            }
+        }
+
+        taskSel.addEventListener('change', function () { updateRoleHint(true); });
+        roleSel.addEventListener('change', function () { updateRoleHint(false); });
+        updateRoleHint({{ old('VaiTroThucHien') ? 'false' : 'true' }});
+    });
+</script>
 @endsection

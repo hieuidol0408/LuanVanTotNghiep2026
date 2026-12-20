@@ -276,7 +276,14 @@
                                         <span style="font-size: 11px; color: var(--color-text-muted);">#BC-{{ $rpt->MaBaoCao }}</span>
                                     </td>
                                     <td style="padding: 12px;">
-                                        <div style="font-weight: 600; color: var(--color-text-main);">{{ $rpt->phanCongNhiemVu?->donVi?->TenDonVi ?? 'Đơn vị' }}</div>
+                                        <div style="font-weight: 600; color: var(--color-text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <span>{{ $rpt->phanCongNhiemVu?->donVi?->TenDonVi ?? 'Đơn vị' }}</span>
+                                            @if(\App\Support\RolePermissions::isLeadAssignment($rpt->phanCongNhiemVu))
+                                                <span class="stu-badge stu-badge-primary" style="font-size: 10px; padding: 1px 6px;">Chủ trì</span>
+                                            @else
+                                                <span class="stu-badge stu-badge-light" style="font-size: 10px; padding: 1px 6px;">Phối hợp (hỗ trợ)</span>
+                                            @endif
+                                        </div>
                                         <div style="font-size: 12px; color: var(--color-text-muted); display: flex; align-items: center; gap: 4px; margin-top: 2px;">
                                             <i class="bi bi-person"></i>
                                             <span>{{ $rpt->nguoiDung?->HoTen ?? 'Cán bộ phụ trách' }}</span>
@@ -463,8 +470,8 @@
                 <div class="stu-form-group" style="margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Vai trò thực hiện <span style="color: var(--color-danger);">*</span></label>
                     <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                        <option value="Đơn vị chủ trì">Đơn vị chủ trì</option>
-                        <option value="Đơn vị phối hợp" selected>Đơn vị phối hợp</option>
+                        <option value="Đơn vị chủ trì" {{ ! $leadAssignment ? 'selected' : '' }}>Chủ trì (chịu trách nhiệm %)</option>
+                        <option value="Đơn vị phối hợp" {{ $leadAssignment ? 'selected' : '' }}>Phối hợp (hỗ trợ minh chứng)</option>
                     </select>
                 </div>
                 <div class="stu-form-group" style="margin-bottom: 0;">
@@ -607,12 +614,18 @@
             </label>
             <select name="MaPhanCong" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                 @foreach($submittableAssignments as $assign)
+                    @php $assignIsLead = \App\Support\RolePermissions::isLeadAssignment($assign); @endphp
                     <option value="{{ $assign->MaPhanCong }}"
-                        title="{{ $assign->VaiTroThucHien }} — {{ $assign->donVi?->TenDonVi }} (Người phụ trách: {{ $assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị' }})">
-                        {{ $assign->VaiTroThucHien }} — {{ \Illuminate\Support\Str::limit($assign->donVi?->TenDonVi, 28) }} ({{ \Illuminate\Support\Str::limit($assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị', 22) }})
+                        title="{{ $assignIsLead ? 'Chủ trì' : 'Phối hợp (hỗ trợ)' }} — {{ $assign->donVi?->TenDonVi }} (Người phụ trách: {{ $assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị' }})">
+                        {{ $assignIsLead ? 'Chủ trì' : 'Phối hợp (hỗ trợ)' }} — {{ \Illuminate\Support\Str::limit($assign->donVi?->TenDonVi, 28) }} ({{ \Illuminate\Support\Str::limit($assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị', 22) }})
                     </option>
                 @endforeach
             </select>
+            @if(! $submittableAssignments->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a)))
+                <div style="font-size: 11px; color: #0369a1; margin-top: 4px; background: #f0f9ff; border: 1px dashed #bae6fd; padding: 6px 10px; border-radius: 6px;">
+                    Báo cáo của đơn vị <strong>Phối hợp</strong> dùng để gửi kết quả/minh chứng hỗ trợ và <strong>không làm thay đổi % tiến độ chính</strong> của đơn vị Chủ trì.
+                </div>
+            @endif
         </div>
 
         {{-- 2. Tỷ lệ tiến độ & Tệp đính kèm --}}

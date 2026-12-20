@@ -364,4 +364,104 @@ class TaskReportWebTest extends TestCase
             'file_minh_chung' => $jpgFile,
         ])->assertSessionHasErrors(['file_minh_chung']);
     }
+
+    /**
+     * 9. Đơn vị PHỐI HỢP được nộp báo cáo/minh chứng hỗ trợ nhưng KHÔNG làm thay đổi % tiến độ chính hay tự chốt hoàn thành nhiệm vụ.
+     */
+    public function test_cooperating_unit_can_submit_support_report_without_changing_lead_progress_or_completing_task(): void
+    {
+        Storage::fake('public');
+
+        $leadUser = User::where('email', 'cntt@stu.edu.vn')->firstOrFail();
+        $coopUser = User::where('email', 'vphieutruong@stu.edu.vn')->firstOrFail();
+        $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ kiểm tra báo cáo hỗ trợ Phối hợp ' . uniqid(),
+            'NoiDung' => 'Kiểm tra tách biệt % Chủ trì và báo cáo hỗ trợ Phối hợp.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(15)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+        $leadPc = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $leadUser->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Trưởng khoa CNTT',
+        ]);
+        $coopPc = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $coopUser->MaDonVi,
+            'VaiTroThucHien' => 'PHỐI HỢP',
+            'TrangThaiThucHien' => 'Chưa thực hiện',
+            'TenNguoiPhuTrach' => 'Chánh Văn phòng',
+        ]);
+
+        // Đơn vị Chủ trì đã báo cáo 40%
+        BaoCao::create([
+            'MaPhanCong' => $leadPc->MaPhanCong,
+            'MaNguoiDung' => $leadUser->MaNguoiDung,
+            'NgayBaoCao' => now()->toDateString(),
+            'TienDo' => 40,
+            'NoiDung' => 'Tiến độ chính 40% của Chủ trì.',
+            'NoiDungTienDo' => 'Tiến độ chính 40% của Chủ trì.',
+            'TrangThaiXacNhan' => 'APPROVED',
+            'NgayXacNhan' => now()->toDateString(),
+        ]);
+
+        // Giao diện phân công hiển thị nhãn gọn & data-has-lead
+        $this->actingAs($chair)
+            ->get(route('tasks.assignments.index', ['task_id' => $task->MaNhiemVu]))
+            ->assertOk()
+            ->assertSee('Chủ trì — Chịu trách nhiệm báo cáo %')
+            ->assertSee('Phối hợp — Báo cáo/minh chứng hỗ trợ')
+            ->assertSee('data-has-lead="1"', false);
+
+        // Đơn vị Phối hợp mở form và nộp báo cáo hỗ trợ 100% kèm PDF
+        $this->actingAs($coopUser)
+            ->get(route('task-reports.create', ['task_id' => $task->MaNhiemVu]))
+            ->assertOk()
+            ->assertSee('Phối hợp - hỗ trợ');
+
+        $pdf = UploadedFile::fake()->create('minh_chung_phoi_hop.pdf', 120, 'application/pdf');
+        $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $coopPc->MaPhanCong,
+            'TienDo' => 100,
+            'NoiDung' => 'Đã hoàn tất phần văn bản phối hợp hỗ trợ.',
+            'file_minh_chung' => $pdf,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        $supportReport = BaoCao::where('MaPhanCong', $coopPc->MaPhanCong)->latest('MaBaoCao')->firstOrFail();
+
+        // Tiến độ chính của nhiệm vụ vẫn là 40% (KHÔNG bị nhảy lên 100% theo báo cáo Phối hợp)
+        $this->assertSame(40, $task->fresh(['phanCongNhiemVu.baoCao'])->currentProgress());
+
+        // Chủ tịch duyệt báo cáo hỗ trợ 100%: chỉ chốt phân công Phối hợp, KHÔNG chốt hoàn thành nhiệm vụ chính
+        $this->actingAs($chair)
+            ->post(route('task-reports.review', $supportReport->MaBaoCao), [
+                'action' => 'approve',
+                'GhiChu' => 'Đã nhận đủ minh chứng hỗ trợ.',
+            ])->assertSessionHasNoErrors()->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        $this->assertSame('APPROVED', $supportReport->fresh()->TrangThaiXacNhan);
+        $this->assertSame('Hoàn tất', $coopPc->fresh()->TrangThaiThucHien);
+        $this->assertSame('IN_PROGRESS', $task->fresh()->TrangThai);
+        $this->assertNull($task->fresh()->NgayXacNhanHoanThanh);
+        $this->assertSame(40, $task->fresh(['phanCongNhiemVu.baoCao'])->currentProgress());
+
+        // Bảng truy xuất chuỗi khóa ngoại /tasks vẫn hiện 40% của Chủ trì kèm dòng ghi chú báo cáo hỗ trợ
+        $this->actingAs($chair)
+            ->get(route('tasks.index', ['resolution_id' => $res->MaNghiQuyet]))
+            ->assertOk()
+            ->assertSee('+ 1 báo cáo hỗ trợ (Phối hợp)');
+
+        // Trang chi tiết nhiệm vụ hiển thị nhãn Phối hợp (hỗ trợ)
+        $this->actingAs($chair)
+            ->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertSee('Phối hợp (hỗ trợ)');
+    }
 }

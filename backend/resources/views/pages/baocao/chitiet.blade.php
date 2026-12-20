@@ -30,6 +30,17 @@
                 <h1 style="margin: 0; white-space: nowrap;">
                     Báo cáo Tiến độ <span style="color: var(--color-primary);">#BC-{{ $report->MaBaoCao }}</span>
                 </h1>
+                @if($report->phanCongNhiemVu)
+                    @if(\App\Support\RolePermissions::isLeadAssignment($report->phanCongNhiemVu))
+                        <span class="stu-badge stu-badge-primary" style="font-size: 12px; padding: 5px 10px; white-space: nowrap;">
+                            Chủ trì (tính % tiến độ chính)
+                        </span>
+                    @else
+                        <span class="stu-badge stu-badge-light" style="font-size: 12px; padding: 5px 10px; white-space: nowrap;">
+                            Phối hợp (báo cáo hỗ trợ)
+                        </span>
+                    @endif
+                @endif
                 @if($report->TrangThaiXacNhan === 'APPROVED')
                     <span class="stu-badge stu-badge-success" style="font-size: 12.5px; padding: 6px 12px; white-space: nowrap;">
                         <i class="bi bi-check-circle-fill"></i>

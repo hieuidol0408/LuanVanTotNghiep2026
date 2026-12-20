@@ -152,8 +152,8 @@ class RoleVisibilityTest extends TestCase
         $this->get('/tasks/create')
             ->assertOk();
 
-        $hasLeadTask = \App\Support\RolePermissions::getSubmittableLeadAssignments($rector)->isNotEmpty();
-        if ($hasLeadTask) {
+        $hasAssignedTask = \App\Support\RolePermissions::getSubmittableAssignments($rector)->isNotEmpty();
+        if ($hasAssignedTask) {
             $this->get('/task-reports')
                 ->assertOk()
                 ->assertSee('Nộp báo cáo tiến độ');

@@ -128,7 +128,16 @@
                             @endif
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">{{ $assignment?->donVi?->TenDonVi ?? '--' }}</div>
+                            <div class="fw-semibold text-dark" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <span>{{ $assignment?->donVi?->TenDonVi ?? '--' }}</span>
+                                @if($assignment)
+                                    @if(\App\Support\RolePermissions::isLeadAssignment($assignment))
+                                        <span class="stu-badge stu-badge-primary" style="font-size: 10px; padding: 1px 6px;">Chủ trì</span>
+                                    @else
+                                        <span class="stu-badge stu-badge-light" style="font-size: 10px; padding: 1px 6px;">Phối hợp (hỗ trợ)</span>
+                                    @endif
+                                @endif
+                            </div>
                             <div class="small text-muted">
                                 <i class="bi bi-person me-1"></i>{{ $rpt->nguoiDung?->HoTen ?? 'Cán bộ' }}
                                 @if($assignment)
@@ -233,13 +242,14 @@
             <select name="MaPhanCong" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                 <option value="">-- Chọn nhiệm vụ cần nộp báo cáo --</option>
                 @foreach($assignments as $assign)
+                    @php $assignRoleLabel = \App\Support\RolePermissions::isLeadAssignment($assign) ? 'Chủ trì' : 'Phối hợp - hỗ trợ'; @endphp
                     <option value="{{ $assign->MaPhanCong }}"
-                        title="#{{ $assign->MaNhiemVu }} - {{ $assign->nhiemVu?->TenNhiemVu }} ({{ $assign->donVi?->TenDonVi }})">
-                        #{{ $assign->MaNhiemVu }} - {{ \Illuminate\Support\Str::limit($assign->nhiemVu?->TenNhiemVu, 52) }} ({{ \Illuminate\Support\Str::limit($assign->donVi?->TenDonVi, 24) }})
+                        title="#{{ $assign->MaNhiemVu }} - {{ $assign->nhiemVu?->TenNhiemVu }} ({{ $assign->donVi?->TenDonVi }} • {{ $assignRoleLabel }})">
+                        #{{ $assign->MaNhiemVu }} - {{ \Illuminate\Support\Str::limit($assign->nhiemVu?->TenNhiemVu, 48) }} [{{ $assignRoleLabel }}]
                     </option>
                 @endforeach
             </select>
-            <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">Chỉ hiển thị các nhiệm vụ đang thực hiện mà đơn vị được phân công phụ trách.</div>
+            <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">Chủ trì cập nhật % tiến độ chính; Phối hợp gửi báo cáo/minh chứng hỗ trợ (không đổi % chính).</div>
         </div>
 
         {{-- 2. Tỷ lệ tiến độ & Tệp đính kèm --}}

@@ -77,16 +77,17 @@
                             @foreach($groupedAssignments as $unitName => $assignList)
                                 <optgroup label="🏢 {{ $unitName }} ({{ $assignList->count() }} nhiệm vụ)">
                                     @foreach($assignList as $assign)
+                                        @php $assignRoleLabel = \App\Support\RolePermissions::isLeadAssignment($assign) ? 'Chủ trì' : 'Phối hợp - hỗ trợ'; @endphp
                                         <option value="{{ $assign->MaPhanCong }}" 
                                             {{ old('MaPhanCong', $selectedAssignmentId) == $assign->MaPhanCong ? 'selected' : '' }}>
-                                            #{{ $assign->MaNhiemVu }} - {{ Str::limit($assign->nhiemVu?->TenNhiemVu, 60) }} [{{ $assign->VaiTroThucHien }}]
+                                            #{{ $assign->MaNhiemVu }} - {{ Str::limit($assign->nhiemVu?->TenNhiemVu, 56) }} [{{ $assignRoleLabel }}]
                                         </option>
                                     @endforeach
                                 </optgroup>
                             @endforeach
                         </select>
                         <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
-                            Chỉ hiển thị các nhiệm vụ đang thực hiện mà đơn vị được phân công phụ trách.
+                            <strong>Chủ trì:</strong> cập nhật % tiến độ chính thức. <strong>Phối hợp:</strong> gửi báo cáo/minh chứng hỗ trợ (không làm thay đổi % tiến độ chính của nhiệm vụ).
                         </div>
                     </div>
 

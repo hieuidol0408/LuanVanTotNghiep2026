@@ -598,7 +598,7 @@ class NhiemVuWebController extends Controller
         $isExecutingUnit = RolePermissions::isTaskScopedUnitRole($role);
         $canManageAssignments = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true);
 
-        $tasksQuery = NhiemVu::with('nghiQuyet')
+        $tasksQuery = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu'])
             ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings())
             ->orderBy('MaNhiemVu', 'asc');
         if ($isExecutingUnit && $user?->MaDonVi) {

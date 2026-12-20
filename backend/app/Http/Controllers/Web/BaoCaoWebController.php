@@ -111,7 +111,7 @@ class BaoCaoWebController extends Controller
 
         $reports = $query->orderBy('MaBaoCao', 'asc')->paginate($perPage)->withQueryString();
         $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
-        $assignments = RolePermissions::getSubmittableLeadAssignments($user);
+        $assignments = RolePermissions::getSubmittableAssignments($user);
         $canSubmitReport = RolePermissions::canShowSubmitReportButton($user);
 
         return view('pages.baocao.danhsach', compact('reports', 'departments', 'assignments', 'canSubmitReport'));
@@ -126,15 +126,15 @@ class BaoCaoWebController extends Controller
         $role = RolePermissions::currentRole();
         if (! $user || ! RolePermissions::isProgressSubmitterRole($role)) {
             return redirect()->route('task-reports.index')
-                ->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới có quyền nộp báo cáo tiến độ. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
+                ->with('error', 'Chỉ đơn vị được phân công thực hiện nhiệm vụ (Chủ trì hoặc Phối hợp) mới có quyền nộp báo cáo. Chủ tịch và Thư ký HĐT chỉ kiểm tra, phê duyệt.');
         }
 
-        $assignments = RolePermissions::getSubmittableLeadAssignments($user);
+        $assignments = RolePermissions::getSubmittableAssignments($user);
 
         if ($assignments->isEmpty()) {
             if ($role !== 'EXECUTING_UNIT') {
                 return redirect()->route('task-reports.index')
-                    ->with('error', 'Đơn vị của bạn chưa được phân công CHỦ TRÌ nhiệm vụ nào để nộp báo cáo tiến độ.');
+                    ->with('error', 'Đơn vị của bạn chưa được phân công nhiệm vụ nào đang thực hiện để nộp báo cáo.');
             }
 
             return redirect()->route('tasks.index')->with('warning', 'Hiện tại không có nhiệm vụ đang thực hiện nào cần nộp báo cáo.');
@@ -148,7 +148,7 @@ class BaoCaoWebController extends Controller
                 $selectedAssignmentId = $match->MaPhanCong;
             } elseif ($role !== 'EXECUTING_UNIT') {
                 return redirect()->route('task-reports.index')
-                    ->with('error', 'Đơn vị của bạn không phải Đơn vị CHỦ TRÌ của nhiệm vụ này.');
+                    ->with('error', 'Đơn vị của bạn chưa được phân công thực hiện nhiệm vụ này.');
             }
         }
 
@@ -202,15 +202,14 @@ class BaoCaoWebController extends Controller
             return back()->withInput()->with('error', 'Bạn không có quyền nộp báo cáo cho đơn vị khác.');
         }
 
-        // [Đúng vai trò Chủ trì] Nếu nhiệm vụ đã có Đơn vị CHỦ TRÌ thì chỉ đơn vị Chủ trì mới được cập nhật tiến độ chính thức
-        if (! RolePermissions::isLeadAssignment($assignment)) {
-            $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
-                ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
-                ->exists();
-            if ($hasLead) {
-                return back()->withInput()->with('error', 'Chỉ Đơn vị chủ trì thực hiện nhiệm vụ mới được phép cập nhật báo cáo tiến độ.');
-            }
-        }
+        // [Vai trò Chủ trì vs Phối hợp]
+        // - Đơn vị Chủ trì: nộp báo cáo tiến độ % chính thức của nhiệm vụ.
+        // - Đơn vị Phối hợp: được nộp báo cáo/minh chứng hỗ trợ nhưng KHÔNG làm thay đổi % tiến độ chính hay tự đóng nhiệm vụ.
+        $isLeadAssignment = RolePermissions::isLeadAssignment($assignment);
+        $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $assignment->MaNhiemVu)
+            ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
+            ->exists();
+        $isSupportReport = ! $isLeadAssignment && $hasLead;
 
         DB::beginTransaction();
         try {
@@ -248,19 +247,23 @@ class BaoCaoWebController extends Controller
                 ]);
             }
 
-            // Chuyển trạng thái phân công & nhiệm vụ sang Đang thực hiện
+            // Chuyển trạng thái phân công sang Đang thực hiện; chỉ báo cáo Chủ trì mới tự chuyển trạng thái nhiệm vụ cha
             if (in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
                 $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
             }
 
-            if ($assignment->nhiemVu && ! $assignment->nhiemVu->isCompleted()) {
+            if (! $isSupportReport && $assignment->nhiemVu && ! $assignment->nhiemVu->isCompleted()) {
                 $assignment->nhiemVu->update(['TrangThai' => 'IN_PROGRESS']);
             }
 
             DB::commit();
 
+            $successMessage = $isSupportReport
+                ? 'Đã gửi báo cáo/minh chứng hỗ trợ của đơn vị Phối hợp thành công! Báo cáo này không làm thay đổi % tiến độ chính của đơn vị Chủ trì.'
+                : 'Nộp báo cáo tiến độ thành công! Vui lòng chờ Thư ký hoặc Chủ tịch Hội đồng phê duyệt.';
+
             return redirect()->route('tasks.show', $assignment->MaNhiemVu)
-                ->with('success', 'Nộp báo cáo tiến độ thành công! Vui lòng chờ Thư ký hoặc Chủ tịch Hội đồng phê duyệt.');
+                ->with('success', $successMessage);
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withInput()->with('error', 'Lỗi khi lưu báo cáo: ' . $e->getMessage());
@@ -327,14 +330,21 @@ class BaoCaoWebController extends Controller
                 'GhiChu' => $request->GhiChu,
             ]);
 
-            // Nếu báo cáo được duyệt và tiến độ đạt 100% (BR-10)
+            // Chỉ báo cáo của Đơn vị CHỦ TRÌ mới quyết định % tiến độ chính và tự chốt hoàn thành nhiệm vụ (BR-10)
             $assignment = $report->phanCongNhiemVu;
             $task = $assignment?->nhiemVu;
+            $isLeadReport = RolePermissions::isLeadAssignment($assignment);
+            $hasLead = $task
+                ? PhanCongNhiemVu::where('MaNhiemVu', $task->MaNhiemVu)
+                    ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
+                    ->exists()
+                : false;
+            $isSupportReport = ! $isLeadReport && $hasLead;
 
             if ($isApproved && $report->TienDo >= 100) {
                 $assignment?->update(['TrangThaiThucHien' => 'Hoàn tất']);
 
-                if ($task) {
+                if ($task && ! $isSupportReport) {
                     $task->update([
                         'TrangThai' => 'COMPLETED',
                         'NgayXacNhanHoanThanh' => now()->toDateString(),
@@ -345,14 +355,18 @@ class BaoCaoWebController extends Controller
                 if ($assignment && in_array($assignment->TrangThaiThucHien, ['Chưa thực hiện', 'ASSIGNED'], true)) {
                     $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
                 }
-                if ($task && ! $task->isCompleted() && in_array($task->normalizedStatusKey(), ['ASSIGNED'], true)) {
+                if ($task && ! $isSupportReport && ! $task->isCompleted() && in_array($task->normalizedStatusKey(), ['ASSIGNED'], true)) {
                     $task->update(['TrangThai' => 'IN_PROGRESS']);
                 }
             }
 
             DB::commit();
 
-            $statusText = $isApproved ? 'Đã phê duyệt báo cáo tiến độ' : 'Đã yêu cầu đơn vị điều chỉnh/bổ sung báo cáo';
+            $statusText = $isApproved
+                ? ($isSupportReport
+                    ? 'Đã phê duyệt báo cáo hỗ trợ của đơn vị Phối hợp (không thay đổi % tiến độ chính của nhiệm vụ)'
+                    : 'Đã phê duyệt báo cáo tiến độ')
+                : 'Đã yêu cầu đơn vị điều chỉnh/bổ sung báo cáo';
             return redirect()->route('tasks.show', $report->phanCongNhiemVu->MaNhiemVu)
                 ->with('success', $statusText . ' thành công!');
         } catch (\Exception $e) {

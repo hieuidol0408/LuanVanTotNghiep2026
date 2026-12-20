@@ -117,7 +117,7 @@ class RolePermissions
     }
 
     /**
-     * Kiểm tra mã vai trò có thuộc nhóm đơn vị được phép tự nộp báo cáo tiến độ khi là CHỦ TRÌ.
+     * Kiểm tra mã vai trò có thuộc nhóm đơn vị được phép nộp báo cáo tiến độ / minh chứng hỗ trợ.
      */
     public static function isProgressSubmitterRole(?string $role): bool
     {
@@ -126,7 +126,7 @@ class RolePermissions
 
     /**
      * Kiểm tra người dùng hiện tại có quyền nộp báo cáo/minh chứng cho một phân công cụ thể không:
-     * phải thuộc nhóm vai trò đơn vị, cùng MaDonVi và là đơn vị CHỦ TRÌ.
+     * phải thuộc nhóm vai trò đơn vị và cùng MaDonVi (Chủ trì báo cáo % chính; Phối hợp gửi báo cáo/minh chứng hỗ trợ).
      */
     public static function canUserSubmitAssignment(?Authenticatable $user, ?PhanCongNhiemVu $assignment): bool
     {
@@ -138,12 +138,11 @@ class RolePermissions
             return false;
         }
 
-        return (int) $assignment->MaDonVi === (int) $user->MaDonVi
-            && self::isLeadAssignment($assignment);
+        return (int) $assignment->MaDonVi === (int) $user->MaDonVi;
     }
 
     /**
-     * Kiểm tra người dùng hiện tại có phải Đơn vị CHỦ TRÌ của nhiệm vụ này để nộp báo cáo tiến độ & minh chứng hay không.
+     * Kiểm tra người dùng hiện tại có được phân công vào nhiệm vụ này (Chủ trì hoặc Phối hợp) để nộp báo cáo hay không.
      */
     public static function canUserSubmitTask(?Authenticatable $user, ?NhiemVu $task): bool
     {
@@ -163,9 +162,10 @@ class RolePermissions
     }
 
     /**
-     * Lấy danh sách các phân công CHỦ TRÌ thuộc đơn vị của người dùng (mặc định chỉ lấy nhiệm vụ chưa hoàn thành).
+     * Lấy danh sách các phân công (cả CHỦ TRÌ lẫn PHỐI HỢP) thuộc đơn vị của người dùng,
+     * sắp xếp ưu tiên CHỦ TRÌ lên trước (mặc định chỉ lấy nhiệm vụ chưa hoàn thành).
      */
-    public static function getSubmittableLeadAssignments(?Authenticatable $user, bool $includeCompleted = false): Collection
+    public static function getSubmittableAssignments(?Authenticatable $user, bool $includeCompleted = false): Collection
     {
         if (! $user || empty($user->MaDonVi) || ! self::isProgressSubmitterRole($user->role ?? null)) {
             return collect();
@@ -183,6 +183,16 @@ class RolePermissions
         }
 
         return $query->get()
+            ->sortByDesc(fn ($pc) => self::isLeadAssignment($pc) ? 1 : 0)
+            ->values();
+    }
+
+    /**
+     * Lấy danh sách các phân công CHỦ TRÌ thuộc đơn vị của người dùng (mặc định chỉ lấy nhiệm vụ chưa hoàn thành).
+     */
+    public static function getSubmittableLeadAssignments(?Authenticatable $user, bool $includeCompleted = false): Collection
+    {
+        return self::getSubmittableAssignments($user, $includeCompleted)
             ->filter(fn ($pc) => self::isLeadAssignment($pc))
             ->values();
     }
@@ -190,7 +200,7 @@ class RolePermissions
     /**
      * Kiểm tra người dùng có được hiển thị nút "Nộp báo cáo tiến độ" ở trang danh sách /task-reports hay không.
      * - `EXECUTING_UNIT`: luôn hiển thị theo luồng đơn vị thực hiện.
-     * - `RECTOR_OFFICE` / `UNIT_REP`: hiển thị động khi đơn vị của tài khoản đang giữ vai trò CHỦ TRÌ ít nhất 1 nhiệm vụ đang thực hiện.
+     * - `RECTOR_OFFICE` / `UNIT_REP`: hiển thị động khi đơn vị đang được phân công (Chủ trì hoặc Phối hợp) ít nhất 1 nhiệm vụ chưa hoàn thành.
      */
     public static function canShowSubmitReportButton(?Authenticatable $user): bool
     {
@@ -202,7 +212,7 @@ class RolePermissions
             return true;
         }
 
-        return self::getSubmittableLeadAssignments($user)->isNotEmpty();
+        return self::getSubmittableAssignments($user)->isNotEmpty();
     }
 
     /**
