@@ -420,12 +420,24 @@ class TaskReportWebTest extends TestCase
             ->assertSee('Phối hợp — Báo cáo/minh chứng hỗ trợ')
             ->assertSee('data-has-lead="1"', false);
 
-        // Đơn vị Phối hợp mở form và nộp báo cáo hỗ trợ 100% kèm PDF
+        // Đơn vị Phối hợp mở form: giao diện đánh dấu data-is-lead="0" và khóa/ẩn thanh tiến độ %
         $this->actingAs($coopUser)
             ->get(route('task-reports.create', ['task_id' => $task->MaNhiemVu]))
             ->assertOk()
-            ->assertSee('Phối hợp - hỗ trợ');
+            ->assertSee('Phối hợp - hỗ trợ')
+            ->assertSee('data-is-lead="0"', false)
+            ->assertSee('không được chỉnh sửa thanh tiến độ');
 
+        // Trên trang chi tiết nhiệm vụ, modal báo cáo của Phối hợp ẩn & disable ô TienDo / thanh trượt
+        $this->actingAs($coopUser)
+            ->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertSee('data-is-lead="0"', false)
+            ->assertSee('id="detail_modal_tiendo_range"', false)
+            ->assertSee('disabled', false)
+            ->assertSee('không được chỉnh sửa thanh tiến độ');
+
+        // Kể cả cố tình gửi TienDo=100 qua POST, backend luôn ép TienDo=0 cho đơn vị Phối hợp
         $pdf = UploadedFile::fake()->create('minh_chung_phoi_hop.pdf', 120, 'application/pdf');
         $this->post(route('task-reports.store'), [
             'MaPhanCong' => $coopPc->MaPhanCong,
@@ -435,11 +447,28 @@ class TaskReportWebTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('tasks.show', $task->MaNhiemVu));
 
         $supportReport = BaoCao::where('MaPhanCong', $coopPc->MaPhanCong)->latest('MaBaoCao')->firstOrFail();
+        $this->assertSame(0, (int) $supportReport->TienDo);
 
-        // Tiến độ chính của nhiệm vụ vẫn là 40% (KHÔNG bị nhảy lên 100% theo báo cáo Phối hợp)
+        // Nộp không gửi trường TienDo cũng hợp lệ cho đơn vị Phối hợp
+        $pdf2 = UploadedFile::fake()->create('minh_chung_phoi_hop_2.pdf', 80, 'application/pdf');
+        $this->post(route('task-reports.store'), [
+            'MaPhanCong' => $coopPc->MaPhanCong,
+            'NoiDung' => 'Gửi thêm tệp minh chứng hỗ trợ không cần kéo %.',
+            'file_minh_chung' => $pdf2,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        // Trang chi tiết báo cáo hỗ trợ KHÔNG hiển thị thanh tiến độ hay input supplement_tiendo_range
+        $this->actingAs($coopUser)
+            ->get(route('task-reports.show', $supportReport->MaBaoCao))
+            ->assertOk()
+            ->assertSee('Báo cáo minh chứng hỗ trợ (Đơn vị Phối hợp)')
+            ->assertDontSee('id="supplement_tiendo_range"', false)
+            ->assertDontSee('id="supplement_tiendo_input"', false);
+
+        // Tiến độ chính của nhiệm vụ vẫn là 40% (KHÔNG bị ảnh hưởng bởi báo cáo Phối hợp)
         $this->assertSame(40, $task->fresh(['phanCongNhiemVu.baoCao'])->currentProgress());
 
-        // Chủ tịch duyệt báo cáo hỗ trợ 100%: chỉ chốt phân công Phối hợp, KHÔNG chốt hoàn thành nhiệm vụ chính
+        // Chủ tịch duyệt báo cáo hỗ trợ: chỉ chốt phân công Phối hợp, KHÔNG chốt hoàn thành nhiệm vụ chính
         $this->actingAs($chair)
             ->post(route('task-reports.review', $supportReport->MaBaoCao), [
                 'action' => 'approve',
@@ -456,12 +485,19 @@ class TaskReportWebTest extends TestCase
         $this->actingAs($chair)
             ->get(route('tasks.index', ['resolution_id' => $res->MaNghiQuyet]))
             ->assertOk()
-            ->assertSee('+ 1 báo cáo hỗ trợ (Phối hợp)');
+            ->assertSee('+ 2 báo cáo hỗ trợ (Phối hợp)');
 
-        // Trang chi tiết nhiệm vụ hiển thị nhãn Phối hợp (hỗ trợ)
+        // Danh sách báo cáo & chi tiết nhiệm vụ hiển thị nhãn Minh chứng hỗ trợ (không hiện thanh 0% hay 100%)
+        $this->actingAs($chair)
+            ->get(route('task-reports.index', ['task_id' => $task->MaNhiemVu]))
+            ->assertOk()
+            ->assertSee('Minh chứng hỗ trợ')
+            ->assertSee('Không tính %');
+
         $this->actingAs($chair)
             ->get(route('tasks.show', $task->MaNhiemVu))
             ->assertOk()
-            ->assertSee('Phối hợp (hỗ trợ)');
+            ->assertSee('Phối hợp (hỗ trợ)')
+            ->assertSee('Minh chứng hỗ trợ');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\NghiQuyet;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
 use App\Models\TaiLieu;
+use App\Support\RolePermissions;
 use App\Support\SearchCodeHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -510,9 +511,16 @@ class NhiemVuController extends Controller
             $request->files->set('file_minh_chung', $request->file('file'));
         }
 
-        // [BR-10] Ràng buộc tiến độ: 0 <= TienDo <= 100 & hỗ trợ đính kèm tệp minh chứng
+        // [Vai trò Chủ trì vs Phối hợp] Đơn vị Phối hợp chỉ nộp báo cáo/minh chứng hỗ trợ (TienDo luôn = 0)
+        $isLeadAssignment = RolePermissions::isLeadAssignment($assignment);
+        $hasLead = PhanCongNhiemVu::where('MaNhiemVu', $task->MaNhiemVu)
+            ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
+            ->exists();
+        $isSupportReport = ! $isLeadAssignment && $hasLead;
+
+        // [BR-10] Ràng buộc tiến độ: 0 <= TienDo <= 100 (chỉ áp dụng cho Đơn vị Chủ trì) & hỗ trợ đính kèm tệp minh chứng
         $validated = $request->validate([
-            'progress_percentage' => ['required', 'integer', 'min:0', 'max:100'], // [BR-10]
+            'progress_percentage' => [$isSupportReport ? 'nullable' : 'required', 'integer', 'min:0', 'max:100'], // [BR-10]
             'report_content' => ['required', 'string', 'min:5'],
             'challenges' => ['nullable', 'string'],
             'file_minh_chung' => ['nullable', 'file', 'max:20480', 'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar'],
@@ -527,8 +535,8 @@ class NhiemVuController extends Controller
 
         $uploadedFile = $request->file('file_minh_chung');
 
-        $report = DB::transaction(function () use ($validated, $assignment, $user, $task, $uploadedFile) {
-            $progress = $validated['progress_percentage'];
+        $report = DB::transaction(function () use ($validated, $assignment, $user, $task, $uploadedFile, $isSupportReport) {
+            $progress = $isSupportReport ? 0 : (int) $validated['progress_percentage'];
 
             // [BR-10] Tạo báo cáo với TienDo hợp lệ và trạng thái xác nhận
             // [BR-11] Cấu hình NULLABLE cho NoiDungKhoKhan, NgayXacNhan, GhiChu
@@ -570,8 +578,8 @@ class NhiemVuController extends Controller
                 $assignment->update(['TrangThaiThucHien' => 'Đang thực hiện']);
             }
 
-            // Cập nhật trạng thái nhiệm vụ sang IN_PROGRESS nếu chưa hoàn thành
-            if (! $task->isCompleted()) {
+            // Chỉ báo cáo của đơn vị Chủ trì mới tự chuyển trạng thái nhiệm vụ sang IN_PROGRESS
+            if (! $isSupportReport && ! $task->isCompleted()) {
                 $task->update(['TrangThai' => 'IN_PROGRESS']);
             }
 
@@ -643,7 +651,19 @@ class NhiemVuController extends Controller
 
             $assignment = $report->phanCongNhiemVu;
             $task = $assignment?->nhiemVu;
-            if ($task && $validated['status'] === 'APPROVED' && $report->TienDo >= 100) {
+            $isLeadReport = RolePermissions::isLeadAssignment($assignment);
+            $hasLead = $task
+                ? PhanCongNhiemVu::where('MaNhiemVu', $task->MaNhiemVu)
+                    ->whereIn('VaiTroThucHien', ['CHỦ TRÌ', 'Chủ trì', 'chủ trì', 'Đơn vị chủ trì', 'ĐƠN VỊ CHỦ TRÌ'])
+                    ->exists()
+                : false;
+            $isSupportReport = ! $isLeadReport && $hasLead;
+
+            if ($isSupportReport) {
+                if ($validated['status'] === 'APPROVED') {
+                    $assignment?->update(['TrangThaiThucHien' => 'Hoàn tất']);
+                }
+            } elseif ($task && $validated['status'] === 'APPROVED' && $report->TienDo >= 100) {
                 $task->update([
                     'TrangThai' => 'COMPLETED',
                     'NgayXacNhanHoanThanh' => now()->toDateString(),

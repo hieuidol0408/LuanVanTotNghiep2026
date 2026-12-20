@@ -290,12 +290,19 @@
                                         </div>
                                     </td>
                                     <td style="padding: 12px;">
-                                        <div style="font-weight: 800; font-size: 13.5px; color: {{ $rpt->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};">
-                                            {{ $rpt->TienDo }}%
-                                        </div>
-                                        <div style="width: 100%; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 4px;">
-                                            <div style="width: {{ $rpt->TienDo }}%; height: 100%; background: {{ $rpt->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }}; border-radius: 999px;"></div>
-                                        </div>
+                                        @if(! \App\Support\RolePermissions::isLeadAssignment($rpt->phanCongNhiemVu))
+                                            <span class="stu-badge stu-badge-light" style="font-size: 10.5px; padding: 3px 7px;">
+                                                Minh chứng hỗ trợ
+                                            </span>
+                                            <div style="font-size: 10.5px; color: var(--color-text-muted); margin-top: 3px;">Không tính %</div>
+                                        @else
+                                            <div style="font-weight: 800; font-size: 13.5px; color: {{ $rpt->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};">
+                                                {{ $rpt->TienDo }}%
+                                            </div>
+                                            <div style="width: 100%; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 4px;">
+                                                <div style="width: {{ $rpt->TienDo }}%; height: 100%; background: {{ $rpt->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }}; border-radius: 999px;"></div>
+                                            </div>
+                                        @endif
                                     </td>
                                     <td style="padding: 12px;">
                                         <div style="color: var(--color-text-body); line-height: 1.4;">{{ Str::limit($rpt->NoiDung, 60) }}</div>
@@ -595,9 +602,12 @@
 @endif
 
 @if($canSubmitProgress)
-{{-- MODAL NỔI: NỘP BÁO CÁO TIẾN ĐỘ NHIỆM VỤ (BR-10 - Chỉ Đơn vị chủ trì thực hiện) --}}
-<x-hop-thoai id="createTaskReportModal" title="Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)" size="lg">
-    <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data">
+@php
+    $hasLeadSubmittable = $submittableAssignments->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+@endphp
+{{-- MODAL NỔI: NỘP BÁO CÁO TIẾN ĐỘ NHIỆM VỤ (BR-10) --}}
+<x-hop-thoai id="createTaskReportModal" title="{{ $hasLeadSubmittable ? 'Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)' : 'Nộp Báo Cáo & Minh Chứng Hỗ Trợ (Phối hợp)' }}" size="lg">
+    <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data" id="detailTaskReportForm">
         @csrf
         <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -612,25 +622,24 @@
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                 Phân công phụ trách <span style="color: var(--color-danger);">*</span>
             </label>
-            <select name="MaPhanCong" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
+            <select name="MaPhanCong" id="detail_modal_assignment_select" class="stu-form-control" required style="width: 100%; height: 38px; font-size: 13px; border-radius: 8px; border: 1.5px solid #CBD5E1; padding-right: 32px; background-color: var(--color-bg-subtle);">
                 @foreach($submittableAssignments as $assign)
                     @php $assignIsLead = \App\Support\RolePermissions::isLeadAssignment($assign); @endphp
                     <option value="{{ $assign->MaPhanCong }}"
+                        data-is-lead="{{ $assignIsLead ? '1' : '0' }}"
                         title="{{ $assignIsLead ? 'Chủ trì' : 'Phối hợp (hỗ trợ)' }} — {{ $assign->donVi?->TenDonVi }} (Người phụ trách: {{ $assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị' }})">
                         {{ $assignIsLead ? 'Chủ trì' : 'Phối hợp (hỗ trợ)' }} — {{ \Illuminate\Support\Str::limit($assign->donVi?->TenDonVi, 28) }} ({{ \Illuminate\Support\Str::limit($assign->TenNguoiPhuTrach ?: 'Cán bộ đơn vị', 22) }})
                     </option>
                 @endforeach
             </select>
-            @if(! $submittableAssignments->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a)))
-                <div style="font-size: 11px; color: #0369a1; margin-top: 4px; background: #f0f9ff; border: 1px dashed #bae6fd; padding: 6px 10px; border-radius: 6px;">
-                    Báo cáo của đơn vị <strong>Phối hợp</strong> dùng để gửi kết quả/minh chứng hỗ trợ và <strong>không làm thay đổi % tiến độ chính</strong> của đơn vị Chủ trì.
-                </div>
-            @endif
+            <div id="detail_modal_coop_notice" style="display: {{ $hasLeadSubmittable ? 'none' : 'block' }}; font-size: 11.5px; color: #0369a1; margin-top: 6px; background: #f0f9ff; border: 1px dashed #bae6fd; padding: 8px 10px; border-radius: 6px; line-height: 1.45;">
+                <strong>Đơn vị Phối hợp:</strong> Chỉ được nộp nội dung báo cáo và tệp minh chứng hỗ trợ — <strong>không được chỉnh sửa thanh tiến độ (%)</strong> của đơn vị Chủ trì.
+            </div>
         </div>
 
         {{-- 2. Tỷ lệ tiến độ & Tệp đính kèm --}}
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
-            <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
+        <div id="detail_modal_progress_grid" style="display: grid; grid-template-columns: {{ $hasLeadSubmittable ? '1fr 1fr' : '1fr' }}; gap: 14px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
+            <div id="detail_modal_progress_group" class="stu-form-group" style="display: {{ $hasLeadSubmittable ? '' : 'none' }}; min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
                     <span>Tỷ lệ tiến độ mới (%) <span style="color: var(--color-danger);">*</span></span>
                     <span id="detail_modal_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 1px 8px; border-radius: 4px;">{{ $currentProgress }}%</span>
@@ -638,11 +647,11 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <input type="number" id="detail_modal_tiendo_input" name="TienDo" min="0" max="100" 
                            value="{{ old('TienDo', $currentProgress) }}" 
-                           class="stu-form-control" required 
+                           class="stu-form-control" {{ $hasLeadSubmittable ? 'required' : 'disabled' }}
                            style="height: 38px; font-size: 14px; font-weight: 700; color: var(--color-primary); width: 85px; text-align: center;">
                     <div style="flex: 1;">
                         <input type="range" class="stu-form-range" id="detail_modal_tiendo_range" min="0" max="100" 
-                               value="{{ old('TienDo', $currentProgress) }}" 
+                               value="{{ old('TienDo', $currentProgress) }}" {{ $hasLeadSubmittable ? '' : 'disabled' }}
                                style="width: 100%; accent-color: var(--color-primary); cursor: pointer;">
                     </div>
                 </div>
@@ -707,7 +716,12 @@
             }
         }
 
-        // Đồng bộ slider và input number cho modal nộp báo cáo
+        // Đồng bộ slider và input number cho modal nộp báo cáo (chỉ mở khi chọn phân công Chủ trì)
+        const reportAssignSelect = document.getElementById('detail_modal_assignment_select');
+        const reportProgressGroup = document.getElementById('detail_modal_progress_group');
+        const reportProgressGrid = document.getElementById('detail_modal_progress_grid');
+        const reportCoopNotice = document.getElementById('detail_modal_coop_notice');
+        const reportSubmitBtnText = document.querySelector('#detailTaskReportForm button[type="submit"] span');
         const reportInput = document.getElementById('detail_modal_tiendo_input');
         const reportRange = document.getElementById('detail_modal_tiendo_range');
         const reportBadge = document.getElementById('detail_modal_progress_badge');
@@ -719,9 +733,27 @@
             if (reportBadge) reportBadge.textContent = val + '%';
         }
 
+        function syncDetailModalRoleMode() {
+            const opt = reportAssignSelect ? reportAssignSelect.options[reportAssignSelect.selectedIndex] : null;
+            const isCoop = !!(opt && opt.value && opt.getAttribute('data-is-lead') === '0');
+            if (reportProgressGroup) reportProgressGroup.style.display = isCoop ? 'none' : '';
+            if (reportProgressGrid) reportProgressGrid.style.gridTemplateColumns = isCoop ? '1fr' : '1fr 1fr';
+            if (reportCoopNotice) reportCoopNotice.style.display = isCoop ? 'block' : 'none';
+            if (reportInput) {
+                reportInput.disabled = isCoop;
+                reportInput.required = !isCoop;
+            }
+            if (reportRange) reportRange.disabled = isCoop;
+            if (reportSubmitBtnText) reportSubmitBtnText.textContent = isCoop ? 'Gửi minh chứng hỗ trợ' : 'Gửi báo cáo tiến độ';
+        }
+
         if (reportInput && reportRange) {
             reportInput.addEventListener('input', function() { updateModalProgress(this.value); });
             reportRange.addEventListener('input', function() { updateModalProgress(this.value); });
+        }
+        if (reportAssignSelect) {
+            reportAssignSelect.addEventListener('change', syncDetailModalRoleMode);
+            syncDetailModalRoleMode();
         }
 
         // Đồng bộ slider, % và Trạng thái trong Modal Chỉnh sửa Nhiệm vụ

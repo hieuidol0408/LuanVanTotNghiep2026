@@ -16,6 +16,7 @@
     ]" />
 
     @php
+        $isLeadReport = $report->phanCongNhiemVu ? \App\Support\RolePermissions::isLeadAssignment($report->phanCongNhiemVu) : true;
         $canSubmitSupplement = $canSubmitSupplement ?? (
             $report->phanCongNhiemVu
             && $report->phanCongNhiemVu->nhiemVu
@@ -87,19 +88,32 @@
         <div class="stu-flex stu-flex-col stu-gap-6" style="min-width: 0;">
             {{-- Card Tiến độ --}}
             <div class="stu-card" style="padding: 22px 24px; margin-bottom: 0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px;">
-                    <h3 style="font-size: 16px; font-weight: 700; color: var(--color-text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
-                        <i class="bi bi-percent" style="color: var(--color-primary);"></i>
-                        <span>Tiến độ báo cáo ghi nhận</span>
-                    </h3>
-                    <span style="font-size: 26px; font-weight: 800; color: {{ $report->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};">
-                        {{ $report->TienDo }}%
-                    </span>
-                </div>
+                @if($isLeadReport)
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px;">
+                        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i class="bi bi-percent" style="color: var(--color-primary);"></i>
+                            <span>Tiến độ báo cáo ghi nhận</span>
+                        </h3>
+                        <span style="font-size: 26px; font-weight: 800; color: {{ $report->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};">
+                            {{ $report->TienDo }}%
+                        </span>
+                    </div>
 
-                <div class="stu-progress-track" style="height: 12px;">
-                    <div class="stu-progress-fill" style="width: {{ $report->TienDo }}%; background-color: {{ $report->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};"></div>
-                </div>
+                    <div class="stu-progress-track" style="height: 12px;">
+                        <div class="stu-progress-fill" style="width: {{ $report->TienDo }}%; background-color: {{ $report->TienDo >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};"></div>
+                    </div>
+                @else
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <i class="bi bi-paperclip" style="color: #0284c7;"></i>
+                            <span>Báo cáo minh chứng hỗ trợ (Đơn vị Phối hợp)</span>
+                        </h3>
+                        <span class="stu-badge stu-badge-light" style="font-size: 12px; padding: 5px 10px;">Không cập nhật % tiến độ</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--color-text-muted); margin: 8px 0 0 0; line-height: 1.5;">
+                        Đơn vị phối hợp chỉ nộp nội dung báo cáo và tệp minh chứng hỗ trợ — thanh tiến độ (%) chính thức chỉ do <strong>Đơn vị chủ trì</strong> cập nhật.
+                    </p>
+                @endif
             </div>
 
             {{-- Card Nội dung chi tiết --}}
@@ -345,7 +359,7 @@
                         </span>
                         <strong style="color: var(--color-text-main);">{{ $report->phanCongNhiemVu?->nhiemVu?->TenNhiemVu }}</strong>
                     </div>
-                    <span style="color: var(--color-text-muted);">Đơn vị chủ trì: <strong>{{ $report->phanCongNhiemVu?->donVi?->TenDonVi }}</strong></span>
+                    <span style="color: var(--color-text-muted);">{{ $isLeadReport ? 'Đơn vị chủ trì' : 'Đơn vị phối hợp' }}: <strong>{{ $report->phanCongNhiemVu?->donVi?->TenDonVi }}</strong></span>
                 </div>
                 @if($report->TrangThaiXacNhan === 'REJECTED' && $report->GhiChu)
                     <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--color-border); color: var(--color-danger-text);">
@@ -354,26 +368,41 @@
                 @endif
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
-                <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
-                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
-                        <span>Tỷ lệ tiến độ mới (%) <span style="color: var(--color-danger);">*</span></span>
-                        <span id="supplement_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 1px 8px; border-radius: 4px;">{{ old('TienDo', $report->TienDo) }}%</span>
-                    </label>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="number" id="supplement_tiendo_input" name="TienDo" min="0" max="100"
-                               value="{{ old('TienDo', $report->TienDo) }}"
-                               class="stu-form-control" required
-                               style="height: 38px; font-size: 14px; font-weight: 700; color: var(--color-primary); width: 85px; text-align: center;">
-                        <div style="flex: 1;">
-                            <input type="range" id="supplement_tiendo_range" class="stu-form-range" min="0" max="100"
+            @if($isLeadReport)
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
+                    <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
+                            <span>Tỷ lệ tiến độ mới (%) <span style="color: var(--color-danger);">*</span></span>
+                            <span id="supplement_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 1px 8px; border-radius: 4px;">{{ old('TienDo', $report->TienDo) }}%</span>
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <input type="number" id="supplement_tiendo_input" name="TienDo" min="0" max="100"
                                    value="{{ old('TienDo', $report->TienDo) }}"
-                                   style="width: 100%; accent-color: var(--color-primary); cursor: pointer;">
+                                   class="stu-form-control" required
+                                   style="height: 38px; font-size: 14px; font-weight: 700; color: var(--color-primary); width: 85px; text-align: center;">
+                            <div style="flex: 1;">
+                                <input type="range" id="supplement_tiendo_range" class="stu-form-range" min="0" max="100"
+                                       value="{{ old('TienDo', $report->TienDo) }}"
+                                       style="width: 100%; accent-color: var(--color-primary); cursor: pointer;">
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
+                    <div class="stu-form-group" style="min-width: 0; margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Tệp minh chứng đính kèm (PDF, Word, Excel, ZIP)
+                        </label>
+                        <input type="file" name="file_minh_chung"
+                               class="stu-form-control"
+                               accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar"
+                               style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
+                    </div>
+                </div>
+            @else
+                <div style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #f0f9ff; border: 1px dashed #bae6fd; font-size: 12.5px; color: #0369a1;">
+                    <strong>Đơn vị Phối hợp:</strong> Chỉ nộp nội dung báo cáo và tệp minh chứng hỗ trợ — <strong>không được chỉnh sửa thanh tiến độ (%)</strong>.
+                </div>
+                <div class="stu-form-group" style="margin-bottom: 14px;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                         Tệp minh chứng đính kèm (PDF, Word, Excel, ZIP)
                     </label>
@@ -382,7 +411,7 @@
                            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar"
                            style="height: 38px; font-size: 12px; padding: 6px 12px; background: var(--color-bg-subtle);">
                 </div>
-            </div>
+            @endif
 
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">

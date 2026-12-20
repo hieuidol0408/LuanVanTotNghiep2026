@@ -77,8 +77,9 @@
                             @foreach($groupedAssignments as $unitName => $assignList)
                                 <optgroup label="🏢 {{ $unitName }} ({{ $assignList->count() }} nhiệm vụ)">
                                     @foreach($assignList as $assign)
-                                        @php $assignRoleLabel = \App\Support\RolePermissions::isLeadAssignment($assign) ? 'Chủ trì' : 'Phối hợp - hỗ trợ'; @endphp
-                                        <option value="{{ $assign->MaPhanCong }}" 
+                                        @php $assignIsLead = \App\Support\RolePermissions::isLeadAssignment($assign); $assignRoleLabel = $assignIsLead ? 'Chủ trì' : 'Phối hợp - hỗ trợ'; @endphp
+                                        <option value="{{ $assign->MaPhanCong }}"
+                                            data-is-lead="{{ $assignIsLead ? '1' : '0' }}"
                                             {{ old('MaPhanCong', $selectedAssignmentId) == $assign->MaPhanCong ? 'selected' : '' }}>
                                             #{{ $assign->MaNhiemVu }} - {{ Str::limit($assign->nhiemVu?->TenNhiemVu, 56) }} [{{ $assignRoleLabel }}]
                                         </option>
@@ -87,14 +88,19 @@
                             @endforeach
                         </select>
                         <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 4px;">
-                            <strong>Chủ trì:</strong> cập nhật % tiến độ chính thức. <strong>Phối hợp:</strong> gửi báo cáo/minh chứng hỗ trợ (không làm thay đổi % tiến độ chính của nhiệm vụ).
+                            <strong>Chủ trì:</strong> cập nhật % tiến độ &amp; minh chứng. <strong>Phối hợp:</strong> chỉ nộp báo cáo/minh chứng hỗ trợ (không kéo thanh % tiến độ).
                         </div>
                     </div>
 
+                    {{-- Ghi chú riêng khi chọn phân công Phối hợp --}}
+                    <div id="coop_progress_notice" style="display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; background: #f0f9ff; border: 1px dashed #bae6fd; font-size: 12.5px; color: #0369a1; line-height: 1.5;">
+                        <strong>Đơn vị Phối hợp:</strong> Bạn chỉ được nộp nội dung báo cáo và tệp minh chứng hỗ trợ — <strong>không được chỉnh sửa thanh tiến độ (%)</strong> của nhiệm vụ chính.
+                    </div>
+
                     {{-- 2. Hàng 2 cột: Tỷ lệ tiến độ & Tệp minh chứng --}}
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; width: 100%; box-sizing: border-box;">
-                        {{-- Tỷ lệ tiến độ hoàn thành --}}
-                        <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
+                    <div id="progress_evidence_grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; width: 100%; box-sizing: border-box;">
+                        {{-- Tỷ lệ tiến độ hoàn thành (chỉ dành cho Đơn vị Chủ trì) --}}
+                        <div id="progress_field_group" class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
                             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between;">
                                 <span>Tỷ lệ tiến độ hoàn thành (%) <span style="color: var(--color-danger);">*</span></span>
                                 <span id="progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 1px 8px; border-radius: 4px;">{{ old('TienDo', 0) }}%</span>
@@ -187,6 +193,11 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const assignmentSelect = document.querySelector('#taskReportForm select[name="MaPhanCong"]');
+        const progressGroup = document.getElementById('progress_field_group');
+        const progressGrid = document.getElementById('progress_evidence_grid');
+        const coopNotice = document.getElementById('coop_progress_notice');
+        const submitBtnText = document.querySelector('#taskReportForm button[type="submit"] span');
         const input = document.getElementById('tiendo_input');
         const range = document.getElementById('tiendo_range');
         const badge = document.getElementById('progress_badge');
@@ -198,10 +209,33 @@
             if (badge) badge.textContent = val + '%';
         }
 
+        function syncRoleProgressMode() {
+            const selectedOpt = assignmentSelect ? assignmentSelect.options[assignmentSelect.selectedIndex] : null;
+            const isCoop = !!(selectedOpt && selectedOpt.value && selectedOpt.getAttribute('data-is-lead') === '0');
+
+            if (progressGroup) progressGroup.style.display = isCoop ? 'none' : '';
+            if (progressGrid) progressGrid.style.gridTemplateColumns = isCoop ? '1fr' : '1fr 1fr';
+            if (coopNotice) coopNotice.style.display = isCoop ? 'block' : 'none';
+            if (input) {
+                input.disabled = isCoop;
+                input.required = !isCoop;
+            }
+            if (range) {
+                range.disabled = isCoop;
+            }
+            if (submitBtnText) {
+                submitBtnText.textContent = isCoop ? 'Nộp báo cáo minh chứng hỗ trợ' : 'Nộp báo cáo tiến độ';
+            }
+        }
+
         if (input && range) {
             input.addEventListener('input', function() { updateProgress(this.value); });
             range.addEventListener('input', function() { updateProgress(this.value); });
         }
+        if (assignmentSelect) {
+            assignmentSelect.addEventListener('change', syncRoleProgressMode);
+        }
+        syncRoleProgressMode();
 
         // Bấm Esc hoặc click ra ngoài backdrop để đóng modal quay lại danh sách
         document.addEventListener('keydown', function(e) {
