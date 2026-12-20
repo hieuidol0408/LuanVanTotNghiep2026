@@ -369,6 +369,18 @@ class PhienHopController extends Controller
             ]);
             $dossierId = $defaultDossier->MaHoSo;
         } else {
+            $dossier = HoSoTrinh::findOrFail($dossierId);
+            if (! in_array($dossier->TrangThai, ChuongTrinhHop::ELIGIBLE_DOSSIER_STATUSES, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.',
+                    'data' => null,
+                    'errors' => [
+                        'dossier_id' => ['Chỉ những hồ sơ đã thẩm định "Đủ điều kiện" mới được phép đưa vào chương trình họp.'],
+                    ],
+                ], 422);
+            }
+
             $existsInMeeting = ChuongTrinhHop::where('MaPhienHop', $id)
                 ->where('MaHoSo', $dossierId)
                 ->exists();
@@ -381,14 +393,20 @@ class PhienHopController extends Controller
         }
 
         // [BR-08] Liên kết Hồ sơ trình vào Phiên họp thông qua Chương trình họp (ThuTu xét duyệt > 0)
-        $agenda = ChuongTrinhHop::create([
-            'ThuTu' => $maxThuTu + 1,
-            'TrangThai' => 'PENDING',
-            'GhiChu' => $validated['title'],
-            'MaPhienHop' => $id,
-            'MaHoSo' => $dossierId,
-            'MaNguoiDung' => auth()->id(),
-        ]);
+        $agenda = DB::transaction(function () use ($maxThuTu, $validated, $id, $dossierId) {
+            $created = ChuongTrinhHop::create([
+                'ThuTu' => $maxThuTu + 1,
+                'TrangThai' => 'PENDING',
+                'GhiChu' => $validated['title'],
+                'MaPhienHop' => $id,
+                'MaHoSo' => $dossierId,
+                'MaNguoiDung' => auth()->id(),
+            ]);
+
+            ChuongTrinhHop::syncDossierScheduledStatus((int) $dossierId);
+
+            return $created;
+        });
 
         return response()->json([
             'success' => true,

@@ -35,7 +35,7 @@ class BaoCaoWebController extends Controller
             return redirect()->route('dashboard')->with('error', 'Vai trò của bạn không có quyền truy cập phân hệ Báo cáo tiến độ.');
         }
         $user = Auth::user();
-        $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
+        $isExecutingUnit = $user && RolePermissions::isTaskScopedUnitRole($user->role);
 
         $query = BaoCao::with([
             'phanCongNhiemVu.nhiemVu.nghiQuyet',
@@ -283,7 +283,7 @@ class BaoCaoWebController extends Controller
         ])->findOrFail($id);
 
         $user = Auth::user();
-        if ($user && $user->role === 'EXECUTING_UNIT' && $user->MaDonVi) {
+        if ($user && RolePermissions::isTaskScopedUnitRole($user->role) && $user->MaDonVi) {
             if ($report->phanCongNhiemVu->MaDonVi != $user->MaDonVi) {
                 return redirect()->route('task-reports.index')->with('error', 'Bạn không có quyền truy cập báo cáo này.');
             }
@@ -367,7 +367,7 @@ class BaoCaoWebController extends Controller
     public function destroy(int|string $id): RedirectResponse
     {
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
-        if (!in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'EXECUTING_UNIT'])) {
+        if (!in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'EXECUTING_UNIT', 'UNIT_REP'])) {
             return back()->with('error', 'Bạn không có thẩm quyền thực hiện thao tác này.');
         }
 

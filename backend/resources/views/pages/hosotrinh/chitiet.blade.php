@@ -38,9 +38,12 @@
                 </button>
             @endif
             @php
+                $currentDeptId = Auth::user()?->department_id ?? session('department_id');
+                $isOwnDossier = $currentDeptId && (int) $dossier->MaDonVi === (int) $currentDeptId;
                 $canEditDossier = in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
-                    || ($role === 'UNIT_REP' && ! $dossier->isLockedForUnit());
-                $canDeleteDossier = in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])
+                    || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $isOwnDossier && ! $dossier->isLockedForUnit());
+                $canDeleteDossier = (in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
+                    || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $isOwnDossier))
                     && $dossier->chuongTrinhHop->isEmpty()
                     && $dossier->nghiQuyet->isEmpty();
             @endphp
@@ -334,7 +337,7 @@
             <div class="stu-grid stu-mb-4" style="grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div class="stu-form-group" style="margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Đơn vị trình <span style="color: var(--color-danger);">*</span></label>
-                    <select name="MaDonVi" class="stu-form-control" required {{ $role === 'UNIT_REP' ? 'readonly' : '' }}>
+                    <select name="MaDonVi" class="stu-form-control" required {{ \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) ? 'readonly' : '' }}>
                         @foreach($departments as $dept)
                             <option value="{{ $dept->MaDonVi }}" {{ old('MaDonVi', $dossier->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>{{ $dept->TenDonVi }}</option>
                         @endforeach

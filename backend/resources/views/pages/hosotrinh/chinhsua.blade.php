@@ -116,7 +116,7 @@
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">
                         Đơn vị trình <span style="color: var(--color-danger);">*</span>
                     </label>
-                    <select name="MaDonVi" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ $role === 'UNIT_REP' ? 'readonly' : '' }}>
+                    <select name="MaDonVi" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) ? 'readonly' : '' }}>
                         <option value="">-- Chọn đơn vị --</option>
                         @foreach($departments as $dept)
                             <option value="{{ $dept->MaDonVi }}" {{ old('MaDonVi', $dossier->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>

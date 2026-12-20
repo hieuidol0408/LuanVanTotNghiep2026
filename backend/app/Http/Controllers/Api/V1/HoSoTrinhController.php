@@ -320,6 +320,17 @@ class HoSoTrinhController extends Controller
             ], 404);
         }
 
+        if ($dossier->chuongTrinhHop()->exists() || $dossier->nghiQuyet()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không thể xóa/ẩn hồ sơ trình đã được đưa vào chương trình họp hoặc đã gắn với nghị quyết.',
+                'data' => null,
+                'errors' => [
+                    'id' => ['Hồ sơ trình đã được đưa vào chương trình họp hoặc đã gắn với nghị quyết.'],
+                ],
+            ], 422);
+        }
+
         $dossier->update(['TrangThai' => 'Đã ẩn']);
         $dossier->delete();
 

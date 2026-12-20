@@ -29,12 +29,12 @@ class RolePermissions
         'dashboard' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'meetings' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'meetings.history' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
-        'submissions' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'UNIT_REP'],
+        'submissions' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'agendas' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'votes' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'resolutions' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
-        'tasks' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'EXECUTING_UNIT'],
-        'task-reports' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'EXECUTING_UNIT'],
+        'tasks' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
+        'task-reports' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'documents' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'users' => ['ADMIN', 'CHAIR'],
@@ -44,9 +44,41 @@ class RolePermissions
 
     /**
      * Các vai trò có phân hệ Nhiệm vụ/Báo cáo tiến độ và được phép tự nộp báo cáo khi là đơn vị CHỦ TRÌ.
-     * Chặn cứng nhóm thẩm định/quản lý (CHAIR, SECRETARY, VICE_CHAIR, ADMIN, MEMBER) và UNIT_REP.
+     * Đồng bộ sơ đồ Use Case: cả "Đơn vị" (UNIT_REP, EXECUTING_UNIT) và "VP Hiệu trưởng" (RECTOR_OFFICE).
+     * Chặn cứng nhóm thẩm định/quản lý (CHAIR, SECRETARY, VICE_CHAIR, ADMIN, MEMBER).
      */
-    public const PROGRESS_SUBMITTER_ROLES = ['EXECUTING_UNIT', 'RECTOR_OFFICE'];
+    public const PROGRESS_SUBMITTER_ROLES = ['EXECUTING_UNIT', 'RECTOR_OFFICE', 'UNIT_REP'];
+
+    /**
+     * Các vai trò chỉ được xem/lọc Hồ sơ trình thuộc đúng MaDonVi của mình.
+     * (RECTOR_OFFICE xem được toàn bộ hồ sơ toàn trường, nhưng vẫn chỉ sửa/ẩn hồ sơ của đơn vị mình qua DOSSIER_OWNER_ONLY_ROLES.)
+     */
+    public const DOSSIER_UNIT_ROLES = ['UNIT_REP', 'EXECUTING_UNIT'];
+
+    /**
+     * Các vai trò khi tạo/sửa/ẩn Hồ sơ trình bị ràng buộc vào đúng MaDonVi của chính mình.
+     */
+    public const DOSSIER_OWNER_ONLY_ROLES = ['UNIT_REP', 'EXECUTING_UNIT', 'RECTOR_OFFICE'];
+
+    /**
+     * Các vai trò thuộc tác nhân "Đơn vị" bị giới hạn dữ liệu Nhiệm vụ & Báo cáo theo đúng MaDonVi của mình.
+     */
+    public const TASK_UNIT_SCOPED_ROLES = ['EXECUTING_UNIT', 'UNIT_REP'];
+
+    public static function isUnitScopedDossierRole(?string $role): bool
+    {
+        return in_array(strtoupper(trim((string) $role)), self::DOSSIER_UNIT_ROLES, true);
+    }
+
+    public static function isDossierOwnerOnlyRole(?string $role): bool
+    {
+        return in_array(strtoupper(trim((string) $role)), self::DOSSIER_OWNER_ONLY_ROLES, true);
+    }
+
+    public static function isTaskScopedUnitRole(?string $role): bool
+    {
+        return in_array(strtoupper(trim((string) $role)), self::TASK_UNIT_SCOPED_ROLES, true);
+    }
 
     /**
      * Lấy mã vai trò (viết hoa, đã chuẩn hóa) của người dùng đang đăng nhập.

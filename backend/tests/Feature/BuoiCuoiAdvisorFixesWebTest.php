@@ -353,4 +353,104 @@ class BuoiCuoiAdvisorFixesWebTest extends TestCase
             ->assertOk()
             ->assertSee('editAssignmentModal-' . $coopPc->MaPhanCong, false);
     }
+
+    /**
+     * Kiểm tra hồi quy 3 lỗi nhỏ sau đợt rà soát cuối:
+     * 1. phienhop/chitiet.blade.php không mở nhầm createMeetingResolutionModal khi lỗi NoiDung chung.
+     * 2. Bảng truy xuất chuỗi khóa ngoại /tasks không hiện % của báo cáo đã bị từ chối khi không có báo cáo hợp lệ.
+     * 3. Chặn đổi ngược trạng thái review() và chặn ẩn/đưa hồ sơ 'Đầy đủ' qua REST API.
+     */
+    public function test_regression_fixes_modal_flag_rejected_fk_row_review_guard_and_api_parity(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $this->actingAs($secretary);
+
+        // 1. Chi tiết phiên họp dùng cờ _form_modal thay vì bắt lỗi NoiDung chung
+        $endedMeeting = PhienHop::ended()->firstOrFail();
+        $meetingHtml = $this->get(route('meetings.show', $endedMeeting->MaPhienHop))->assertOk()->getContent();
+        $this->assertStringContainsString('name="_form_modal" value="createMeetingResolutionModal"', $meetingHtml);
+        $this->assertStringNotContainsString("hasAny(['SoNghiQuyet', 'TrichYeu', 'NoiDung'", $meetingHtml);
+
+        // 2. Bảng FK /tasks không hiện #BC-... (75%) khi chỉ có báo cáo bị từ chối / yêu cầu bổ sung
+        $res = NghiQuyet::availableForTaskAssignment()->firstOrFail();
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ kiểm tra hiển thị FK khi bị từ chối ' . uniqid(),
+            'NoiDung' => 'Kiểm tra cột 4 và cột 5 khớp nhau 0%.',
+            'NgayGiao' => now()->toDateString(),
+            'NgayHoanThanh' => now()->addDays(10)->toDateString(),
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+        $pc = PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $secretary->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Phụ trách test',
+        ]);
+        $rejectedReport = BaoCao::create([
+            'MaPhanCong' => $pc->MaPhanCong,
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+            'NgayBaoCao' => now()->toDateString(),
+            'TienDo' => 75,
+            'NoiDung' => 'Báo cáo chưa đạt.',
+            'NoiDungTienDo' => 'Báo cáo chưa đạt.',
+            'TrangThaiXacNhan' => 'Yêu cầu bổ sung',
+        ]);
+
+        $this->get(route('tasks.index', ['resolution_id' => $res->MaNghiQuyet]))
+            ->assertOk()
+            ->assertSee('Chưa có báo cáo hợp lệ (0% — đã từ chối/yêu cầu bổ sung)')
+            ->assertDontSee('#BC-' . $rejectedReport->MaBaoCao);
+
+        // 3. Chặn đổi ngược trạng thái review() với hồ sơ đã nằm trong chương trình họp
+        $openMeeting = PhienHop::notEnded()->orderBy('MaPhienHop')->firstOrFail();
+        $scheduledDossier = \App\Models\HoSoTrinh::create([
+            'TieuDe' => 'Hồ sơ đã xếp lịch kiểm tra review ' . uniqid(),
+            'NoiDungTomTat' => 'Nội dung kiểm tra khóa review.',
+            'NgayTrinh' => now()->toDateString(),
+            'LinhVuc' => 'Đào tạo',
+            'TrangThai' => 'Đã xếp lịch',
+            'MaDonVi' => $secretary->MaDonVi,
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+        ]);
+        ChuongTrinhHop::create([
+            'ThuTu' => ((int) ChuongTrinhHop::where('MaPhienHop', $openMeeting->MaPhienHop)->max('ThuTu')) + 1,
+            'TrangThai' => 'Chưa xem xét',
+            'NoiDung' => $scheduledDossier->TieuDe,
+            'MaPhienHop' => $openMeeting->MaPhienHop,
+            'MaHoSo' => $scheduledDossier->MaHoSo,
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+        ]);
+
+        $this->post(route('submissions.review', $scheduledDossier->MaHoSo), [
+            'decision' => 'COMPLETE',
+        ])->assertSessionHas('error');
+        $this->assertSame('Đã xếp lịch', $scheduledDossier->fresh()->TrangThai);
+
+        // 4. REST API chặn ẩn hồ sơ đã đưa vào chương trình họp & chặn đưa hồ sơ 'Đầy đủ' vào họp
+        $token = $secretary->createToken('test-parity')->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->deleteJson('/api/v1/dossiers/' . $scheduledDossier->MaHoSo)
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $completeOnlyDossier = \App\Models\HoSoTrinh::create([
+            'TieuDe' => 'Hồ sơ mới đầy đủ chưa đủ điều kiện ' . uniqid(),
+            'NoiDungTomTat' => 'Chưa chốt đủ điều kiện.',
+            'NgayTrinh' => now()->toDateString(),
+            'LinhVuc' => 'Đào tạo',
+            'TrangThai' => 'Đầy đủ',
+            'MaDonVi' => $secretary->MaDonVi,
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/meetings/' . $openMeeting->MaPhienHop . '/agendas', [
+                'title' => 'Thử gắn hồ sơ đầy đủ qua API',
+                'dossier_id' => $completeOnlyDossier->MaHoSo,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+    }
 }

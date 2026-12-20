@@ -40,8 +40,8 @@ class HoSoTrinhWebController extends Controller
 
         $query = HoSoTrinh::with(['donVi', 'nguoiDung', 'taiLieu', 'chuongTrinhHop', 'nghiQuyet']);
 
-        // [RBAC] Đại diện đơn vị (UNIT_REP) chỉ được quản lý hồ sơ thuộc đơn vị mình
-        if ($role === 'UNIT_REP' && $userDeptId) {
+        // [RBAC] Đơn vị trình / thi hành / VP Hiệu trưởng chỉ quản lý hồ sơ thuộc đơn vị mình
+        if (RolePermissions::isUnitScopedDossierRole($role) && $userDeptId) {
             $query->where('MaDonVi', $userDeptId);
         }
 
@@ -158,8 +158,8 @@ class HoSoTrinhWebController extends Controller
             'file_dinh_kem.uploaded' => 'Tập tin tài liệu tải lên thất bại! Dung lượng tệp có thể vượt quá cấu hình của máy chủ hoặc đường truyền bị ngắt quãng.',
         ]);
 
-        // Nếu là UNIT_REP, bắt buộc lưu theo đơn vị của người dùng
-        if ($role === 'UNIT_REP' && $user?->MaDonVi) {
+        // Nếu thuộc nhóm đơn vị/VP Hiệu trưởng, bắt buộc lưu theo đơn vị của người dùng
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $user?->MaDonVi) {
             $validated['MaDonVi'] = $user->MaDonVi;
         }
 
@@ -232,8 +232,8 @@ class HoSoTrinhWebController extends Controller
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
         $userDeptId = $user?->department_id ?? session('department_id');
 
-        // [RBAC Security] Chặn người dùng UNIT_REP xem hồ sơ của đơn vị khác
-        if ($role === 'UNIT_REP' && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
+        // [RBAC Security] Chặn người dùng nhóm đơn vị xem hồ sơ của đơn vị khác
+        if (RolePermissions::isUnitScopedDossierRole($role) && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền truy cập hồ sơ của đơn vị khác.');
         }
@@ -258,12 +258,12 @@ class HoSoTrinhWebController extends Controller
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
         $userDeptId = $user?->department_id ?? session('department_id');
 
-        if ($role === 'UNIT_REP' && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền cập nhật hồ sơ của đơn vị khác.');
         }
 
-        if ($role === 'UNIT_REP' && $dossier->isLockedForUnit()) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $dossier->isLockedForUnit()) {
             return redirect()->route('submissions.show', $dossier->MaHoSo)
                 ->with('error', 'Hồ sơ đã đạt "Đủ điều kiện" hoặc "Đã xếp lịch" họp, đơn vị không được phép tự chỉnh sửa.');
         }
@@ -282,17 +282,17 @@ class HoSoTrinhWebController extends Controller
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
         $userDeptId = $user?->department_id ?? session('department_id');
 
-        if ($role === 'UNIT_REP' && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền cập nhật hồ sơ của đơn vị khác.');
         }
 
-        if (! in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])) {
+        if (! in_array($role, array_merge(RolePermissions::DOSSIER_OWNER_ONLY_ROLES, ['SECRETARY', 'CHAIR', 'ADMIN']), true)) {
             return redirect()->route('submissions.show', $dossier->MaHoSo)
                 ->with('error', 'Bạn không có quyền cập nhật hồ sơ trình.');
         }
 
-        if ($role === 'UNIT_REP' && $dossier->isLockedForUnit()) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $dossier->isLockedForUnit()) {
             return redirect()->route('submissions.show', $dossier->MaHoSo)
                 ->with('error', 'Hồ sơ đã đạt "Đủ điều kiện" hoặc "Đã xếp lịch" họp, đơn vị không được phép tự chỉnh sửa.');
         }
@@ -396,12 +396,12 @@ class HoSoTrinhWebController extends Controller
 
         $dossier = HoSoTrinh::findOrFail($id);
 
-        if ($role === 'UNIT_REP' && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId && $dossier->MaDonVi !== (int) $userDeptId) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền ẩn hồ sơ của đơn vị khác.');
         }
 
-        if (! in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])) {
+        if (! in_array($role, array_merge(RolePermissions::DOSSIER_OWNER_ONLY_ROLES, ['SECRETARY', 'CHAIR', 'ADMIN']), true)) {
             return redirect()->route('submissions.index')
                 ->with('error', 'Bạn không có quyền thực hiện thao tác này.');
         }
@@ -440,6 +440,13 @@ class HoSoTrinhWebController extends Controller
             'REVISE'   => 'Chờ bổ sung',
             'COMPLETE' => 'Đầy đủ',
         };
+
+        if (
+            in_array($validated['decision'], ['REVISE', 'COMPLETE'], true)
+            && ($dossier->chuongTrinhHop()->exists() || $dossier->nghiQuyet()->exists())
+        ) {
+            return back()->with('error', 'Không thể chuyển ngược trạng thái hồ sơ trình đã được đưa vào chương trình họp hoặc đã gắn với nghị quyết.');
+        }
 
         $dossier->update([
             'TrangThai' => $newStatus,

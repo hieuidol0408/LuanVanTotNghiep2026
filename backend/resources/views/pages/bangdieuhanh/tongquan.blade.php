@@ -71,7 +71,7 @@
                     <span>Tạo phiên họp mới</span>
                 </x-nut-bam>
             @endif
-            @if(in_array($role, ['UNIT_REP', 'ADMIN']))
+            @if(in_array($role, ['UNIT_REP', 'EXECUTING_UNIT', 'RECTOR_OFFICE', 'ADMIN']))
                 <x-nut-bam variant="outline" size="sm" href="{{ url('/submissions') }}">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Nộp hồ sơ trình</span>
@@ -89,7 +89,7 @@
                     <span>Giao nhiệm vụ mới</span>
                 </x-nut-bam>
             @endif
-            @if($role === 'EXECUTING_UNIT')
+            @if(in_array($role, ['EXECUTING_UNIT', 'UNIT_REP']))
                 <x-nut-bam variant="primary" size="sm" href="{{ route('task-reports.index') }}">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     <span>Nộp báo cáo tiến độ</span>
@@ -138,7 +138,7 @@
             </x-the-thong-ke>
         @endif
 
-        @if($role === 'EXECUTING_UNIT')
+        @if(in_array($role, ['EXECUTING_UNIT', 'UNIT_REP']))
             <x-the-thong-ke
                 title="Tiến độ hoàn thành"
                 :value="$kpi['completion_rate'] . '%'"
@@ -148,9 +148,18 @@
             >
                 <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </x-the-thong-ke>
+            <x-the-thong-ke
+                title="Hồ sơ đơn vị chờ xử lý"
+                :value="$kpi['pending_dossiers']"
+                subtitle="Theo dõi thẩm định hồ sơ"
+                type="danger"
+                link="{{ url('/submissions') }}"
+            >
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </x-the-thong-ke>
         @elseif($canSubmissions)
             <x-the-thong-ke
-                :title="$role === 'UNIT_REP' ? 'Hồ sơ đơn vị chờ xử lý' : 'Hồ sơ trình chờ xử lý'"
+                :title="\App\Support\RolePermissions::isUnitScopedDossierRole($role) ? 'Hồ sơ đơn vị chờ xử lý' : 'Hồ sơ trình chờ xử lý'"
                 :value="$kpi['pending_dossiers']"
                 :subtitle="$canTaskReports ? ($kpi['pending_reports'] . ' báo cáo cần duyệt') : 'Theo dõi thẩm định hồ sơ'"
                 type="danger"

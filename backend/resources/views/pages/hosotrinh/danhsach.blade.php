@@ -23,7 +23,7 @@
             </p>
         </div>
         <div>
-            @if(in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN']))
+            @if(in_array($role, ['UNIT_REP', 'EXECUTING_UNIT', 'RECTOR_OFFICE', 'SECRETARY', 'CHAIR', 'ADMIN']))
                 <button type="button" class="stu-btn stu-btn-primary stu-flex stu-items-center" style="gap: 8px;" data-modal-open="createSubmissionModal">
                     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Tạo hồ sơ trình mới</span>
@@ -61,10 +61,10 @@
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                     <span>Đơn vị trình</span>
                 </label>
-                <select name="department_id" class="stu-form-control" {{ $role === 'UNIT_REP' ? 'disabled' : '' }}>
+                <select name="department_id" class="stu-form-control" {{ \App\Support\RolePermissions::isUnitScopedDossierRole($role) ? 'disabled' : '' }}>
                     <option value="">Tất cả đơn vị</option>
                     @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}" {{ request('department_id') == $dept->MaDonVi || ($role === 'UNIT_REP' && $userDeptId == $dept->MaDonVi) ? 'selected' : '' }}>
+                        <option value="{{ $dept->MaDonVi }}" {{ request('department_id') == $dept->MaDonVi || (\App\Support\RolePermissions::isUnitScopedDossierRole($role) && $userDeptId == $dept->MaDonVi) ? 'selected' : '' }}>
                             {{ $dept->TenDonVi }}
                         </option>
                     @endforeach
@@ -180,9 +180,11 @@
 
                         {{-- Hàng 2 (Dưới): Sửa & Ẩn --}}
                         @php
+                            $isOwnDossier = $userDeptId && (int) $item->MaDonVi === (int) $userDeptId;
                             $itemCanEdit = in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
-                                || ($role === 'UNIT_REP' && ! $item->isLockedForUnit());
-                            $itemCanDelete = in_array($role, ['UNIT_REP', 'SECRETARY', 'CHAIR', 'ADMIN'])
+                                || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $isOwnDossier && ! $item->isLockedForUnit());
+                            $itemCanDelete = (in_array($role, ['SECRETARY', 'CHAIR', 'ADMIN'])
+                                || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $isOwnDossier))
                                 && $item->chuongTrinhHop->isEmpty()
                                 && $item->nghiQuyet->isEmpty();
                         @endphp
@@ -265,7 +267,7 @@
                 <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                     <option value="">-- Chọn đơn vị --</option>
                     @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || ($role === 'UNIT_REP' && $userDeptId == $dept->MaDonVi)) ? 'selected' : '' }}>
+                        <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId == $dept->MaDonVi)) ? 'selected' : '' }}>
                             {{ $dept->TenDonVi }}
                         </option>
                     @endforeach

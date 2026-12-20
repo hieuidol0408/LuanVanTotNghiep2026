@@ -34,7 +34,7 @@ class NhiemVuWebController extends Controller
             return redirect()->route('dashboard')->with('error', 'Vai trò của bạn không có quyền truy cập phân hệ Nhiệm vụ phân công.');
         }
         $user = Auth::user();
-        $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
+        $isExecutingUnit = $user && RolePermissions::isTaskScopedUnitRole($user->role);
 
         $query = NhiemVu::with(['nghiQuyet', 'phanCongNhiemVu.donVi', 'phanCongNhiemVu.baoCao'])
             ->whereHas('nghiQuyet', fn ($q) => $q->fromEndedMeetings());
@@ -337,7 +337,7 @@ class NhiemVuWebController extends Controller
         ])->findOrFail($id);
 
         $user = Auth::user();
-        $isExecutingUnit = $user && $user->role === 'EXECUTING_UNIT';
+        $isExecutingUnit = $user && RolePermissions::isTaskScopedUnitRole($user->role);
 
         // Nếu là Đơn vị thực hiện, kiểm tra xem đơn vị này có được phân công nhiệm vụ hay không
         if ($isExecutingUnit && $user->MaDonVi) {
@@ -595,7 +595,7 @@ class NhiemVuWebController extends Controller
 
         $user = Auth::user();
         $role = RolePermissions::currentRole();
-        $isExecutingUnit = $role === 'EXECUTING_UNIT';
+        $isExecutingUnit = RolePermissions::isTaskScopedUnitRole($role);
         $canManageAssignments = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN', 'RECTOR_OFFICE'], true);
 
         $tasksQuery = NhiemVu::with('nghiQuyet')

@@ -1293,6 +1293,7 @@
         <x-hop-thoai id="createMeetingResolutionModal" title="Ghi Nhận Số Ngày Ban Hành Nghị Quyết" size="lg">
             <form method="POST" action="{{ route('resolutions.store') }}" enctype="multipart/form-data" id="meetingCreateResolutionForm">
                 @csrf
+                <input type="hidden" name="_form_modal" value="createMeetingResolutionModal">
                 <input type="hidden" name="MaPhienHop" value="{{ $meeting->MaPhienHop }}">
 
                 {{-- Thẻ thông tin phiên họp căn cứ (khóa cố định theo phiên hiện tại) --}}
@@ -1802,7 +1803,7 @@
             window.STUModal && window.STUModal.open('uploadDocModal');
         } else if (urlParams.get('add_voting') === '1') {
             window.STUModal && window.STUModal.open('addVotingModal');
-        } else if (urlParams.get('add_resolution') === '1' || {{ $errors->hasAny(['SoNghiQuyet', 'TrichYeu', 'NoiDung', 'files', 'files.0']) ? 'true' : 'false' }}) {
+        } else if (urlParams.get('add_resolution') === '1' || ({{ $meeting->isEnded() ? 'true' : 'false' }} && {{ (old('_form_modal') === 'createMeetingResolutionModal' || $errors->hasAny(['SoNghiQuyet', 'TrichYeu'])) ? 'true' : 'false' }})) {
             window.STUModal && window.STUModal.open('createMeetingResolutionModal');
         }
     });

@@ -17,13 +17,13 @@ class RoleVisibilityTest extends TestCase
         $dashboard->assertOk()
             ->assertSee('Quản lý Hồ sơ trình')
             ->assertSee('Quản lý Nghị quyết')
+            ->assertSee('Theo dõi thực hiện nghị quyết')
+            ->assertSee('Báo cáo tiến độ')
             ->assertSee('Kho tài liệu số')
             ->assertDontSee('Quản lý phiên họp')
             ->assertDontSee('Tra cứu lịch sử phiên họp')
             ->assertDontSee('Quản lý chương trình họp')
             ->assertDontSee('Quản lý Biểu quyết')
-            ->assertDontSee('Theo dõi thực hiện nghị quyết')
-            ->assertDontSee('Báo cáo tiến độ')
             ->assertDontSee('Thành viên HĐT')
             ->assertDontSee(route('users.index'), false)
             ->assertDontSee(route('departments.index'), false)
@@ -31,9 +31,11 @@ class RoleVisibilityTest extends TestCase
 
         $this->get('/meetings')->assertRedirect(route('dashboard'));
         $this->get('/votes')->assertRedirect(route('dashboard'));
-        $this->get('/tasks')->assertRedirect(route('dashboard'));
-        $this->get('/task-reports')->assertRedirect(route('dashboard'));
         $this->get('/users')->assertRedirect(route('dashboard'));
+
+        // Khớp tác nhân "Đơn vị" trên sơ đồ Use Case: truy cập được Theo dõi thực hiện nghị quyết nhưng không được tạo nhiệm vụ mới
+        $this->get('/tasks')->assertOk()->assertDontSee('Giao nhiệm vụ mới');
+        $this->get('/task-reports')->assertOk();
     }
 
     public function test_executing_unit_only_sees_execution_menus_and_actions(): void
@@ -43,15 +45,17 @@ class RoleVisibilityTest extends TestCase
 
         $dashboard = $this->get('/dashboard');
         $dashboard->assertOk()
+            ->assertSee('Quản lý Hồ sơ trình')
             ->assertSee('Quản lý Nghị quyết')
             ->assertSee('Theo dõi thực hiện nghị quyết')
             ->assertSee('Báo cáo tiến độ')
             ->assertSee('Kho tài liệu số')
             ->assertDontSee(url('/meetings'), false)
-            ->assertDontSee(url('/submissions'), false)
             ->assertDontSee(route('votes.index'), false)
             ->assertDontSee(route('members.index'), false)
             ->assertDontSee(route('users.index'), false);
+
+        $this->get('/submissions')->assertOk();
 
         $this->get('/tasks')
             ->assertOk()
@@ -61,7 +65,6 @@ class RoleVisibilityTest extends TestCase
             ->assertOk()
             ->assertSee('Nộp báo cáo tiến độ');
 
-        $this->get('/submissions')->assertRedirect(route('dashboard'));
         $this->get('/votes')->assertRedirect(route('dashboard'));
     }
 
@@ -115,6 +118,7 @@ class RoleVisibilityTest extends TestCase
 
         $this->get('/dashboard')
             ->assertOk()
+            ->assertSee('Quản lý Hồ sơ trình')
             ->assertSee('Quản lý Nghị quyết')
             ->assertSee('Theo dõi thực hiện nghị quyết')
             ->assertSee('Báo cáo tiến độ')
@@ -126,6 +130,16 @@ class RoleVisibilityTest extends TestCase
             ->assertDontSee(route('departments.index'), false)
             ->assertDontSee(route('roles.index'), false);
 
+        $this->get('/submissions')->assertOk()->assertSee('Tờ trình về việc mở ngành đào tạo Công nghệ Vi mạch bán dẫn');
+        $otherUnitDossier = \App\Models\HoSoTrinh::where('MaDonVi', '!=', $rector->MaDonVi)->first();
+        if ($otherUnitDossier) {
+            $this->get(route('submissions.show', $otherUnitDossier->MaHoSo))
+                ->assertOk()
+                ->assertDontSee('Chỉnh sửa hồ sơ');
+            $this->delete(route('submissions.destroy', $otherUnitDossier->MaHoSo))
+                ->assertRedirect(route('submissions.index'))
+                ->assertSessionHas('error');
+        }
         $this->get('/meetings')->assertRedirect(route('dashboard'));
         $this->get('/meetings/history')->assertRedirect(route('dashboard'));
         $this->get('/members')->assertRedirect(route('dashboard'));

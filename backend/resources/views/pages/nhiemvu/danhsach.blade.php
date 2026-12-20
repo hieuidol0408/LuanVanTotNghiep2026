@@ -287,8 +287,9 @@
                                         ?? $fkAssigns->first();
                                     $fkCoops = $fkAssigns->filter(fn ($pc) => $fkLead && (int) $pc->MaPhanCong !== (int) $fkLead->MaPhanCong);
                                     $fkAllReports = $fkAssigns->flatMap(fn ($pc) => $pc->baoCao ?? collect());
-                                    $fkValidReports = $fkAllReports->filter(fn ($r) => ! in_array(strtoupper(trim((string) $r->TrangThaiXacNhan)), ['REJECTED', 'REVISION_REQUIRED', 'ĐÃ ẨN'], true));
-                                    $fkLatestBc = ($fkValidReports->isNotEmpty() ? $fkValidReports : $fkAllReports)->sortByDesc('MaBaoCao')->first();
+                                    $fkValidReports = $fkAllReports->filter(fn ($r) => ! in_array(mb_strtoupper(trim((string) $r->TrangThaiXacNhan), 'UTF-8'), ['REJECTED', 'REVISION_REQUIRED', 'YÊU CẦU BỔ SUNG', 'ĐÃ ẨN'], true));
+                                    $fkLatestBc = $fkValidReports->sortByDesc('MaBaoCao')->first();
+                                    $fkHasRejectedOnly = $fkValidReports->isEmpty() && $fkAllReports->isNotEmpty();
                                     $fkPct = $fkNv->currentProgress();
                                 @endphp
                                 <tr>
@@ -332,6 +333,8 @@
                                                 ({{ $fkLatestBc->NgayBaoCao ? \Carbon\Carbon::parse($fkLatestBc->NgayBaoCao)->format('d/m/Y') : 'N/A' }} • {{ (int) $fkLatestBc->TienDo }}%)
                                             </span>
                                             <div style="font-size: 11px; color: var(--color-text-muted);">{{ \Illuminate\Support\Str::limit($fkLatestBc->NoiDungTienDo ?: $fkLatestBc->NoiDung, 50) }}</div>
+                                        @elseif($fkHasRejectedOnly)
+                                            <span style="font-size: 11.5px; color: #b45309; font-style: italic;">Chưa có báo cáo hợp lệ (0% — đã từ chối/yêu cầu bổ sung)</span>
                                         @else
                                             <span style="font-size: 11.5px; color: var(--color-text-muted); font-style: italic;">Chưa phát sinh báo cáo (0%)</span>
                                         @endif

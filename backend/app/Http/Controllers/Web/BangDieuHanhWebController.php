@@ -10,6 +10,7 @@ use App\Models\NhiemVu;
 use App\Models\PhienHop;
 use App\Models\ThanhVienHdt;
 use App\Models\NguoiDung;
+use App\Support\RolePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -46,21 +47,21 @@ class BangDieuHanhWebController extends Controller
 
         // Chỉ đếm các Nghị quyết đang có hiệu lực / đã ban hành hoặc ký duyệt
         $enactedResolutionsCount = NghiQuyet::whereIn('TrangThai', [
-            'PUBLISHED', 'Đã ban hành', 'Đã công bố hiệu lực', 'Đã ký ban hành'
+            'PUBLISHED', 'Đã ban hành', 'Đã công bố', 'Đã công bố hiệu lực', 'Đã ký ban hành'
         ])->count();
 
-        // [RBAC Hồ sơ trình] Nếu là UNIT_REP (Khoa/Phòng) thì chỉ đếm hồ sơ của chính đơn vị mình
+        // [RBAC Hồ sơ trình] Nếu thuộc nhóm đơn vị/VP Hiệu trưởng thì chỉ đếm hồ sơ của chính đơn vị mình
         $pendingDossiersQuery = HoSoTrinh::whereIn('TrangThai', [
             'Mới tạo', 'Chờ bổ sung', 'Chờ thẩm định lại', 'PENDING', 'SUBMITTED', 'REVISION_REQUESTED'
         ]);
-        if ($role === 'UNIT_REP' && $deptId) {
+        if (RolePermissions::isUnitScopedDossierRole($role) && $deptId) {
             $pendingDossiersQuery->where('MaDonVi', $deptId);
         }
         $pendingDossiersCount = $pendingDossiersQuery->count();
 
-        // [RBAC Nhiệm vụ] Nếu là EXECUTING_UNIT thì lọc đúng các nhiệm vụ được phân công cho đơn vị mình (bảng phan_cong_nhiem_vu)
+        // [RBAC Nhiệm vụ] Nếu thuộc nhóm "Đơn vị" (EXECUTING_UNIT / UNIT_REP) thì lọc đúng các nhiệm vụ được phân công cho đơn vị mình
         $tasksQuery = NhiemVu::with('phanCongNhiemVu.baoCao');
-        if ($role === 'EXECUTING_UNIT' && $deptId) {
+        if (RolePermissions::isTaskScopedUnitRole($role) && $deptId) {
             $tasksQuery->whereHas('phanCongNhiemVu', function ($q) use ($deptId) {
                 $q->where('MaDonVi', $deptId);
             });
@@ -128,7 +129,7 @@ class BangDieuHanhWebController extends Controller
         // 6. DANH SÁCH HỒ SƠ TRÌNH GẦN ĐÂY (Dành cho Đơn vị trình & Hội đồng)
         $recentDossiersQuery = HoSoTrinh::with(['donVi'])
             ->orderBy('MaHoSo', 'desc');
-        if ($role === 'UNIT_REP' && $deptId) {
+        if (RolePermissions::isUnitScopedDossierRole($role) && $deptId) {
             $recentDossiersQuery->where('MaDonVi', $deptId);
         }
         $recentDossiers = $recentDossiersQuery->take(4)->get();

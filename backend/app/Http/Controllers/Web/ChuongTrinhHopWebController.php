@@ -249,7 +249,7 @@ class ChuongTrinhHopWebController extends Controller
         $validated = $request->validate([
             'ThuTu' => ['required', 'integer', 'min:1'],
             'TrangThai' => ['required', 'string', 'in:' . implode(',', ChuongTrinhHop::STATUSES)],
-            'NoiDung' => ['required_without:MaHoSo', 'nullable', 'string', 'min:3', 'max:2000'],
+            'NoiDung' => ['nullable', 'string', 'min:3', 'max:2000'],
             'MaHoSo' => ['nullable', 'integer', 'exists:ho_so_trinh,MaHoSo'],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
         ], [
@@ -257,7 +257,6 @@ class ChuongTrinhHopWebController extends Controller
             'ThuTu.integer' => 'Thứ tự xem xét phải là số nguyên.',
             'ThuTu.min' => 'Thứ tự xem xét phải lớn hơn hoặc bằng 1.',
             'TrangThai.required' => 'Vui lòng chọn trạng thái xử lý.',
-            'NoiDung.required_without' => 'Vui lòng nhập nội dung chương trình họp khi không gắn hồ sơ trình.',
             'NoiDung.min' => 'Nội dung chương trình họp phải có ít nhất 3 ký tự.',
         ]);
 
@@ -301,7 +300,12 @@ class ChuongTrinhHopWebController extends Controller
             }
         }
 
-        $inputNoiDung = array_key_exists('NoiDung', $validated) ? trim((string) ($validated['NoiDung'] ?? '')) : null;
+        $inputNoiDung = $request->exists('NoiDung') ? trim((string) ($validated['NoiDung'] ?? '')) : null;
+        if ($request->exists('NoiDung') && $inputNoiDung === '' && $dossierId === null) {
+            $msg = 'Vui lòng nhập nội dung chương trình họp khi không gắn hồ sơ trình.';
+            return back()->withInput()->with('error', $msg)->withErrors(['NoiDung' => $msg]);
+        }
+
         $noiDung = ($inputNoiDung !== null && $inputNoiDung !== '')
             ? $inputNoiDung
             : ($dossierId !== null ? ($selectedDossier?->TieuDe ?? $agenda->NoiDung) : $agenda->NoiDung);
