@@ -232,7 +232,8 @@ class NhiemVu extends Model
         ?int $userId = null,
         ?string $reportContent = null,
         ?string $note = null,
-        bool $forceCreateIfEmpty = false
+        bool $forceCreateIfEmpty = false,
+        ?string $confirmDate = null
     ): void {
         $progress = $this->isCompleted() ? 100 : max(0, min(100, $progress));
 
@@ -253,7 +254,7 @@ class NhiemVu extends Model
 
         $leadAssignments = $assignments->filter(fn ($pc) => \App\Support\RolePermissions::isLeadAssignment($pc));
         $assignmentIds = ($leadAssignments->isNotEmpty() ? $leadAssignments : $assignments)->pluck('MaPhanCong')->all();
-        $today = now()->toDateString();
+        $today = $confirmDate ?: now()->toDateString();
 
         $activeReports = BaoCao::whereIn('MaPhanCong', $assignmentIds)
             ->whereNotIn('TrangThaiXacNhan', ['REJECTED', 'REVISION_REQUIRED', 'Đã ẩn', 'ĐÃ ẨN'])

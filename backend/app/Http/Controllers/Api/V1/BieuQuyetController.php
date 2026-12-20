@@ -113,6 +113,17 @@ class BieuQuyetController extends Controller
             'title.required' => 'Vui lòng nhập nội dung biểu quyết.',
         ]);
 
+        $agenda = ChuongTrinhHop::with('phienHop')->findOrFail($validated['agenda_id']);
+        if (! $agenda->phienHop || $agenda->phienHop->isClosedOrCancelled()) {
+            $closedMsg = 'Phiên họp đã kết thúc hoặc đã hủy, không thể tạo thêm nội dung biểu quyết.';
+            return response()->json([
+                'success' => false,
+                'message' => $closedMsg,
+                'data' => null,
+                'errors' => ['agenda_id' => [$closedMsg]],
+            ], 422);
+        }
+
         $trimmedTitle = trim($validated['title']);
         if (\App\Support\DuplicateNameChecker::exists(NoiDungBieuQuyet::query(), 'NoiDung', $trimmedTitle)) {
             \App\Support\DuplicateNameChecker::failApi(
@@ -225,7 +236,9 @@ class BieuQuyetController extends Controller
         }
 
         $formatted = $this->formatVotingSummary($vote, $meetingId, $user);
-        $formatted['can_vote'] = $canVote;
+        $isMeetingClosed = (bool) ($phienHop && $phienHop->isClosedOrCancelled());
+        $formatted['is_meeting_closed'] = $isMeetingClosed;
+        $formatted['can_vote'] = $isMeetingClosed ? false : $canVote;
         $formatted['has_voted'] = $hasVoted;
         $formatted['user_choice'] = $userChoice;
         $formatted['delegations'] = $delegations;
@@ -259,8 +272,18 @@ class BieuQuyetController extends Controller
             ], 404);
         }
 
+        $meeting = $vote->chuongTrinhHop?->phienHop;
+        if (! $meeting || $meeting->isClosedOrCancelled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Phiên họp đã kết thúc hoặc đã hủy, không thể mở cổng biểu quyết.',
+                'data' => null,
+                'errors' => null,
+            ], 422);
+        }
+
         // Chốt chặn túc số >= 2/3 thành viên chính thức có quyền biểu quyết có mặt
-        $quorum = $vote->chuongTrinhHop?->phienHop?->calculateQuorum();
+        $quorum = $meeting->calculateQuorum();
         if (! $quorum || ! $quorum['is_valid']) {
             $present = $quorum['present_count'] ?? 0;
             $total = $quorum['total_count'] ?? 0;
@@ -365,6 +388,14 @@ class BieuQuyetController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Không tìm thấy thông tin phiên họp liên kết.',
+                'data' => null,
+                'errors' => null,
+            ], 422);
+        }
+        if ($phienHop->isClosedOrCancelled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Phiên họp đã kết thúc hoặc đã hủy, không thể thực hiện biểu quyết.',
                 'data' => null,
                 'errors' => null,
             ], 422);
@@ -670,6 +701,14 @@ class BieuQuyetController extends Controller
                 'success' => false,
                 'message' => 'Không tìm thấy phiên họp.',
             ], 404);
+        }
+        if ($meeting->isClosedOrCancelled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Phiên họp đã kết thúc hoặc đã hủy, không thể đăng ký ủy quyền biểu quyết.',
+                'data' => null,
+                'errors' => null,
+            ], 422);
         }
 
         // [BR-04] Ràng buộc Ủy quyền: MaThanhVienUyQuyen != MaThanhVienNhanUyQuyen (bắt buộc khác nhau)

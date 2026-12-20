@@ -56,6 +56,7 @@
         $rawStatus = strtoupper(trim((string) ($vote->getRawOriginal('TrangThai') ?: $vote->TrangThai)));
         $isOpening = in_array($vote->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở']) || in_array($rawStatus, ['OPENING', 'ĐANG MỞ', 'ĐANG MỞ BIỂU QUYẾT']);
         $isClosed = in_array($vote->TrangThai, ['CLOSED', 'Đã đóng']) || in_array($rawStatus, ['CLOSED', 'ĐÃ ĐÓNG']);
+        $isMeetingClosed = (bool) ($meeting && $meeting->isClosedOrCancelled());
     @endphp
 
     {{-- Header gọn gàng + Dải thông tin phiên họp --}}
@@ -100,7 +101,7 @@
 
             {{-- Các nút điều hành biểu quyết (Chỉ dành cho Chủ tịch & Thư ký HĐT; tuyệt đối không cấp cho ADMIN) --}}
             <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap; flex-shrink: 0;">
-                @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                @if(! $isMeetingClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                     @if(! $isOpening && ! $isClosed)
                         <form method="POST" action="{{ route('votes.open', $vote->MaNoiDung) }}" style="margin: 0;">
                             @csrf
@@ -120,7 +121,7 @@
                     @endif
                 @endif
 
-                @if(! $isClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY', 'MEMBER']))
+                @if(! $isMeetingClosed && ! $isClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY', 'MEMBER']))
                     <button type="button" class="stu-btn stu-btn-outline" style="height: 34px; padding: 0 12px; font-size: 13px;" data-modal-open="delegationModal">
                         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                         <span>Ủy quyền (BR-04)</span>
@@ -337,6 +338,10 @@
                             @endif
                         </div>
                     </div>
+                @elseif($isMeetingClosed)
+                    <div style="padding: 10px 12px; border-radius: var(--radius-md); background: #fef2f2; border: 1px solid #fecaca; font-size: 12.5px; color: #991b1b;">
+                        <strong>🔒 Phiên họp đã kết thúc hoặc đã hủy:</strong> Không thể mở cổng, đăng ký ủy quyền hoặc tiếp nhận thêm phiếu biểu quyết cho nội dung này.
+                    </div>
                 @elseif($isOpening)
                     <div style="padding: 10px 12px; border-radius: var(--radius-md); background: #f0f9ff; border: 1px solid #bae6fd; font-size: 12.5px; color: #075985;">
                         <strong>⏳ Đang mở nhận phiếu</strong> ({{ $voteStats['total'] }}/{{ $voteStats['present_count'] }} phiếu · Tán thành tạm thời: <strong>{{ $voteStats['agree_percent'] }}%</strong>, ngưỡng ≥ {{ $passThreshold }}%). Bấm <strong>Đóng &amp; Chốt kiểm phiếu</strong> khi hoàn tất.
@@ -422,7 +427,17 @@
                     @endif
                 </div>
 
-                @if(! $isOpening && ! $isClosed)
+                @if($isMeetingClosed)
+                    <div style="padding: 16px 14px; background: #fef2f2; border-radius: var(--radius-md); border: 1px solid #fecaca; text-align: center;">
+                        <div style="font-size: 14px; font-weight: 800; color: #991b1b;">🔒 Phiên họp đã kết thúc</div>
+                        <div style="font-size: 12px; color: #7f1d1d; margin-top: 4px;">Không thể mở cổng hoặc bỏ phiếu sau khi phiên họp đã kết thúc hoặc bị hủy.</div>
+                        @if($hasVotedDirect)
+                            <div style="margin-top: 10px; padding: 6px 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-sm); color: #166534; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
+                                ✓ Lá phiếu của bạn đã được ghi nhận
+                            </div>
+                        @endif
+                    </div>
+                @elseif(! $isOpening && ! $isClosed)
                     <div style="padding: 18px 14px; text-align: center; background: var(--color-bg-muted); border-radius: var(--radius-md); color: var(--color-text-muted);">
                         <div style="font-weight: 700; font-size: 13.5px; color: var(--color-text-primary);">🕒 Cổng biểu quyết chưa mở</div>
                         <div style="font-size: 12px; margin-top: 3px;">Vui lòng chờ Chủ tịch hoặc Thư ký mở cổng bỏ phiếu.</div>
@@ -511,7 +526,7 @@
                                 Phạm vi: <em>{{ $del['scope'] }}</em>
                             </div>
 
-                            @if($isOpening && ! $del['has_voted'])
+                            @if(! $isMeetingClosed && $isOpening && ! $del['has_voted'])
                                 <form method="POST" action="{{ route('votes.vote', $vote->MaNoiDung) }}" class="stu-flex stu-items-center stu-gap-2">
                                     @csrf
                                     <input type="hidden" name="authorization_id" value="{{ $del['auth_id'] }}">
@@ -540,7 +555,7 @@
                     </h3>
                 </div>
 
-                @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                @if(! $isMeetingClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                     @php
                         $alreadyAttachedIds = $vote->taiLieu->pluck('MaTaiLieu')->map(fn ($v) => (int) $v)->all();
                         $availableMeetingDocs = ($meetingDocs ?? collect())->reject(fn ($d) => in_array((int) $d->MaTaiLieu, $alreadyAttachedIds, true));
@@ -589,7 +604,7 @@
                                 Xem
                             </button>
                             <a href="{{ route('documents.download', $doc->MaTaiLieu) }}" class="stu-btn stu-btn-secondary stu-btn-xs" style="padding: 2px 7px; font-size: 11px;">Tải</a>
-                            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                            @if(! $isMeetingClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                                 <form method="POST" action="{{ route('votes.documents.destroy', [$vote->MaNoiDung, $doc->MaTaiLieu]) }}" onsubmit="return confirm('Bạn có chắc muốn gỡ tài liệu này khỏi nội dung biểu quyết?');" style="margin: 0;">
                                     @csrf
                                     @method('DELETE')

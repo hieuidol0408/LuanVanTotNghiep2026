@@ -101,13 +101,10 @@
             @endif
 
             @if(! $isCompleted && $canCompleteTask)
-                <form method="POST" action="{{ route('tasks.complete', $task->MaNhiemVu) }}" style="margin: 0;" onsubmit="return confirm('Xác nhận nhiệm vụ này đã hoàn thành toàn bộ yêu cầu theo Nghị quyết?');">
-                    @csrf
-                    <button type="submit" class="stu-btn stu-btn-success" style="height: 38px; font-weight: 600;">
-                        <i class="bi bi-check2-circle"></i>
-                        <span>Xác nhận hoàn thành</span>
-                    </button>
-                </form>
+                <button type="button" class="stu-btn stu-btn-success" style="height: 38px; font-weight: 600;" data-modal-open="completeTaskModal">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Xác nhận hoàn thành</span>
+                </button>
             @endif
 
             @if($canEditTask)
@@ -601,6 +598,55 @@
     </x-hop-thoai>
 @endif
 
+@if(! $isCompleted && $canCompleteTask)
+{{-- Modal Xác nhận hoàn thành nhiệm vụ & Ghi nhận Ngày xác nhận hoàn thành (tương tự Kết thúc phiên họp) --}}
+<x-hop-thoai id="completeTaskModal" title="Xác Nhận Hoàn Thành Nhiệm Vụ #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}" size="md">
+    <form method="POST" action="{{ route('tasks.complete', $task->MaNhiemVu) }}">
+        @csrf
+        <input type="hidden" name="_form_modal" value="completeTaskModal">
+
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; color: #166534; line-height: 1.5;">
+            Thao tác này sẽ chuyển trạng thái nhiệm vụ sang <strong>Hoàn thành (100%)</strong> và ghi nhận chính thức <strong>Ngày xác nhận hoàn thành</strong> vào CSDL.
+        </div>
+
+        @if($errors->has('NgayXacNhanHoanThanh'))
+            <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px; color: #991B1B;">
+                {{ $errors->first('NgayXacNhanHoanThanh') }}
+            </div>
+        @endif
+
+        <div class="stu-form-group" style="margin-bottom: 16px;">
+            <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">
+                Ngày xác nhận hoàn thành <span style="color: var(--color-danger);">*</span>
+            </label>
+            <input type="date"
+                   name="NgayXacNhanHoanThanh"
+                   value="{{ old('NgayXacNhanHoanThanh', now()->toDateString()) }}"
+                   @if($task->NgayGiao) min="{{ \Carbon\Carbon::parse($task->NgayGiao)->toDateString() }}" @endif
+                   class="stu-form-control @error('NgayXacNhanHoanThanh') is-invalid @enderror"
+                   required>
+            <small style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: block; line-height: 1.45;">
+                Mặc định lấy ngày hôm nay.
+                @if($task->NgayGiao)
+                    Không được sớm hơn ngày giao ({{ \Carbon\Carbon::parse($task->NgayGiao)->format('d/m/Y') }}).
+                @endif
+                @if($task->NgayHoanThanh)
+                    Hạn hoàn thành: <strong>{{ \Carbon\Carbon::parse($task->NgayHoanThanh)->format('d/m/Y') }}</strong>.
+                @endif
+            </small>
+        </div>
+
+        <div class="stu-flex stu-justify-end stu-gap-3" style="border-top: 1px solid var(--color-border); padding-top: 14px;">
+            <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+            <button type="submit" class="stu-btn stu-btn-success" style="font-weight: 600;">
+                <i class="bi bi-check2-circle"></i>
+                <span>Xác nhận hoàn thành nhiệm vụ</span>
+            </button>
+        </div>
+    </form>
+</x-hop-thoai>
+@endif
+
 @if($canSubmitProgress)
 @php
     $hasLeadSubmittable = $submittableAssignments->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
@@ -713,6 +759,16 @@
         if (urlParams.get('report') === '1' || urlParams.get('bao_cao') === '1') {
             if (window.STUModal) {
                 window.STUModal.open('createTaskReportModal');
+            }
+        }
+        @if(old('_form_modal') === 'completeTaskModal' || $errors->has('NgayXacNhanHoanThanh'))
+            if (window.STUModal) {
+                window.STUModal.open('completeTaskModal');
+            }
+        @endif
+        if (urlParams.get('complete') === '1') {
+            if (window.STUModal) {
+                window.STUModal.open('completeTaskModal');
             }
         }
 

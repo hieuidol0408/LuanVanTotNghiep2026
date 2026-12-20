@@ -570,13 +570,22 @@
                     Bảo vệ <strong>nguyên tắc bỏ phiếu kín</strong>: Chỉ hiển thị tổng kết quả kiểm phiếu và tỷ lệ % tán thành; không hiển thị lựa chọn của từng cá nhân trên giao diện và API (hệ thống chỉ đối chiếu khóa tham dự nội bộ để chống bỏ phiếu trùng theo BR-11).
                 </p>
             </div>
-            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']) && $meeting->chuongTrinhHop->isNotEmpty())
+            @if(! $meeting->isClosedOrCancelled() && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']) && $meeting->chuongTrinhHop->isNotEmpty())
                 <x-nut-bam variant="primary" size="sm" data-modal-open="addVotingModal">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Tạo nội dung biểu quyết</span>
                 </x-nut-bam>
             @endif
         </div>
+
+        @if($meeting->isClosedOrCancelled())
+            <div style="margin-bottom: var(--space-4); padding: 12px 16px; border-radius: 10px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.5; display: flex; align-items: flex-start; gap: 10px;">
+                <i class="bi bi-lock-fill" style="color: #dc2626; font-size: 15px; margin-top: 2px; flex-shrink: 0;"></i>
+                <span>
+                    <strong>Phiên họp đã kết thúc hoặc đã hủy:</strong> Không thể tạo mới, mở cổng hoặc thực hiện bỏ phiếu biểu quyết cho phiên họp này.
+                </span>
+            </div>
+        @endif
 
         @php
             $eligibleVotersCount = $meeting->thamDu->filter(function ($att) {
@@ -680,7 +689,7 @@
                                 $isVoteOpening = in_array($vote->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở']);
                                 $isVoteClosed = in_array($vote->TrangThai, ['CLOSED', 'Đã đóng']);
                             @endphp
-                            @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                            @if(! $meeting->isClosedOrCancelled() && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                                 @if(! $isVoteOpening && ! $isVoteClosed)
                                     <form method="POST" action="{{ route('votes.open', $vote->MaNoiDung) }}" style="display: inline; margin: 0;">
                                         @csrf
@@ -699,8 +708,8 @@
                                     </form>
                                 @endif
                             @endif
-                            <a href="{{ route('votes.show', $vote->MaNoiDung) }}" class="stu-btn {{ $isVoteOpening ? 'stu-btn-primary' : 'stu-btn-outline' }} stu-btn-sm" style="display: inline-flex; align-items: center; gap: 4px;">
-                                <span>{{ $isVoteOpening ? 'Vào phòng bỏ phiếu' : 'Xem chi tiết kiểm phiếu' }} &rarr;</span>
+                            <a href="{{ route('votes.show', $vote->MaNoiDung) }}" class="stu-btn {{ ($isVoteOpening && ! $meeting->isClosedOrCancelled()) ? 'stu-btn-primary' : 'stu-btn-outline' }} stu-btn-sm" style="display: inline-flex; align-items: center; gap: 4px;">
+                                <span>{{ ($isVoteOpening && ! $meeting->isClosedOrCancelled()) ? 'Vào phòng bỏ phiếu' : 'Xem chi tiết kiểm phiếu' }} &rarr;</span>
                             </a>
                         </div>
                     </div>

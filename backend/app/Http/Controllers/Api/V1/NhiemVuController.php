@@ -720,16 +720,35 @@ class NhiemVuController extends Controller
             ], 404);
         }
 
-        DB::transaction(function () use ($task, $user) {
+        $rules = [
+            'confirmed_date' => ['nullable', 'date'],
+            'NgayXacNhanHoanThanh' => ['nullable', 'date'],
+        ];
+        if ($task->NgayGiao) {
+            $ngayGiaoIso = date('Y-m-d', strtotime($task->NgayGiao));
+            $rules['confirmed_date'][] = 'after_or_equal:' . $ngayGiaoIso;
+            $rules['NgayXacNhanHoanThanh'][] = 'after_or_equal:' . $ngayGiaoIso;
+        }
+        $validated = $request->validate($rules, [
+            'confirmed_date.after_or_equal' => 'Ngày xác nhận hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ.',
+            'NgayXacNhanHoanThanh.after_or_equal' => 'Ngày xác nhận hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ.',
+        ]);
+
+        $rawConfirmDate = $validated['NgayXacNhanHoanThanh'] ?? $validated['confirmed_date'] ?? null;
+        $confirmDate = $rawConfirmDate ? date('Y-m-d', strtotime($rawConfirmDate)) : now()->toDateString();
+
+        DB::transaction(function () use ($task, $user, $confirmDate) {
             $task->update([
                 'TrangThai' => 'COMPLETED',
-                'NgayXacNhanHoanThanh' => now()->toDateString(),
+                'NgayXacNhanHoanThanh' => $confirmDate,
             ]);
             $task->fresh(['phanCongNhiemVu'])->syncProgressWithReports(
                 100,
                 $user?->MaNguoiDung,
                 null,
-                'Xác nhận hoàn thành 100% nhiệm vụ.'
+                'Xác nhận hoàn thành 100% nhiệm vụ.',
+                false,
+                $confirmDate
             );
         });
 

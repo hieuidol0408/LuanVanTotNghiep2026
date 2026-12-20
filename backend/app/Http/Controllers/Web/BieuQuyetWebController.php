@@ -93,6 +93,7 @@ class BieuQuyetWebController extends Controller
 
         $meetings = PhienHop::with('taiLieu')->orderBy('MaPhienHop', 'asc')->get();
         $agendaItems = ChuongTrinhHop::with(['phienHop.taiLieu', 'hoSoTrinh'])
+            ->whereHas('phienHop', fn ($q) => $q->notEnded())
             ->orderBy('MaPhienHop', 'asc')
             ->orderBy('ThuTu')
             ->get();
@@ -163,7 +164,11 @@ class BieuQuyetWebController extends Controller
             'files.*.max' => 'Dung lượng mỗi tệp không được vượt quá 20MB.',
         ]);
 
-        $agenda = ChuongTrinhHop::findOrFail($validated['MaChuongTrinh']);
+        $agenda = ChuongTrinhHop::with('phienHop')->findOrFail($validated['MaChuongTrinh']);
+        if (! $agenda->phienHop || $agenda->phienHop->isClosedOrCancelled()) {
+            $closedMsg = 'Phiên họp đã kết thúc hoặc đã hủy, không thể tạo thêm nội dung biểu quyết.';
+            return back()->withInput()->withErrors(['MaChuongTrinh' => $closedMsg])->with('error', $closedMsg);
+        }
         if ($docScopeError = $this->validateMeetingScopedDocIds((int) $agenda->MaPhienHop, (array) ($validated['meeting_doc_ids'] ?? []))) {
             return back()->withInput()->withErrors(['meeting_doc_ids' => $docScopeError])->with('error', $docScopeError);
         }
@@ -333,9 +338,14 @@ class BieuQuyetWebController extends Controller
 
         $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop.thamDu.thanhVienHdt')->findOrFail($id);
 
-        // Chốt chặn túc số phiên họp: phải có >= 2/3 thành viên chính thức có quyền biểu quyết có mặt mới được mở cổng biểu quyết
+        // Chốt chặn phiên họp đã kết thúc/hủy: không được mở cổng biểu quyết nữa
         $meeting = $vote->chuongTrinhHop?->phienHop;
-        $quorum = $meeting?->calculateQuorum();
+        if (! $meeting || $meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể mở cổng biểu quyết.');
+        }
+
+        // Chốt chặn túc số phiên họp: phải có >= 2/3 thành viên chính thức có quyền biểu quyết có mặt mới được mở cổng biểu quyết
+        $quorum = $meeting->calculateQuorum();
         if (! $quorum || ! $quorum['is_valid']) {
             $present = $quorum['present_count'] ?? 0;
             $total = $quorum['total_count'] ?? 0;
@@ -479,7 +489,10 @@ class BieuQuyetWebController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::findOrFail($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->findOrFail($id);
+        if ($vote->chuongTrinhHop?->phienHop?->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể gỡ tài liệu biểu quyết.');
+        }
         $vote->update(['TrangThai' => 'Đã ẩn']);
         $vote->delete();
 
@@ -532,6 +545,9 @@ class BieuQuyetWebController extends Controller
         $meeting = $vote->chuongTrinhHop?->phienHop;
         if (! $meeting) {
             return back()->with('error', 'Không tìm thấy phiên họp liên kết.');
+        }
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể thực hiện biểu quyết.');
         }
 
         $attendance = ThamDu::where('MaPhienHop', $meeting->MaPhienHop)
@@ -622,6 +638,11 @@ class BieuQuyetWebController extends Controller
             'NgayUyQuyen.required' => 'Vui lòng chọn ngày lập văn bản ủy quyền.',
         ]);
 
+        $meeting = PhienHop::findOrFail($validated['MaPhienHop']);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->withInput()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể đăng ký ủy quyền biểu quyết.');
+        }
+
         $taiLieuPath = null;
         if ($request->hasFile('file')) {
             $uploaded = $request->file('file');
@@ -652,7 +673,10 @@ class BieuQuyetWebController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop')->findOrFail($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->findOrFail($id);
+        if ($vote->chuongTrinhHop?->phienHop?->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể đính kèm thêm tài liệu biểu quyết.');
+        }
 
         $validated = $request->validate([
             'file' => ['required_without_all:files,meeting_doc_ids', 'nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
@@ -711,7 +735,10 @@ class BieuQuyetWebController extends Controller
             return $deny;
         }
 
-        $vote = NoiDungBieuQuyet::findOrFail($id);
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->findOrFail($id);
+        if ($vote->chuongTrinhHop?->phienHop?->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể gỡ tài liệu biểu quyết.');
+        }
 
         DB::transaction(function () use ($vote, $docId) {
             $vote->taiLieu()->detach($docId);

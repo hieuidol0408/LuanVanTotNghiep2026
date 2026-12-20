@@ -60,7 +60,9 @@ class VotingApiTest extends TestCase
     public function test_secretary_can_open_voting(): void
     {
         $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->first();
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')
+            ->whereHas('chuongTrinhHop.phienHop', fn ($q) => $q->notEnded())
+            ->first();
         $this->assertNotNull($vote);
 
         // Đảm bảo phiên họp đạt túc số >= 2/3 thành viên chính thức có mặt trước khi mở cổng biểu quyết

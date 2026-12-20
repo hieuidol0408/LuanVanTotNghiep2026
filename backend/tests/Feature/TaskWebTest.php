@@ -624,4 +624,61 @@ class TaskWebTest extends TestCase
             ->assertSee('Khoa Công nghệ Thông tin (Đơn vị thực hiện)')
             ->assertSee('Văn phòng Hiệu trưởng STU (VP Hiệu trưởng)');
     }
+
+    /**
+     * 14. Nút "Xác nhận hoàn thành" mở modal completeTaskModal cho phép nhập Ngày xác nhận hoàn thành
+     *     (tương tự Kết thúc phiên họp) và chặn ngày sớm hơn Ngày giao nhiệm vụ.
+     */
+    public function test_complete_task_modal_accepts_custom_confirmation_date_and_validates_after_assigned_date(): void
+    {
+        $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->firstOrFail();
+        $res = NghiQuyet::fromEndedMeetings()->firstOrFail();
+        $dept = DonVi::firstOrFail();
+
+        $task = NhiemVu::create([
+            'MaNghiQuyet' => $res->MaNghiQuyet,
+            'TenNhiemVu' => 'Nhiệm vụ test modal ngày xác nhận ' . uniqid(),
+            'NoiDung' => 'Kiểm tra nhập ngày xác nhận hoàn thành qua modal.',
+            'NgayGiao' => '2026-12-10',
+            'NgayHoanThanh' => '2026-12-25',
+            'TrangThai' => 'IN_PROGRESS',
+        ]);
+        PhanCongNhiemVu::create([
+            'MaNhiemVu' => $task->MaNhiemVu,
+            'MaDonVi' => $dept->MaDonVi,
+            'VaiTroThucHien' => 'CHỦ TRÌ',
+            'TrangThaiThucHien' => 'Đang thực hiện',
+            'TenNguoiPhuTrach' => 'Trưởng đơn vị',
+        ]);
+
+        $this->actingAs($chair);
+
+        // Trang chi tiết nhiệm vụ hiển thị nút mở modal completeTaskModal và input ngày
+        $this->get(route('tasks.show', $task->MaNhiemVu))
+            ->assertOk()
+            ->assertSee('data-modal-open="completeTaskModal"', false)
+            ->assertSee('id="completeTaskModal"', false)
+            ->assertSee('name="NgayXacNhanHoanThanh"', false);
+
+        // Ngày xác nhận sớm hơn Ngày giao (2026-12-05 < 2026-12-10) -> bị chặn
+        $this->post(route('tasks.complete', $task->MaNhiemVu), [
+            'NgayXacNhanHoanThanh' => '2026-12-05',
+            '_form_modal' => 'completeTaskModal',
+        ])->assertSessionHasErrors('NgayXacNhanHoanThanh');
+
+        $this->assertSame('IN_PROGRESS', $task->fresh()->TrangThai);
+        $this->assertNull($task->fresh()->NgayXacNhanHoanThanh);
+
+        // Ngày xác nhận hợp lệ -> lưu đúng ngày, chốt COMPLETED và đồng bộ báo cáo 100%
+        $this->post(route('tasks.complete', $task->MaNhiemVu), [
+            'NgayXacNhanHoanThanh' => '2026-12-20',
+            '_form_modal' => 'completeTaskModal',
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('tasks.show', $task->MaNhiemVu));
+
+        $fresh = $task->fresh(['phanCongNhiemVu.baoCao']);
+        $this->assertSame('COMPLETED', $fresh->TrangThai);
+        $this->assertSame('2026-12-20', \Carbon\Carbon::parse($fresh->NgayXacNhanHoanThanh)->toDateString());
+        $this->assertSame(100, $fresh->currentProgress());
+    }
 }

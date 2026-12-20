@@ -528,7 +528,7 @@ class NhiemVuWebController extends Controller
     /**
      * Xác nhận hoàn thành nhiệm vụ trực tiếp (POST /tasks/{id}/complete).
      */
-    public function complete(int $id): RedirectResponse
+    public function complete(Request $request, int $id): RedirectResponse
     {
         $user = Auth::user();
         if ($user && ! in_array($user->role, ['SECRETARY', 'CHAIR', 'ADMIN'], true)) {
@@ -537,22 +537,43 @@ class NhiemVuWebController extends Controller
 
         $task = NhiemVu::findOrFail($id);
 
-        DB::transaction(function () use ($task, $user) {
+        $rules = [
+            'NgayXacNhanHoanThanh' => 'nullable|date',
+        ];
+        $messages = [
+            'NgayXacNhanHoanThanh.date' => 'Ngày xác nhận hoàn thành không đúng định dạng.',
+        ];
+        if ($task->NgayGiao) {
+            $ngayGiaoIso = \Carbon\Carbon::parse($task->NgayGiao)->toDateString();
+            $ngayGiaoLabel = \Carbon\Carbon::parse($task->NgayGiao)->format('d/m/Y');
+            $rules['NgayXacNhanHoanThanh'] .= '|after_or_equal:' . $ngayGiaoIso;
+            $messages['NgayXacNhanHoanThanh.after_or_equal'] = "Ngày xác nhận hoàn thành phải sau hoặc bằng ngày giao nhiệm vụ ({$ngayGiaoLabel}).";
+        }
+
+        $validated = $request->validate($rules, $messages);
+        $confirmDate = ! empty($validated['NgayXacNhanHoanThanh'])
+            ? \Carbon\Carbon::parse($validated['NgayXacNhanHoanThanh'])->toDateString()
+            : now()->toDateString();
+        $confirmDateLabel = \Carbon\Carbon::parse($confirmDate)->format('d/m/Y');
+
+        DB::transaction(function () use ($task, $user, $confirmDate) {
             $task->update([
                 'TrangThai' => 'COMPLETED',
-                'NgayXacNhanHoanThanh' => now()->toDateString(),
+                'NgayXacNhanHoanThanh' => $confirmDate,
             ]);
 
             $task->fresh(['phanCongNhiemVu'])->syncProgressWithReports(
                 100,
                 $user?->MaNguoiDung,
                 null,
-                'Xác nhận hoàn thành 100% nhiệm vụ.'
+                'Xác nhận hoàn thành 100% nhiệm vụ.',
+                false,
+                $confirmDate
             );
         });
 
         return redirect()->route('tasks.show', $task->MaNhiemVu)
-            ->with('success', "Đã xác nhận hoàn thành nhiệm vụ #NV-" . str_pad((string) $task->MaNhiemVu, 3, '0', STR_PAD_LEFT) . '!');
+            ->with('success', 'Đã xác nhận hoàn thành nhiệm vụ #NV-' . str_pad((string) $task->MaNhiemVu, 3, '0', STR_PAD_LEFT) . " (Ngày xác nhận: {$confirmDateLabel})!");
     }
 
     /**

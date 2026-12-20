@@ -134,6 +134,7 @@
                     ? ($meta['notes'] ?: null)
                     : (! str_starts_with(trim((string) $v->GhiChu), '{') ? $v->GhiChu : null);
                 $isOpening = in_array($v->TrangThai, ['OPENING', 'Đang mở biểu quyết', 'Đang mở']);
+                $isMeetingClosed = (bool) ($v->chuongTrinhHop?->phienHop?->isClosedOrCancelled());
             @endphp
             <tr>
                 <td style="font-weight: 700; color: var(--color-primary); white-space: nowrap;">
@@ -203,7 +204,7 @@
                 </td>
                 <td class="col-actions">
                     <div class="stu-table-actions-group">
-                        @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
+                        @if(! $isMeetingClosed && in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                             @if(! $isOpening && ! in_array($v->TrangThai, ['CLOSED', 'Đã đóng']))
                                 <form method="POST" action="{{ route('votes.open', $v->MaNoiDung) }}" style="display: inline; margin: 0;">
                                     @csrf
@@ -220,9 +221,9 @@
                                 </form>
                             @endif
                         @endif
-                        <a href="{{ route('votes.show', $v->MaNoiDung) }}" class="stu-btn {{ $isOpening ? 'stu-btn-primary' : 'stu-btn-outline' }} stu-btn-sm" title="{{ $isOpening ? 'Vào phòng bỏ phiếu trực tuyến' : 'Xem kết quả biểu quyết' }}">
+                        <a href="{{ route('votes.show', $v->MaNoiDung) }}" class="stu-btn {{ ($isOpening && ! $isMeetingClosed) ? 'stu-btn-primary' : 'stu-btn-outline' }} stu-btn-sm" title="{{ ($isOpening && ! $isMeetingClosed) ? 'Vào phòng bỏ phiếu trực tuyến' : 'Xem kết quả biểu quyết' }}">
                             <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>{{ $isOpening ? 'Bỏ phiếu' : 'Xem kết quả' }}</span>
+                            <span>{{ ($isOpening && ! $isMeetingClosed) ? 'Bỏ phiếu' : 'Xem kết quả' }}</span>
                         </a>
                         @if(in_array(strtoupper((string) $role), ['CHAIR', 'SECRETARY']))
                             <form method="POST" action="{{ route('votes.destroy', $v->MaNoiDung) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn nội dung biểu quyết này khỏi giao diện? (Dữ liệu vẫn được bảo toàn trong hệ thống)');">

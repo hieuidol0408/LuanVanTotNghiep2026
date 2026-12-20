@@ -710,15 +710,38 @@ class PhienHopWebController extends Controller
             $endDateTime = now()->format('Y-m-d H:i:s');
         }
 
-        // Cập nhật trạng thái Đã kết thúc + ghi ThoiGianKetThuc để mở khóa chức năng tạo Nghị quyết cho phiên họp này
-        $meeting->update([
-            'TrangThai' => 'Đã kết thúc',
-            'ThoiGianKetThuc' => $endDateTime,
-        ]);
+        // Cập nhật trạng thái Đã kết thúc + ghi ThoiGianKetThuc + tự động đóng mọi cổng biểu quyết đang mở của phiên này
+        $autoClosedVotes = DB::transaction(function () use ($meeting, $endDateTime) {
+            $meeting->update([
+                'TrangThai' => 'Đã kết thúc',
+                'ThoiGianKetThuc' => $endDateTime,
+            ]);
+
+            $openVotes = NoiDungBieuQuyet::with(['chuongTrinhHop.phienHop.thamDu.thanhVienHdt', 'ketQuaBieuQuyet'])
+                ->whereHas('chuongTrinhHop', fn ($q) => $q->where('MaPhienHop', $meeting->MaPhienHop))
+                ->whereIn('TrangThai', ['OPENING', 'Đang mở biểu quyết', 'Đang mở'])
+                ->get();
+
+            foreach ($openVotes as $openVote) {
+                $stats = $openVote->calculateStats();
+                $finalResult = ($stats['is_tied'] && $stats['tie_decision'] === null)
+                    ? 'Chờ quyết định'
+                    : ($stats['is_passed'] ? 'Đã thông qua' : 'Không thông qua');
+
+                $openVote->update([
+                    'TrangThai' => 'Đã đóng',
+                    'ThoiGianDong' => $endDateTime,
+                    'KetQua' => $finalResult,
+                ]);
+            }
+
+            return $openVotes->count();
+        });
 
         $formattedEnd = date('H:i d/m/Y', strtotime($endDateTime));
+        $voteNote = $autoClosedVotes > 0 ? " Đồng thời đã tự động đóng {$autoClosedVotes} cổng biểu quyết đang mở." : '';
         return redirect()->route('meetings.show', $meeting->MaPhienHop)
-            ->with('success', "Đã chốt kết thúc phiên họp #{$meeting->MaPhienHop} lúc {$formattedEnd}. Từ thời điểm này có thể lập Nghị quyết phiên họp.");
+            ->with('success', "Đã chốt kết thúc phiên họp #{$meeting->MaPhienHop} lúc {$formattedEnd}.{$voteNote} Từ thời điểm này có thể lập Nghị quyết phiên họp.");
     }
 
     /**

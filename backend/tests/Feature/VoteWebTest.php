@@ -70,7 +70,9 @@ class VoteWebTest extends TestCase
         $chair = User::where('email', 'chutich_hdt@stu.edu.vn')->first();
         $this->actingAs($chair);
 
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')
+            ->whereHas('chuongTrinhHop.phienHop', fn ($q) => $q->notEnded())
+            ->first();
         if (! $vote) {
             $this->markTestSkipped('Chưa có nội dung biểu quyết.');
         }
@@ -113,7 +115,9 @@ class VoteWebTest extends TestCase
      */
     public function test_votes_cast_direct_vote_successfully(): void
     {
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')
+            ->whereHas('chuongTrinhHop.phienHop', fn ($q) => $q->notEnded())
+            ->first();
         if (! $vote) {
             $this->markTestSkipped('Chưa có nội dung biểu quyết.');
         }
@@ -176,7 +180,9 @@ class VoteWebTest extends TestCase
      */
     public function test_votes_prevents_duplicate_direct_vote(): void
     {
-        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')->first();
+        $vote = NoiDungBieuQuyet::with('chuongTrinhHop.phienHop')
+            ->whereHas('chuongTrinhHop.phienHop', fn ($q) => $q->notEnded())
+            ->first();
         if (! $vote) {
             $this->markTestSkipped('Chưa có nội dung biểu quyết.');
         }
@@ -533,5 +539,133 @@ class VoteWebTest extends TestCase
             ->assertOk()
             ->assertSee('Đạt túc số')
             ->assertSee('2 / 3');
+    }
+
+    /**
+     * 11. Phiên họp đã kết thúc (hoặc hủy) -> chặn tạo mới, mở cổng, bỏ phiếu, đăng ký ủy quyền,
+     *     ẩn toàn bộ nút thao tác biểu quyết và tự động đóng cổng biểu quyết đang mở khi chốt kết thúc phiên họp.
+     */
+    public function test_ended_meeting_blocks_all_voting_actions_and_auto_closes_open_votes(): void
+    {
+        $secretary = User::where('email', 'thuky_hdt@stu.edu.vn')->firstOrFail();
+        $members = ThanhVienHdt::where(fn ($q) => $q->whereNull('CoQuyenBieuQuyet')->orWhere('CoQuyenBieuQuyet', 1))
+            ->take(2)
+            ->get();
+        $this->assertCount(2, $members);
+
+        $meeting = PhienHop::create([
+            'TenPhienHop' => 'Phiên họp test khóa biểu quyết ' . uniqid(),
+            'NgayHop' => now()->toDateString(),
+            'ThoiGianBatDau' => now()->subHour()->format('Y-m-d H:i:s'),
+            'ThoiGianKetThuc' => null,
+            'DiaDiem' => 'Phòng họp A2',
+            'HinhThuc' => 'Trực tiếp',
+            'TrangThai' => 'Đang diễn ra',
+            'MaNguoiDung' => $secretary->MaNguoiDung,
+        ]);
+
+        foreach ($members as $member) {
+            ThamDu::create([
+                'MaPhienHop' => $meeting->MaPhienHop,
+                'MaThanhVien' => $member->MaThanhVien,
+                'TrangThaiThamDu' => 'Có mặt',
+            ]);
+        }
+
+        $agenda = \App\Models\ChuongTrinhHop::create([
+            'MaPhienHop' => $meeting->MaPhienHop,
+            'NoiDung' => 'Nội dung test khóa biểu quyết khi kết thúc phiên',
+            'ThuTu' => 1,
+            'TrangThai' => 'Chờ xem xét',
+        ]);
+
+        $pendingVote = NoiDungBieuQuyet::create([
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Biểu quyết chưa mở trước khi đóng phiên ' . uniqid(),
+            'TrangThai' => 'Chưa mở',
+            'GhiChu' => json_encode(['voting_type' => 'SECRET', 'pass_threshold' => 50], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        $openingVote = NoiDungBieuQuyet::create([
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Biểu quyết đang mở khi đóng phiên ' . uniqid(),
+            'TrangThai' => 'Đang mở biểu quyết',
+            'ThoiGianMo' => now()->subMinutes(15),
+            'GhiChu' => json_encode(['voting_type' => 'SECRET', 'pass_threshold' => 50], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        $this->actingAs($secretary);
+
+        // Chốt kết thúc phiên họp -> tự động đóng luôn cổng biểu quyết đang mở
+        $this->post(route('meetings.end', $meeting->MaPhienHop), [
+            'GioKetThuc' => now()->format('H:i'),
+        ])->assertRedirect(route('meetings.show', $meeting->MaPhienHop))
+            ->assertSessionHas('success');
+
+        $this->assertTrue($meeting->fresh()->isClosedOrCancelled());
+        $this->assertSame('Đã đóng', $openingVote->fresh()->TrangThai);
+        $this->assertNotNull($openingVote->fresh()->ThoiGianDong);
+
+        // Tab 6 phiên họp & trang chi tiết biểu quyết đều ẩn nút tạo/mở/ủy quyền
+        $this->get(route('meetings.show', ['id' => $meeting->MaPhienHop, 'tab' => 'voting']))
+            ->assertOk()
+            ->assertDontSee('data-modal-open="addVotingModal"', false)
+            ->assertSee('Phiên họp đã kết thúc hoặc đã hủy');
+
+        $this->get(route('votes.show', $pendingVote->MaNoiDung))
+            ->assertOk()
+            ->assertDontSee('Mở cổng biểu quyết')
+            ->assertDontSee('Ủy quyền (BR-04)')
+            ->assertSee('Phiên họp đã kết thúc');
+
+        // Backend chặn tạo mới biểu quyết cho phiên họp đã kết thúc
+        $this->post(route('votes.store'), [
+            'MaChuongTrinh' => $agenda->MaChuongTrinh,
+            'NoiDung' => 'Cố tình tạo biểu quyết sau khi đóng phiên ' . uniqid(),
+        ])->assertSessionHasErrors('MaChuongTrinh');
+
+        // Backend chặn mở cổng biểu quyết của phiên họp đã kết thúc
+        $this->post(route('votes.open', $pendingVote->MaNoiDung))
+            ->assertSessionHas('error');
+        $this->assertSame('Chưa mở', $pendingVote->fresh()->TrangThai);
+
+        // Backend chặn bỏ phiếu kể cả khi bản ghi bị ép OPEN trong DB
+        $pendingVote->update(['TrangThai' => 'Đang mở biểu quyết']);
+        $voter = User::findOrFail($members[0]->MaNguoiDung);
+        $this->actingAs($voter)
+            ->post(route('votes.vote', $pendingVote->MaNoiDung), [
+                'choice' => 'Tán thành',
+            ])->assertSessionHas('error');
+        $this->assertSame(0, DB::table('ket_qua_bieu_quyet')->where('MaNoiDung', $pendingVote->MaNoiDung)->count());
+
+        // Backend chặn đăng ký ủy quyền trên phiên họp đã kết thúc
+        $this->actingAs($secretary)
+            ->post(route('votes.delegations.store'), [
+                'MaPhienHop' => $meeting->MaPhienHop,
+                'MaThanhVienUyQuyen' => $members[0]->MaThanhVien,
+                'MaThanhVienNhanUyQuyen' => $members[1]->MaThanhVien,
+                'PhamViUyQuyen' => 'Ủy quyền sau đóng phiên',
+                'NgayUyQuyen' => now()->toDateString(),
+            ])->assertSessionHas('error');
+
+        // Kiểm tra API trả 422 khi thao tác trên phiên họp đã kết thúc
+        \Laravel\Sanctum\Sanctum::actingAs($secretary);
+        $this->postJson("/api/v1/meetings/{$meeting->MaPhienHop}/votings", [
+            'agenda_id' => $agenda->MaChuongTrinh,
+            'title' => 'API tạo biểu quyết sau đóng phiên ' . uniqid(),
+        ])->assertStatus(422);
+
+        $this->postJson("/api/v1/votings/{$pendingVote->MaNoiDung}/open")
+            ->assertStatus(422);
+
+        \Laravel\Sanctum\Sanctum::actingAs($voter);
+        $this->postJson("/api/v1/votings/{$pendingVote->MaNoiDung}/vote", [
+            'choice' => 'Tán thành',
+        ])->assertStatus(422);
+
+        $this->postJson("/api/v1/meetings/{$meeting->MaPhienHop}/authorizations", [
+            'authorizer_member_id' => $members[0]->MaThanhVien,
+            'authorized_member_id' => $members[1]->MaThanhVien,
+        ])->assertStatus(422);
     }
 }
