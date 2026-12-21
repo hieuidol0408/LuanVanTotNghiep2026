@@ -3,10 +3,12 @@
 namespace App\Models;
 
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * Model Phiên họp — Đại diện cho bảng `phien_hop` (khóa chính: MaPhienHop).
@@ -21,6 +23,14 @@ class PhienHop extends Model
 
     public const ENDED_STATUSES = ['COMPLETED', 'Đã kết thúc'];
 
+    public const CANCELLED_OR_HIDDEN_STATUSES = ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'];
+
+    /** Khoảng đệm chuyển tiếp tối thiểu giữa 2 phiên họp (phút) — Lớp 1 BR-08 */
+    public const SCHEDULE_BUFFER_MINUTES = 30;
+
+    /** Thời lượng dự kiến mặc định khi chưa chỉ định giờ kết thúc dự kiến (phút) */
+    public const DEFAULT_DURATION_MINUTES = 120;
+
     protected $table = 'phien_hop';
     protected $primaryKey = 'MaPhienHop';
     public $timestamps = false;
@@ -28,6 +38,7 @@ class PhienHop extends Model
     protected $fillable = [
         'TenPhienHop',
         'ThoiGianBatDau',
+        'ThoiGianKetThucDuKien',
         'ThoiGianKetThuc',
         'NgayHop',
         'DiaDiem',
@@ -39,6 +50,7 @@ class PhienHop extends Model
 
     protected $casts = [
         'ThoiGianBatDau' => 'datetime',
+        'ThoiGianKetThucDuKien' => 'datetime',
         'ThoiGianKetThuc' => 'datetime',
         'NgayHop' => 'date',
     ];
@@ -221,5 +233,201 @@ class PhienHop extends Model
         return $query->notEnded()
             ->whereNotNull('NgayHop')
             ->whereDate('NgayHop', '<', now()->toDateString());
+    }
+
+    /**
+     * Giờ kết thúc dự kiến (ưu tiên cột ThoiGianKetThucDuKien, fallback +2 giờ từ ThoiGianBatDau).
+     */
+    public function plannedEndTime(): ?Carbon
+    {
+        if ($this->ThoiGianKetThucDuKien) {
+            return Carbon::parse($this->ThoiGianKetThucDuKien);
+        }
+
+        if ($this->ThoiGianBatDau) {
+            return Carbon::parse($this->ThoiGianBatDau)->addMinutes(self::DEFAULT_DURATION_MINUTES);
+        }
+
+        return null;
+    }
+
+    /**
+     * Mốc kết thúc hiệu lực của phiên họp phục vụ chống xung đột 3 lớp (BR-08):
+     * - Đã kết thúc thật -> lấy ThoiGianKetThuc.
+     * - Chưa kết thúc -> lấy max(ThoiGianKetThucDuKien / +2h, NOW nếu phiên đang họp lố trong ngày hôm nay).
+     */
+    public function effectiveEndTime(?Carbon $now = null): ?Carbon
+    {
+        if ($this->ThoiGianKetThuc) {
+            return Carbon::parse($this->ThoiGianKetThuc);
+        }
+
+        $plannedEnd = $this->plannedEndTime();
+        if (! $plannedEnd) {
+            return null;
+        }
+
+        $now = $now ? $now->copy() : now();
+        $start = $this->ThoiGianBatDau ? Carbon::parse($this->ThoiGianBatDau) : null;
+
+        // [Lớp 2] Nếu phiên đang diễn ra trong ngày hôm nay (đã bắt đầu, chưa kết thúc/chưa hủy) mà lố giờ dự kiến
+        // -> tự động trượt mốc bận theo thời điểm hiện tại NOW() để chặn đặt sát nút ngay lúc đang họp lố.
+        if (
+            ! $this->isClosedOrCancelled()
+            && $start
+            && $start->isSameDay($now)
+            && $start->lte($now)
+            && $now->gt($plannedEnd)
+        ) {
+            return $now;
+        }
+
+        return $plannedEnd;
+    }
+
+    /**
+     * Kiểm tra phiên họp có đang họp lố quá giờ kết thúc dự kiến trong ngày hôm nay mà chưa bấm Kết thúc hay không.
+     */
+    public function isOverrunningToday(?Carbon $now = null): bool
+    {
+        if ($this->isClosedOrCancelled() || $this->ThoiGianKetThuc !== null) {
+            return false;
+        }
+
+        $now = $now ? $now->copy() : now();
+        $start = $this->ThoiGianBatDau ? Carbon::parse($this->ThoiGianBatDau) : null;
+        $plannedEnd = $this->plannedEndTime();
+
+        return (bool) ($start && $plannedEnd && $start->isSameDay($now) && $start->lte($now) && $now->gt($plannedEnd));
+    }
+
+    /**
+     * [BR-08 Chuẩn 3 lớp - Lớp 1 & Lớp 2] Tìm phiên họp xung đột thời gian hoặc vi phạm khoảng đệm 30 phút.
+     *
+     * @return array{
+     *   meeting: self,
+     *   reason: string,
+     *   is_overrunning: bool,
+     *   message: string
+     * }|null
+     */
+    public static function findScheduleConflict(
+        Carbon $candidateStart,
+        Carbon $candidatePlannedEnd,
+        ?int $excludeMeetingId = null,
+        ?Carbon $now = null
+    ): ?array {
+        $now = $now ? $now->copy() : now();
+        $buffer = self::SCHEDULE_BUFFER_MINUTES;
+
+        $query = static::whereNotIn('TrangThai', self::CANCELLED_OR_HIDDEN_STATUSES)
+            ->whereNotNull('ThoiGianBatDau');
+
+        if ($excludeMeetingId !== null) {
+            $query->where('MaPhienHop', '!=', $excludeMeetingId);
+        }
+
+        // Lọc sơ bộ trong vòng +-1 ngày quanh ngày họp dự kiến để truy vấn gọn và chính xác qua mốc nửa đêm
+        $query->whereBetween('ThoiGianBatDau', [
+            $candidateStart->copy()->subDay()->startOfDay(),
+            $candidatePlannedEnd->copy()->addDay()->endOfDay(),
+        ]);
+
+        foreach ($query->orderBy('ThoiGianBatDau')->get() as $existing) {
+            $existingStart = Carbon::parse($existing->ThoiGianBatDau);
+            $existingEffectiveEnd = $existing->effectiveEndTime($now);
+            if (! $existingEffectiveEnd) {
+                continue;
+            }
+
+            $existingEndWithBuffer = $existingEffectiveEnd->copy()->addMinutes($buffer);
+            $candidateEndWithBuffer = $candidatePlannedEnd->copy()->addMinutes($buffer);
+
+            // Công thức kiểm tra chồng lấn kèm khoảng đệm 30 phút chuyển tiếp giữa 2 phiên
+            $violatesWithBuffer = $existingStart->lt($candidateEndWithBuffer)
+                && $existingEndWithBuffer->gt($candidateStart);
+
+            if (! $violatesWithBuffer) {
+                continue;
+            }
+
+            $isDirectOverlap = $existingStart->lt($candidatePlannedEnd)
+                && $existingEffectiveEnd->gt($candidateStart);
+            $isOverrunning = $existing->isOverrunningToday($now);
+
+            $startStr = $existingStart->format('H:i');
+            $endStr = $existingEffectiveEnd->format('H:i');
+            $dateStr = $existingStart->format('d/m/Y');
+
+            if ($isOverrunning) {
+                $safeFrom = $existingEndWithBuffer->format('H:i');
+                $plannedStr = $existing->plannedEndTime()?->format('H:i') ?? $endStr;
+                $message = "Xung đột lịch họp (BR-08): Phiên họp \"{$existing->TenPhienHop}\" (bắt đầu {$startStr}, dự kiến kết thúc {$plannedStr} ngày {$dateStr}) hiện đang họp quá giờ dự kiến và chưa bấm kết thúc. Vui lòng chọn giờ bắt đầu từ {$safeFrom} trở đi hoặc chốt kết thúc phiên họp trước.";
+                $reason = 'overrunning';
+            } elseif ($isDirectOverlap) {
+                $endLabel = $existing->ThoiGianKetThuc ? $endStr : "dự kiến {$endStr}";
+                $message = "Xung đột lịch họp (BR-08): Đã có phiên họp \"{$existing->TenPhienHop}\" diễn ra từ {$startStr} đến {$endLabel} ngày {$dateStr}. Thư ký và Hội đồng trường không thể tham gia 2 cuộc họp trùng thời gian.";
+                $reason = 'overlap';
+            } else {
+                $endLabel = $existing->ThoiGianKetThuc ? $endStr : "dự kiến {$endStr}";
+                $message = "Xung đột khoảng đệm lịch họp (BR-08): Phiên họp \"{$existing->TenPhienHop}\" diễn ra từ {$startStr} đến {$endLabel} ngày {$dateStr}. Hai phiên họp cần cách nhau tối thiểu {$buffer} phút chuyển tiếp để chốt kiểm phiếu và chuẩn bị phiên tiếp theo.";
+                $reason = 'buffer';
+            }
+
+            return [
+                'meeting' => $existing,
+                'reason' => $reason,
+                'is_overrunning' => $isOverrunning,
+                'message' => $message,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * [Lớp 3] Tìm các phiên họp sắp diễn ra bị lấn giờ hoặc vi phạm khoảng đệm 30 phút
+     * khi phiên họp hiện tại kết thúc thực tế muộn hơn dự kiến.
+     *
+     * @return Collection<int, self>
+     */
+    public function findOverlappedUpcomingMeetings(Carbon $actualEnd): Collection
+    {
+        $cutoff = $actualEnd->copy()->addMinutes(self::SCHEDULE_BUFFER_MINUTES);
+        $meetingStart = $this->ThoiGianBatDau ? Carbon::parse($this->ThoiGianBatDau) : $actualEnd->copy()->startOfDay();
+
+        return static::notEnded()
+            ->where('MaPhienHop', '!=', $this->MaPhienHop)
+            ->whereNotNull('ThoiGianBatDau')
+            ->where('ThoiGianBatDau', '>=', $meetingStart)
+            ->where('ThoiGianBatDau', '<', $cutoff)
+            ->orderBy('ThoiGianBatDau')
+            ->get();
+    }
+
+    /**
+     * Tự động đóng và chốt kết quả toàn bộ cổng biểu quyết đang mở thuộc phiên họp này.
+     */
+    public function closeOpenVotes(string $endDateTime): int
+    {
+        $openVotes = NoiDungBieuQuyet::with(['chuongTrinhHop.phienHop.thamDu.thanhVienHdt', 'ketQuaBieuQuyet'])
+            ->whereHas('chuongTrinhHop', fn ($q) => $q->where('MaPhienHop', $this->MaPhienHop))
+            ->whereIn('TrangThai', ['OPENING', 'Đang mở biểu quyết', 'Đang mở'])
+            ->get();
+
+        foreach ($openVotes as $openVote) {
+            $stats = $openVote->calculateStats();
+            $finalResult = ($stats['is_tied'] && $stats['tie_decision'] === null)
+                ? 'Chờ quyết định'
+                : ($stats['is_passed'] ? 'Đã thông qua' : 'Không thông qua');
+
+            $openVote->update([
+                'TrangThai' => 'Đã đóng',
+                'ThoiGianDong' => $endDateTime,
+                'KetQua' => $finalResult,
+            ]);
+        }
+
+        return $openVotes->count();
     }
 }

@@ -26,7 +26,7 @@
         <h1>{{ $meeting->TenPhienHop }}</h1>
         <p style="display: flex; align-items: center; gap: var(--space-4); margin-top: 6px; flex-wrap: wrap;">
             <span>📅 Ngày: <strong>{{ $meeting->NgayHop ? date('d/m/Y', strtotime($meeting->NgayHop)) : '' }}</strong></span>
-            <span>⏰ Giờ: <strong>{{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '' }} - {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : 'Chưa kết thúc' }}</strong></span>
+            <span>⏰ Giờ: <strong>{{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '' }} - {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : ($meeting->ThoiGianKetThucDuKien ? date('H:i', strtotime($meeting->ThoiGianKetThucDuKien)) . ' (dự kiến · Chưa kết thúc)' : 'Chưa kết thúc') }}</strong></span>
             <span>📍 Địa điểm: <strong>{{ $meeting->DiaDiem }}</strong> ({{ $meeting->HinhThuc }})</span>
             <span>👤 Người tạo: <strong>{{ $meeting->nguoiDung?->HoTen ?? 'ThS. Nguyễn Thị Thư Ký' }}</strong> (ID: #{{ $meeting->MaNguoiDung ?? 3 }})</span>
         </p>
@@ -49,6 +49,31 @@
         </x-nut-bam>
     </div>
 </div>
+
+@if(session('schedule_overrun_conflicts'))
+    <div style="margin-bottom: var(--space-4); padding: 14px 18px; border-radius: 10px; border: 1px solid #fecaca; border-left: 4px solid #dc2626; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.5;">
+        <div style="font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+            <i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i>
+            <span>Cảnh báo lấn lịch phiên họp kế tiếp (Lớp 3 BR-08)</span>
+        </div>
+        <div style="margin-bottom: 10px;">
+            Phiên họp vừa kết thúc thực tế muộn hơn dự kiến và đang lấn giờ (hoặc chưa đủ 30 phút đệm) sang các phiên họp sau. Vui lòng dời giờ bắt đầu của phiên kế tiếp:
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            @foreach(session('schedule_overrun_conflicts') as $ov)
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #ffffff; border: 1px solid #fca5a5; border-radius: 8px; padding: 8px 12px;">
+                    <div>
+                        <strong>Phiên #{{ $ov['id'] }}: {{ $ov['name'] }}</strong>
+                        <span style="color: #7f1d1d;"> — Đang đặt lúc <strong>{{ $ov['start'] }}</strong> ngày {{ $ov['date'] }} (nên dời sang từ <strong>{{ $ov['suggested_start'] }}</strong> trở đi).</span>
+                    </div>
+                    <a href="{{ $ov['edit_url'] }}" class="stu-btn stu-btn-danger stu-btn-sm" style="white-space: nowrap;">
+                        Dời lịch Phiên #{{ $ov['id'] }} ngay &rarr;
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </div>
+@endif
 
 <!-- HỆ THỐNG 7 TABS NGHIỆP VỤ CHUYÊN SÂU -->
 @php
@@ -85,7 +110,19 @@
                     </tr>
                     <tr>
                         <td style="color: var(--color-text-muted); font-weight: 500;">Khung thời gian:</td>
-                        <td>{{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '' }} - {{ $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : 'Chưa kết thúc' }}</td>
+                        <td>
+                            {{ $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '' }} -
+                            @if($meeting->ThoiGianKetThuc)
+                                <strong>{{ date('H:i', strtotime($meeting->ThoiGianKetThuc)) }}</strong>
+                                @if($meeting->ThoiGianKetThucDuKien)
+                                    <span style="font-size: 12px; color: var(--color-text-muted);">(Dự kiến: {{ date('H:i', strtotime($meeting->ThoiGianKetThucDuKien)) }})</span>
+                                @endif
+                            @elseif($meeting->ThoiGianKetThucDuKien)
+                                {{ date('H:i', strtotime($meeting->ThoiGianKetThucDuKien)) }} <span style="font-size: 12px; color: var(--color-text-muted);">(dự kiến · Chưa kết thúc)</span>
+                            @else
+                                Chưa kết thúc
+                            @endif
+                        </td>
                     </tr>
                     <tr>
                         <td style="color: var(--color-text-muted); font-weight: 500;">Địa điểm:</td>
@@ -1470,7 +1507,7 @@
                 <input type="text" name="TenPhienHop" value="{{ old('TenPhienHop', $meeting->TenPhienHop) }}" class="stu-form-control" required minlength="5">
             </div>
 
-            <div class="stu-grid {{ $meeting->isEnded() ? 'stu-grid-cols-3' : 'stu-grid-cols-2' }} stu-gap-3 stu-mb-4">
+            <div class="stu-grid {{ $meeting->isEnded() ? 'stu-grid-cols-2' : 'stu-grid-cols-3' }} stu-gap-3 stu-mb-4">
                 <div class="stu-form-group" style="margin-bottom: 0;">
                     <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">Ngày tổ chức họp <span style="color: var(--color-danger);">*</span></label>
                     <input type="date" name="NgayHop" value="{{ old('NgayHop', $meeting->NgayHop ? date('Y-m-d', strtotime($meeting->NgayHop)) : '') }}" class="stu-form-control" required>
@@ -1479,9 +1516,13 @@
                     <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">Giờ bắt đầu <span style="color: var(--color-danger);">*</span></label>
                     <input type="time" name="GioBatDau" value="{{ old('GioBatDau', $meeting->ThoiGianBatDau ? date('H:i', strtotime($meeting->ThoiGianBatDau)) : '08:30') }}" class="stu-form-control" required>
                 </div>
+                <div class="stu-form-group" style="margin-bottom: 0;">
+                    <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">Giờ kết thúc dự kiến</label>
+                    <input type="time" name="GioKetThucDuKien" value="{{ old('GioKetThucDuKien', $meeting->plannedEndTime()?->format('H:i') ?? '') }}" class="stu-form-control">
+                </div>
                 @if($meeting->isEnded())
                     <div class="stu-form-group" style="margin-bottom: 0;">
-                        <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">Giờ kết thúc (Đã kết thúc)</label>
+                        <label class="stu-form-label" style="font-weight: 700; font-size: 13px;">Giờ kết thúc thực tế (Đã kết thúc)</label>
                         <input type="time" name="GioKetThuc" value="{{ old('GioKetThuc', $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '') }}" class="stu-form-control">
                     </div>
                 @endif

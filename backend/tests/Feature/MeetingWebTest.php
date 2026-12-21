@@ -230,7 +230,7 @@ class MeetingWebTest extends TestCase
             'TenPhienHop' => 'Phiên họp kiểm thử xung đột trùng lịch',
             'NgayHop' => $testDate,
             'GioBatDau' => '10:15',
-            'GioKetThuc' => '11:00',
+            'GioKetThucDuKien' => '11:00',
             'DiaDiem' => 'Phòng họp B',
             'HinhThuc' => 'IN_PERSON',
             'member_ids' => $memberIds,
@@ -238,18 +238,42 @@ class MeetingWebTest extends TestCase
 
         $response->assertSessionHasErrors('GioBatDau');
 
-        // Tạo phiên họp tiếp nối hợp lệ: 10:30 - 11:30 (không giao nhau)
+        // Tạo phiên họp quá sát (chỉ cách 10 phút < đệm 30 phút): 10:40 -> bị chặn theo Lớp 1 BR-08
+        $responseTooClose = $this->post(route('meetings.store'), [
+            'TenPhienHop' => 'Phiên họp kiểm thử thiếu đệm 30 phút',
+            'NgayHop' => $testDate,
+            'GioBatDau' => '10:40',
+            'GioKetThucDuKien' => '12:00',
+            'DiaDiem' => 'Phòng họp A',
+            'HinhThuc' => 'IN_PERSON',
+            'member_ids' => $memberIds,
+        ]);
+
+        $responseTooClose->assertSessionHasErrors('GioBatDau');
+
+        // Tạo phiên họp tiếp nối hợp lệ cách đủ 30 phút đệm: 11:00 - 12:30
         $responseValid = $this->post(route('meetings.store'), [
             'TenPhienHop' => 'Phiên họp tiếp nối hợp lệ',
             'NgayHop' => $testDate,
-            'GioBatDau' => '10:30',
-            'GioKetThuc' => '11:30',
+            'GioBatDau' => '11:00',
+            'GioKetThucDuKien' => '12:30',
             'DiaDiem' => 'Phòng họp A',
             'HinhThuc' => 'IN_PERSON',
             'member_ids' => $memberIds,
         ]);
 
         $responseValid->assertSessionHasNoErrors();
+
+        // Kiểm thử Lớp 3: Phiên họp 1 kết thúc thực tế muộn lấn sang Phiên họp 2 (11:15 > 11:00)
+        // -> Vẫn cho chốt kết thúc thật và trả cảnh báo schedule_overrun_conflicts
+        $meeting1->update(['ThoiGianKetThuc' => null]);
+        $endOverrunRes = $this->post(route('meetings.end', $meeting1->MaPhienHop), [
+            'GioKetThuc' => '11:15',
+        ]);
+        $endOverrunRes->assertRedirect(route('meetings.show', $meeting1->MaPhienHop))
+            ->assertSessionHas('success')
+            ->assertSessionHas('warning')
+            ->assertSessionHas('schedule_overrun_conflicts');
 
         // Dọn dẹp dữ liệu test
         PhienHop::where('NgayHop', $testDate)->delete();

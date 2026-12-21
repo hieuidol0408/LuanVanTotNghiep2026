@@ -54,7 +54,7 @@
         />
         <div id="editTitleError" class="stu-form-error" style="display: none; margin-top: -12px; margin-bottom: 12px;"></div>
 
-        <div class="stu-grid stu-grid-cols-3">
+        <div class="stu-grid {{ $meeting->isEnded() ? 'stu-grid-cols-2' : 'stu-grid-cols-3' }}">
             <!-- Ngày họp -->
             <x-bieu-mau.o-nhap 
                 type="date" 
@@ -75,16 +75,27 @@
                 required 
             />
 
-            <!-- Giờ kết thúc -->
+            <!-- Giờ kết thúc dự kiến -->
             <x-bieu-mau.o-nhap 
                 type="time" 
-                name="GioKetThuc" 
-                id="editGioKetThuc"
-                label="Giờ kết thúc (Có thể cập nhật lại)" 
-                value="{{ old('GioKetThuc', $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '11:30') }}" 
-                required 
-                hint="Cho phép cập nhật khi họp trễ hơn dự kiến (> Giờ bắt đầu)"
+                name="GioKetThucDuKien" 
+                id="editGioKetThucDuKien"
+                label="Giờ kết thúc dự kiến" 
+                value="{{ old('GioKetThucDuKien', $meeting->plannedEndTime()?->format('H:i') ?? '') }}" 
+                hint="Dùng giữ lịch & cách phiên kế tiếp ≥ 30 phút (> Giờ bắt đầu)"
             />
+
+            @if($meeting->isEnded())
+                <!-- Giờ kết thúc thực tế -->
+                <x-bieu-mau.o-nhap 
+                    type="time" 
+                    name="GioKetThuc" 
+                    id="editGioKetThuc"
+                    label="Giờ kết thúc thực tế (Đã kết thúc)" 
+                    value="{{ old('GioKetThuc', $meeting->ThoiGianKetThuc ? date('H:i', strtotime($meeting->ThoiGianKetThuc)) : '') }}" 
+                    hint="Cho phép cập nhật giờ kết thúc thực tế (> Giờ bắt đầu)"
+                />
+            @endif
         </div>
         <div id="editTimeError" class="stu-form-error" style="display: none; margin-top: -8px; margin-bottom: 12px;"></div>
 
@@ -139,6 +150,7 @@
     document.getElementById('editMeetingForm')?.addEventListener('submit', function (e) {
         const titleEl = document.getElementById('editTenPhienHop');
         const startEl = document.getElementById('editGioBatDau');
+        const plannedEndEl = document.getElementById('editGioKetThucDuKien');
         const endEl = document.getElementById('editGioKetThuc');
         const titleErr = document.getElementById('editTitleError');
         const timeErr = document.getElementById('editTimeError');
@@ -152,8 +164,16 @@
             titleErr.style.display = 'block';
             hasErr = true;
         }
-        if (!startEl.value || !endEl.value || endEl.value <= startEl.value) {
-            timeErr.textContent = 'Giờ kết thúc bắt buộc phải lớn hơn Giờ bắt đầu.';
+        if (!startEl.value) {
+            timeErr.textContent = 'Vui lòng chọn Giờ bắt đầu.';
+            timeErr.style.display = 'block';
+            hasErr = true;
+        } else if (plannedEndEl && plannedEndEl.value && plannedEndEl.value <= startEl.value) {
+            timeErr.textContent = 'Giờ kết thúc dự kiến bắt buộc phải lớn hơn Giờ bắt đầu.';
+            timeErr.style.display = 'block';
+            hasErr = true;
+        } else if (endEl && endEl.value && endEl.value <= startEl.value) {
+            timeErr.textContent = 'Giờ kết thúc thực tế bắt buộc phải lớn hơn Giờ bắt đầu.';
             timeErr.style.display = 'block';
             hasErr = true;
         }

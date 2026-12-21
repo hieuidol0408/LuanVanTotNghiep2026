@@ -47,13 +47,31 @@
         @csrf
 
         <!-- Thông tin người tạo tự động ghi nhận -->
-        <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: var(--space-5); display: flex; align-items: center; justify-content: space-between; font-size: var(--font-size-sm);">
+        <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: var(--space-4); display: flex; align-items: center; justify-content: space-between; font-size: var(--font-size-sm);">
             <div>
                 <span style="color: var(--color-text-muted);">Người tạo phiên họp:</span>
                 <strong style="color: var(--color-primary); margin-left: 6px;">{{ auth()->user()?->HoTen ?? session('user_name', 'Thư ký Hội đồng trường') }}</strong>
             </div>
             <span class="stu-badge stu-badge-info">Mã người tạo (ID): #{{ auth()->user()?->MaNguoiDung ?? session('user_id', 1) }}</span>
         </div>
+
+        @if(isset($ongoingUnendedMeetings) && $ongoingUnendedMeetings->isNotEmpty())
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; border-radius: var(--radius-md); padding: 11px 14px; margin-bottom: var(--space-4); font-size: 12.5px; color: #92400e; line-height: 1.5;">
+                <strong>Lưu ý lịch họp hôm nay:</strong> Hiện có {{ $ongoingUnendedMeetings->count() }} phiên họp chưa bấm kết thúc:
+                @foreach($ongoingUnendedMeetings as $unended)
+                    @php
+                        $uStart = $unended->ThoiGianBatDau ? date('H:i', strtotime($unended->ThoiGianBatDau)) : '';
+                        $uPlanEnd = $unended->plannedEndTime()?->format('H:i') ?? '';
+                    @endphp
+                    <span style="display: inline-block; margin-left: 6px; padding: 1px 8px; background: #fef3c7; border-radius: 999px; font-weight: 600;">
+                        #{{ $unended->MaPhienHop }} {{ $unended->TenPhienHop }} ({{ $uStart }}–dự kiến {{ $uPlanEnd }})
+                    </span>
+                @endforeach
+                <div style="margin-top: 4px; font-size: 12px; color: #b45309;">
+                    Hai phiên họp cần cách nhau tối thiểu <strong>30 phút chuyển tiếp</strong>; các khung giờ cách xa (ví dụ buổi chiều) vẫn đặt lịch bình thường.
+                </div>
+            </div>
+        @endif
 
         <!-- Tên phiên họp -->
         <x-bieu-mau.o-nhap 
@@ -67,7 +85,7 @@
         />
         <div id="tenPhienHopError" class="stu-form-error" style="display: none; margin-top: -12px; margin-bottom: 12px;"></div>
 
-        <div class="stu-grid stu-grid-cols-2">
+        <div class="stu-grid stu-grid-cols-3">
             <!-- Ngày họp -->
             <x-bieu-mau.o-nhap 
                 type="date" 
@@ -79,7 +97,7 @@
                 required 
             />
 
-            <!-- Giờ bắt đầu (Không nhập giờ kết thúc lúc mới tạo) -->
+            <!-- Giờ bắt đầu -->
             <x-bieu-mau.o-nhap 
                 type="time" 
                 name="GioBatDau" 
@@ -87,7 +105,17 @@
                 label="Giờ bắt đầu" 
                 value="{{ old('GioBatDau', '') }}" 
                 required 
-                hint="Thời gian kết thúc sẽ chốt khi kết thúc phiên họp"
+                hint="Không được chọn thời điểm trong quá khứ"
+            />
+
+            <!-- Giờ kết thúc DỰ KIẾN (Lớp 1 BR-08 — Giờ kết thúc thực tế vẫn chốt khi bấm Kết thúc) -->
+            <x-bieu-mau.o-nhap 
+                type="time" 
+                name="GioKetThucDuKien" 
+                id="gioKetThucDuKienInput"
+                label="Giờ kết thúc dự kiến" 
+                value="{{ old('GioKetThucDuKien', '') }}" 
+                hint="Mặc định +2 giờ (cách phiên sau ≥ 30 phút). Giờ kết thúc thật chốt khi bấm Kết thúc."
             />
         </div>
         <div id="timeRangeClientError" class="stu-form-error" style="display: none; margin-top: -8px; margin-bottom: 12px;"></div>
@@ -335,10 +363,17 @@
             });
         }
 
-        // Tự động hỗ trợ giờ bắt đầu
+        // Tự động hỗ trợ giờ bắt đầu & gợi ý giờ kết thúc dự kiến (+2 giờ)
         const startInputEl = document.getElementById('gioBatDauInput');
+        const plannedEndInputEl = document.getElementById('gioKetThucDuKienInput');
         const dateInputEl = document.getElementById('ngayHopInput');
         const timeErrorEl = document.getElementById('timeRangeClientError');
+        let userEditedPlannedEnd = Boolean(plannedEndInputEl && plannedEndInputEl.value);
+
+        plannedEndInputEl?.addEventListener('change', function () {
+            userEditedPlannedEnd = Boolean(this.value);
+            if (timeErrorEl) timeErrorEl.style.display = 'none';
+        });
 
         startInputEl?.addEventListener('change', function () {
             if (timeErrorEl) timeErrorEl.style.display = 'none';
@@ -348,6 +383,17 @@
             if (dateInputEl && dateInputEl.value === todayStr && this.value.startsWith('00:') && now.getHours() >= 6) {
                 this.value = '12:' + this.value.substring(3);
             }
+
+            // Tự gợi ý Giờ kết thúc dự kiến = Giờ bắt đầu + 2 giờ nếu người dùng chưa tự chỉnh
+            if (plannedEndInputEl && this.value && !userEditedPlannedEnd) {
+                const [hh, mm] = this.value.split(':').map(Number);
+                if (!Number.isNaN(hh) && !Number.isNaN(mm)) {
+                    const totalMin = Math.min((hh * 60) + mm + 120, (23 * 60) + 59);
+                    const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+                    const endM = String(totalMin % 60).padStart(2, '0');
+                    plannedEndInputEl.value = `${endH}:${endM}`;
+                }
+            }
         });
 
         // Bẫy lỗi submit form
@@ -355,6 +401,7 @@
             const titleEl = document.getElementById('tenPhienHopInput');
             const dateEl = document.getElementById('ngayHopInput');
             const startEl = document.getElementById('gioBatDauInput');
+            const plannedEndEl = document.getElementById('gioKetThucDuKienInput');
             const locEl = document.getElementById('diaDiemInput');
 
             const titleErr = document.getElementById('tenPhienHopError');
@@ -409,6 +456,12 @@
                     if (startDateTime < currentMinute) {
                         if (timeErr) {
                             timeErr.textContent = 'Thời gian bắt đầu phiên họp không được nằm trong quá khứ so với thời điểm hiện tại.';
+                            timeErr.style.display = 'block';
+                        }
+                        hasErr = true;
+                    } else if (plannedEndEl && plannedEndEl.value && plannedEndEl.value <= startEl.value) {
+                        if (timeErr) {
+                            timeErr.textContent = 'Thời gian kết thúc dự kiến phải lớn hơn giờ bắt đầu phiên họp.';
                             timeErr.style.display = 'block';
                         }
                         hasErr = true;
