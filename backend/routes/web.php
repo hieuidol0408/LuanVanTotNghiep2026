@@ -142,6 +142,7 @@ Route::prefix('tasks')->name('tasks.')->group(function () {
 // --- 8. PHÂN HỆ BÁO CÁO & THEO DÕI TIẾN ĐỘ (TASK REPORTS) ---
 // Chỉ Đơn vị chủ trì (EXECUTING_UNIT) được nộp báo cáo; Thư ký/Chủ tịch thẩm định/duyệt báo cáo
 Route::get('/reports', fn () => redirect()->route('task-reports.index'));
+Route::get('/reports/{id}', fn (int $id) => redirect()->route('task-reports.show', $id))->whereNumber('id');
 Route::prefix('task-reports')->name('task-reports.')->group(function () {
     Route::get('/', [BaoCaoWebController::class, 'index'])->name('index');               // Danh sách báo cáo tiến độ
     Route::get('/create', [BaoCaoWebController::class, 'create'])->name('create');       // Form nộp báo cáo tiến độ (chỉ cho Đơn vị chủ trì)

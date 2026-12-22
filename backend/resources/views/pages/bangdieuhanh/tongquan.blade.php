@@ -473,7 +473,7 @@
                             <div class="stu-dash-item">
                                 <div class="stu-dash-item-main">
                                     <div class="stu-dash-item-info">
-                                        <a href="{{ url('/reports/' . $report->MaBaoCao) }}" class="stu-dash-item-title" title="{{ $rTask?->TenNhiemVu }}">
+                                        <a href="{{ route('task-reports.show', $report->MaBaoCao) }}" class="stu-dash-item-title" title="{{ $rTask?->TenNhiemVu }}">
                                             {{ $rTask?->TenNhiemVu ?: 'Báo cáo tiến độ #' . $report->MaBaoCao }}
                                         </a>
                                         <div class="stu-dash-item-sub">
@@ -484,7 +484,7 @@
                                 </div>
                                 <div class="stu-dash-item-side">
                                     <span class="stu-badge stu-badge-warning">{{ $report->TienDo ?? 0 }}%</span>
-                                    <a href="{{ url('/reports/' . $report->MaBaoCao) }}" class="stu-dash-mini-btn stu-dash-mini-btn-primary">Duyệt</a>
+                                    <a href="{{ route('task-reports.show', $report->MaBaoCao) }}" class="stu-dash-mini-btn stu-dash-mini-btn-primary">Duyệt</a>
                                 </div>
                             </div>
                         @empty
