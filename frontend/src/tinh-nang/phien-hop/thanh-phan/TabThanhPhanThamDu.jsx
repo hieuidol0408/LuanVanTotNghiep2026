@@ -4,6 +4,7 @@ import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
 import DataTable from "../../../thanh-phan/giao-dien/BangDuLieu";
 import ThemKhachMoiModal from "./HopThoaiThemKhachMoi";
 
+// Tab điểm danh thành viên HĐT chính thức, kiểm tra túc số (>= 2/3) và quản lý khách mời
 export default function MeetingAttendeesTab({
   attendees = [],
   onUpdateAttendance,

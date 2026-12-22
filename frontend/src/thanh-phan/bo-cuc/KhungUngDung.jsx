@@ -12,6 +12,7 @@ export default function AppShell({ children }) {
 
   // Lắng nghe thay đổi kích thước màn hình để tự động thu gọn Sidebar trên tablet/mobile
   useEffect(() => {
+    // Điều chỉnh trạng thái thu gọn Sidebar theo kích thước màn hình (mobile/tablet/desktop)
     const handleResize = () => {
       const mobile = window.innerWidth < 768;
       const tablet = window.innerWidth >= 768 && window.innerWidth < 1200;
@@ -32,6 +33,7 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Đóng/mở thanh Sidebar trên mobile hoặc thu gọn/mở rộng trên desktop
   const handleToggle = () => {
     if (isMobile) {
       setIsMobileOpen((prev) => !prev);

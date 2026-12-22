@@ -16,16 +16,19 @@ export default function FileUpload({
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  // Bật trạng thái kéo tệp khi người dùng kéo thả vào vùng tải lên
   const handleDragOver = (e) => {
     e.preventDefault();
     if (!disabled) setIsDragging(true);
   };
 
+  // Tắt trạng thái kéo tệp khi rời khỏi vùng tải lên
   const handleDragLeave = (e) => {
     e.preventDefault();
     setIsDragging(false);
   };
 
+  // Nhận danh sách tệp khi người dùng thả vào vùng tải lên
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
@@ -35,6 +38,7 @@ export default function FileUpload({
     }
   };
 
+  // Nhận tệp được chọn từ hộp thoại file và reset input
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
       onFilesSelected?.(Array.from(e.target.files));

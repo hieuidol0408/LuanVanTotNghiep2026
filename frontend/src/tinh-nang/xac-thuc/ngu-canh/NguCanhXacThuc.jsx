@@ -15,6 +15,7 @@ export function AuthProvider({ children }) {
 
   // Khởi tạo phiên đăng nhập khi tải ứng dụng
   useEffect(() => {
+    // Khôi phục và xác thực lại phiên đăng nhập đã lưu với API /auth/me
     async function initAuth() {
       try {
         const storedToken = authService.getToken();
@@ -148,6 +149,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// Hook truy cập thông tin người dùng, token và hàm kiểm tra quyền từ AuthContext
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

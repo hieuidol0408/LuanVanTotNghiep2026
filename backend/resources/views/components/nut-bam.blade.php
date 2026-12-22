@@ -1,3 +1,4 @@
+{{-- Component nút bấm chuẩn STU (tự chuyển giữa thẻ <button> và <a> theo tham số href). --}}
 @props([
     'variant' => 'primary',
     'size' => 'md',

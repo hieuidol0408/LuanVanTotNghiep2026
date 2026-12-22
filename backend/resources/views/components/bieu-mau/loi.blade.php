@@ -1,3 +1,4 @@
+{{-- Component hiển thị thông báo lỗi kiểm tra hợp lệ dưới từng ô nhập liệu. --}}
 @props([
     'field' => null,
     'message' => null,

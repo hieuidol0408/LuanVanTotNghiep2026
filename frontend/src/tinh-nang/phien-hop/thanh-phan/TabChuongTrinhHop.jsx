@@ -5,6 +5,7 @@ import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
 import EmptyState from "../../../thanh-phan/giao-dien/TrangThaiTrong";
 import ThemChuongTrinhModal from "./HopThoaiThemChuongTrinh";
 
+// Tab quản lý danh sách nội dung thảo luận theo thứ tự trong chương trình họp
 export default function MeetingAgendaTab({
   agendas = [],
   onAddAgenda,

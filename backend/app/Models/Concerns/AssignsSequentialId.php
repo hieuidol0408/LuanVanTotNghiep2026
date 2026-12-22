@@ -11,11 +11,17 @@ use Illuminate\Support\Facades\DB;
  */
 trait AssignsSequentialId
 {
+    /**
+     * Tắt chế độ tự tăng mặc định của Eloquent để sử dụng mã tuần tự tự quản lý.
+     */
     public function initializeAssignsSequentialId(): void
     {
         $this->incrementing = false;
     }
 
+    /**
+     * Đăng ký sự kiện `creating` tự gán khóa chính = `MAX(id) + 1` nếu bản ghi chưa có mã.
+     */
     protected static function bootAssignsSequentialId(): void
     {
         static::creating(function (Model $model): void {

@@ -5,11 +5,13 @@ import { useAuth } from "../tinh-nang/xac-thuc/ngu-canh/NguCanhXacThuc";
 import { PROTOTYPE_ROLES } from "../du-lieu-mau/duLieuMau";
 import PageHeader from "../thanh-phan/bo-cuc/TieuDeTrang";
 
+// Trang thông báo từ chối truy cập (HTTP 403) khi không đủ thẩm quyền vai trò
 export default function UnauthorizedPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, role, switchRole, logout } = useAuth();
 
+  // Chuyển đổi vai trò kiểm thử và tải lại trang hiện tại
   const handleRoleSwitch = (newRoleKey) => {
     switchRole(newRoleKey);
     // Reload lại trang hiện tại sau khi chuyển vai trò

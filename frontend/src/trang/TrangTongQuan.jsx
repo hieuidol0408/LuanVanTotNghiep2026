@@ -74,6 +74,7 @@ export default function TrangTongQuan() {
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1;
 
+  // Đặt lại toàn bộ bộ lọc tìm kiếm trên trang tổng quan về mặc định
   const handleResetFilters = () => {
     setSearchTerm("");
     setStatusFilter("ALL");
@@ -82,6 +83,7 @@ export default function TrangTongQuan() {
     toast.info("Đã đặt lại các bộ lọc về mặc định.");
   };
 
+  // Đảo chiều sắp xếp cột dữ liệu tăng/giảm trên bảng
   const handleSort = (key) => {
     setSortConfig((prev) => ({
       key,
@@ -89,6 +91,7 @@ export default function TrangTongQuan() {
     }));
   };
 
+  // Mở hộp thoại xác nhận xóa dòng dữ liệu mẫu
   const handleDeleteRow = (row) => {
     setConfirmDialog({
       isOpen: true,
@@ -96,6 +99,7 @@ export default function TrangTongQuan() {
     });
   };
 
+  // Xác nhận xóa dòng dữ liệu mẫu và đóng hộp thoại
   const handleConfirmDelete = () => {
     toast.success(`Đã xóa hồ sơ ${confirmDialog.item?.id} thành công.`);
     setConfirmDialog({ isOpen: false, item: null });

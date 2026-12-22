@@ -31,16 +31,25 @@ class KetQuaBieuQuyet extends Model
         'ThoiDiem' => 'datetime',
     ];
 
+    /**
+     * Quan hệ: Nội dung biểu quyết mà lá phiếu này bỏ cho (`noi_dung_bieu_quyet`).
+     */
     public function noiDungBieuQuyet(): BelongsTo
     {
         return $this->belongsTo(NoiDungBieuQuyet::class, 'MaNoiDung', 'MaNoiDung');
     }
 
+    /**
+     * Quan hệ: Lượt điểm danh của thành viên HĐT thực hiện bỏ phiếu (`tham_du`).
+     */
     public function thamDu(): BelongsTo
     {
         return $this->belongsTo(ThamDu::class, 'MaThamDu', 'MaThamDu');
     }
 
+    /**
+     * Quan hệ: Giấy ủy quyền biểu quyết kèm theo nếu là phiếu bỏ thay (`uy_quyen_bieu_quyet`).
+     */
     public function uyQuyenBieuQuyet(): BelongsTo
     {
         return $this->belongsTo(UyQuyenBieuQuyet::class, 'MaUyQuyen', 'MaUyQuyen');

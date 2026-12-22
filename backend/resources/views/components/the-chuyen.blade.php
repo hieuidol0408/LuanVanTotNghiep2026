@@ -1,3 +1,4 @@
+{{-- Component thanh thẻ chuyển (Tabs) dùng cho trang chi tiết nhiều phân mục. --}}
 @props([
     'tabs' => [],
 ])

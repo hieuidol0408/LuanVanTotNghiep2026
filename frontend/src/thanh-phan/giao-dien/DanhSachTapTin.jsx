@@ -16,6 +16,7 @@ export default function FileList({
     return null;
   }
 
+  // Định dạng dung lượng tệp tin từ byte sang KB/MB/GB
   const formatFileSize = (bytes) => {
     if (!bytes || bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -24,6 +25,7 @@ export default function FileList({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
+  // Trả về biểu tượng phù hợp theo phần mở rộng của tên tệp
   const getFileIcon = (fileName = "") => {
     const ext = fileName.split(".").pop().toLowerCase();
     if (ext === "pdf" || ext === "doc" || ext === "docx") {

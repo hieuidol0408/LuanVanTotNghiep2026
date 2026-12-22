@@ -59,6 +59,7 @@ export default function DashboardPage() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
+  // Làm mới toàn bộ số liệu tổng quan trên bảng điều hành từ MySQL
   const handleRefresh = async () => {
     await fetchDashboardData();
     toast.success("Dữ liệu bảng điều hành đã được đồng bộ từ MySQL!");

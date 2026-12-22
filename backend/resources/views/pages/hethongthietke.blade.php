@@ -1,3 +1,4 @@
+{{-- Trang thư viện thành phần giao diện (Design System & Blade Components) phục vụ kiểm thử UI. --}}
 @extends('layouts.chinh')
 
 @section('title', 'Design System & Blade Components - Hội đồng trường STU')

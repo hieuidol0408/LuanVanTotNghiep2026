@@ -1,3 +1,4 @@
+{{-- Component ô chọn danh sách (Select) chuẩn STU kèm nhãn, gợi ý và hiển thị lỗi. --}}
 @props([
     'name' => '',
     'id' => null,

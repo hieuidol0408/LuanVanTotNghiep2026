@@ -7,6 +7,7 @@
 
     let pdfJsLoadPromise = null;
 
+    /** Escape ký tự đặc biệt HTML để chống XSS khi dựng nội dung trình xem tài liệu. */
     function escapeHtml(value) {
         return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -16,12 +17,14 @@
             .replace(/'/g, '&#39;');
     }
 
+    /** Gắn hoặc nối thêm tham số truy vấn (query string) vào URL tải tài liệu. */
     function appendQueryParam(url, key, val) {
         if (!url) return '';
         const sep = url.includes('?') ? '&' : '?';
         return `${url}${sep}${encodeURIComponent(key)}=${encodeURIComponent(val)}`;
     }
 
+    /** Nạp thư viện PDF.js cục bộ (offline) theo cơ chế singleton và cấu hình worker URL. */
     function ensurePdfJs(pdfJsUrl, workerUrl) {
         if (global.pdfjsLib) {
             global.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -52,6 +55,7 @@
         return pdfJsLoadPromise;
     }
 
+    /** Hiển thị khung thông báo khi tệp tài liệu không tồn tại hoặc không xem trước được. */
     function renderMissingFileCard(container, title, ext, downloadUrl) {
         if (!container) return;
         const safeTitle = escapeHtml(title || 'Tài liệu đính kèm');
@@ -84,6 +88,7 @@
         `;
     }
 
+    /** Khởi tạo phiên xem PDF (quản lý zoom, xoay trang, render theo khung nhìn và sự kiện trạng thái). */
     function createPdfSession(opts) {
         const container = opts.container;
         const scrollRoot = opts.scrollRoot || container;
@@ -100,6 +105,7 @@
         const renderTasks = new Map();
         const renderedSignatures = new Map();
 
+        /** Phát sự kiện cập nhật trạng thái trang/tỉ lệ zoom hiện tại cho giao diện thanh công cụ. */
         function emit(extra) {
             onState(Object.assign({
                 totalPages,
@@ -110,6 +116,7 @@
             }, extra || {}));
         }
 
+        /** Hủy toàn bộ tác vụ render PDF.js đang chạy dở khi đổi mức zoom hoặc đóng modal. */
         function cancelAllRenderTasks() {
             renderTasks.forEach((task) => {
                 try { task.cancel(); } catch (_) {}
@@ -117,10 +124,12 @@
             renderTasks.clear();
         }
 
+        /** Trả về danh sách phần tử DOM bọc từng trang PDF trong vùng hiển thị. */
         function getPageWrappers() {
             return container ? Array.from(container.querySelectorAll('.stu-pdf-page-wrap')) : [];
         }
 
+        /** Vẽ nội dung một trang PDF cụ thể lên thẻ canvas theo tỉ lệ zoom và góc xoay hiện tại. */
         async function renderPage(pageNum) {
             if (destroyed || !pdfDoc) return;
             const wrap = container.querySelector(`.stu-pdf-page-wrap[data-page="${pageNum}"]`);
@@ -184,6 +193,7 @@
             }
         }
 
+        /** Tạo lại khung chờ cho toàn bộ trang PDF và gắn observer để chỉ render trang sắp cuộn tới. */
         async function rebuildPagePlaceholders() {
             if (destroyed || !pdfDoc || !container) return;
             cancelAllRenderTasks();
@@ -251,6 +261,7 @@
             if (totalPages > 1) renderPage(2);
         }
 
+        /** Tải tệp PDF từ server, khởi tạo phiên PDF.js và bắt đầu hiển thị trang đầu tiên. */
         async function start() {
             emit({ status: 'loading' });
             try {
@@ -371,6 +382,7 @@
         };
     }
 
+    /** Mở luồng in tài liệu sạch (iframe ẩn cho PDF/ảnh/HTML) giữ nguyên bố cục trang. */
     function printDocumentContent(opts) {
         if (opts && opts.pdfUrl) {
             const iframe = document.createElement('iframe');

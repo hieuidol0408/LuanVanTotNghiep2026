@@ -1,3 +1,4 @@
+{{-- Component thanh điều hướng đường dẫn (Breadcrumb) dẫn về Bảng điều hành. --}}
 @props([
     'items' => [],
 ])

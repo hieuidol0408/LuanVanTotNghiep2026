@@ -42,6 +42,9 @@ class NguoiDung extends Authenticatable
         'remember_token',
     ];
 
+    /**
+     * Khai báo ép kiểu thuộc tính (tự động băm mật khẩu cột `MatKhau`).
+     */
     protected function casts(): array
     {
         return [
@@ -57,16 +60,25 @@ class NguoiDung extends Authenticatable
         return 'MatKhau';
     }
 
+    /**
+     * Trả về chuỗi mật khẩu đã băm phục vụ cơ chế xác thực của Laravel.
+     */
     public function getAuthPassword(): string
     {
         return (string) $this->MatKhau;
     }
 
+    /**
+     * Bí danh `password` trả về cột `MatKhau` để tương thích với API/Guard.
+     */
     public function getPasswordAttribute(): string
     {
         return (string) $this->MatKhau;
     }
 
+    /**
+     * Bí danh `department_id` trả về mã đơn vị (`MaDonVi`) dạng số nguyên.
+     */
     public function getDepartmentIdAttribute(): int
     {
         return (int) $this->MaDonVi;
@@ -78,6 +90,9 @@ class NguoiDung extends Authenticatable
     public function newEloquentBuilder($query)
     {
         return new class($query) extends \Illuminate\Database\Eloquent\Builder {
+            /**
+             * Ghi đè `where('role', ...)` để tự động lọc qua quan hệ `vaiTro.TenVaiTro`.
+             */
             public function where($column, $operator = null, $value = null, $boolean = 'and')
             {
                 if ($column === 'role') {
@@ -116,43 +131,64 @@ class NguoiDung extends Authenticatable
     }
 
     /**
-     * Accessor is_active
+     * Accessor trả về trạng thái tài khoản có đang hoạt động hay không (hỗ trợ nhãn tiếng Việt và mã tiếng Anh).
      */
     public function getIsActiveAttribute(): bool
     {
         return in_array($this->TrangThai, ['Hoạt động', 'ACTIVE', 'Cho phép']);
     }
 
+    /**
+     * Quan hệ: Vai trò RBAC của tài khoản (`vai_tro`).
+     */
     public function vaiTro(): BelongsTo
     {
         return $this->belongsTo(VaiTro::class, 'MaVaiTro', 'MaVaiTro');
     }
 
+    /**
+     * Quan hệ: Đơn vị công tác của người dùng (`don_vi`).
+     */
     public function donVi(): BelongsTo
     {
         return $this->belongsTo(DonVi::class, 'MaDonVi', 'MaDonVi');
     }
 
+    /**
+     * Quan hệ bí danh tiếng Anh trỏ tới `donVi()` để tương thích code cũ/API.
+     */
     public function department(): BelongsTo
     {
         return $this->donVi();
     }
 
+    /**
+     * Quan hệ 1-1: Hồ sơ thành viên Hội đồng trường tương ứng nếu có (`thanh_vien_hdt`).
+     */
     public function thanhVienHdt(): HasOne
     {
         return $this->hasOne(ThanhVienHdt::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách hồ sơ trình do người dùng này tạo/nộp (`ho_so_trinh`).
+     */
     public function hoSoTrinh(): HasMany
     {
         return $this->hasMany(HoSoTrinh::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách tài liệu do người dùng tải lên hệ thống (`tai_lieu`).
+     */
     public function taiLieu(): HasMany
     {
         return $this->hasMany(TaiLieu::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách báo cáo tiến độ do người dùng lập (`bao_cao`).
+     */
     public function baoCao(): HasMany
     {
         return $this->hasMany(BaoCao::class, 'MaNguoiDung', 'MaNguoiDung');

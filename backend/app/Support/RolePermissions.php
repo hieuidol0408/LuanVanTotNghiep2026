@@ -65,16 +65,25 @@ class RolePermissions
      */
     public const TASK_UNIT_SCOPED_ROLES = ['EXECUTING_UNIT', 'UNIT_REP'];
 
+    /**
+     * Kiểm tra vai trò chỉ được xem và lọc Hồ sơ trình thuộc đúng đơn vị mình (`UNIT_REP`, `EXECUTING_UNIT`).
+     */
     public static function isUnitScopedDossierRole(?string $role): bool
     {
         return in_array(strtoupper(trim((string) $role)), self::DOSSIER_UNIT_ROLES, true);
     }
 
+    /**
+     * Kiểm tra vai trò bị ràng buộc chỉ được tạo/sửa/ẩn Hồ sơ trình của chính đơn vị mình.
+     */
     public static function isDossierOwnerOnlyRole(?string $role): bool
     {
         return in_array(strtoupper(trim((string) $role)), self::DOSSIER_OWNER_ONLY_ROLES, true);
     }
 
+    /**
+     * Kiểm tra vai trò bị giới hạn chỉ xem dữ liệu Nhiệm vụ & Báo cáo thuộc đúng đơn vị mình.
+     */
     public static function isTaskScopedUnitRole(?string $role): bool
     {
         return in_array(strtoupper(trim((string) $role)), self::TASK_UNIT_SCOPED_ROLES, true);

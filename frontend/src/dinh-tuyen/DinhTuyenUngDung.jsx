@@ -41,6 +41,7 @@ import PageHeader from "../thanh-phan/bo-cuc/TieuDeTrang";
 import EmptyState from "../thanh-phan/giao-dien/TrangThaiTrong";
 import { Construction } from "lucide-react";
 
+// Thành phần hiển thị trang chờ cho các phân hệ đang phát triển
 function ModulePlaceholder({ title, description }) {
   return (
     <div>

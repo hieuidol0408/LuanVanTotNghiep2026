@@ -1,3 +1,4 @@
+{{-- Component nhãn trường biểu mẫu (Label) hỗ trợ dấu (*) bắt buộc. --}}
 @props([
     'for' => null,
     'required' => false,

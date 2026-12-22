@@ -3,6 +3,7 @@ import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from "lucide-react"
 
 const ToastContext = createContext(null);
 
+// Provider quản lý hàng đợi và hiển thị thông báo nổi (Toast) toàn ứng dụng
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -22,9 +23,13 @@ export function ToastProvider({ children }) {
   }, []);
 
   const toast = {
+    // Hiển thị thông báo thành công
     success: (msg, dur) => addToast(msg, "success", dur),
+    // Hiển thị thông báo lỗi
     error: (msg, dur) => addToast(msg, "danger", dur),
+    // Hiển thị thông báo cảnh báo
     warning: (msg, dur) => addToast(msg, "warning", dur),
+    // Hiển thị thông báo thông tin chung
     info: (msg, dur) => addToast(msg, "info", dur)
   };
 
@@ -108,6 +113,7 @@ export function ToastProvider({ children }) {
   );
 }
 
+// Hook gọi thông báo nhanh (toast.success/error/warning/info)
 export function useToast() {
   const context = useContext(ToastContext);
   if (!context) {

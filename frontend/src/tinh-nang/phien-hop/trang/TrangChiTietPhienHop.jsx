@@ -48,6 +48,7 @@ export default function ChiTietPhienHopPage() {
   // Active tab management (query param or default "info")
   const activeTab = searchParams.get("tab") || "info";
 
+  // Chuyển tab hiển thị trên trang chi tiết phiên họp và cập nhật tham số URL
   const setActiveTab = (tabKey) => {
     setSearchParams({ tab: tabKey });
   };
@@ -164,6 +165,7 @@ export default function ChiTietPhienHopPage() {
     }
   };
 
+  // Mở hộp thoại xác nhận và xóa một mục khỏi chương trình họp
   const handleDeleteAgenda = (agendaId, agendaTitle) => {
     setConfirmDialog({
       isOpen: true,
@@ -231,6 +233,7 @@ export default function ChiTietPhienHopPage() {
     }
   };
 
+  // Mở hộp thoại xác nhận và xóa tài liệu đính kèm khỏi phiên họp
   const handleDeleteDocument = (docId, fileName) => {
     setConfirmDialog({
       isOpen: true,

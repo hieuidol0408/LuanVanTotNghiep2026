@@ -1,3 +1,4 @@
+{{-- Component thanh tiến độ phần trăm (tự giới hạn 0–100% và đổi màu theo ngưỡng hoàn thành). --}}
 @props([
     'value' => 0,
     'label' => null,

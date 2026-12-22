@@ -16,6 +16,7 @@ export default function ConfirmDialog({
   onCancel
 }) {
   useEffect(() => {
+    // Đóng hộp thoại xác nhận khi nhấn phím Escape
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isOpen && !isLoading) {
         onCancel?.();
@@ -145,6 +146,7 @@ export default function ConfirmDialog({
   );
 }
 
+// Trả về hệ số giãn dòng mặc định cho mô tả hộp thoại
 function var_to_string(v) {
   return "1.5";
 }

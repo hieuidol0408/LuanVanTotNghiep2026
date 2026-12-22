@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
 
+// Tab hiển thị thông tin chung và tiến trình trạng thái của phiên họp
 export default function MeetingGeneralInfoTab({
   meeting,
   onStatusChange,

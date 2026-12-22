@@ -1,6 +1,7 @@
 {{--
   Trang Tạo mới Hồ sơ trình (GET /submissions/create -> POST /submissions — HoSoTrinhWebController@create / @store).
-  Công dụng: Hiển thị mã dự kiến (#HS-MMYYNN), nhập tiêu đề/tóm tắt/lĩnh vực, chọn đơn vị (khóa cứng theo đơn vị nếu là UNIT_REP) và đính kèm tệp tờ trình.
+  Công dụng: Hiển thị mã dự kiến (#HS-MMYYNN), nhập tiêu đề/tóm tắt/lĩnh vực, chọn đơn vị (khóa cứng theo đơn vị nếu là UNIT_REP) 
+  và đính kèm tệp tờ trình.
 --}}
 @extends('layouts.chinh')
 

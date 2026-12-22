@@ -4,10 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Khởi tạo các bảng mặc định của Laravel phục vụ xác thực (users, password_reset_tokens, sessions).
+ */
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Tạo các bảng users, password_reset_tokens và sessions.
      */
     public function up(): void
     {
@@ -38,7 +41,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Xóa các bảng users, password_reset_tokens và sessions khi hoàn tác.
      */
     public function down(): void
     {

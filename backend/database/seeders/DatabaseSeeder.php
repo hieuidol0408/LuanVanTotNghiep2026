@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Khởi tạo dữ liệu nền ban đầu cho hệ thống (7 vai trò, đơn vị STU, tài khoản demo và thành viên HĐT).
      */
     public function run(): void
     {

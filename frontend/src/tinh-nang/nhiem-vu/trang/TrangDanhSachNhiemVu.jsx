@@ -340,6 +340,7 @@ export default function TaskListPage() {
     setEditModalOpen(true);
   };
 
+  // Gửi yêu cầu cập nhật thông tin nhiệm vụ và đơn vị phân công lên API
   const handleUpdateTask = async (e) => {
     e.preventDefault();
     try {
@@ -405,6 +406,7 @@ export default function TaskListPage() {
     });
   };
 
+  // Kết xuất các trường nhập tên đầu việc, phân công đơn vị và thời hạn dùng chung cho form tạo/sửa
   const renderAssignmentAndTimeFields = (formData, setFormData) => (
     <>
       <div>

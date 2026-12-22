@@ -69,6 +69,7 @@ export default function MeetingFormPage() {
     }
   }, [id, isEditMode, navigate]);
 
+  // Kiểm tra dữ liệu bắt buộc trên biểu mẫu tạo/sửa phiên họp
   const validate = () => {
     const errs = {};
     if (!formData.title.trim()) {
@@ -87,6 +88,7 @@ export default function MeetingFormPage() {
     return Object.keys(errs).length === 0;
   };
 
+  // Gửi biểu mẫu tạo mới hoặc cập nhật phiên họp lên API
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) {

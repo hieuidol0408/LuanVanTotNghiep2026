@@ -54,6 +54,9 @@ class NhiemVu extends Model
         'NgayXacNhanHoanThanh' => 'date',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` và sự kiện `saving` tự đồng bộ các cặp cột ngày giao/hạn hoàn thành.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -76,6 +79,9 @@ class NhiemVu extends Model
         });
     }
 
+    /**
+     * Lấy ngày giao nhiệm vụ (ưu tiên cột `NgayGiaoNhiemVu`, dự phòng sang `NgayGiao`).
+     */
     public function getNgayGiaoNhiemVuAttribute($value)
     {
         $raw = $value ?? $this->attributes['NgayGiao'] ?? null;
@@ -83,6 +89,9 @@ class NhiemVu extends Model
         return $raw ? \Carbon\Carbon::parse($raw) : null;
     }
 
+    /**
+     * Lấy hạn hoàn thành nhiệm vụ (ưu tiên cột `NgayHoanThanhNhiemVu`, dự phòng sang `NgayHoanThanh`).
+     */
     public function getNgayHoanThanhNhiemVuAttribute($value)
     {
         $raw = $value ?? $this->attributes['NgayHoanThanh'] ?? null;
@@ -90,11 +99,17 @@ class NhiemVu extends Model
         return $raw ? \Carbon\Carbon::parse($raw) : null;
     }
 
+    /**
+     * Quan hệ: Nghị quyết căn cứ phân rã ra nhiệm vụ này (`nghi_quyet`).
+     */
     public function nghiQuyet(): BelongsTo
     {
         return $this->belongsTo(NghiQuyet::class, 'MaNghiQuyet', 'MaNghiQuyet');
     }
 
+    /**
+     * Quan hệ: Danh sách các đơn vị Chủ trì / Phối hợp được giao thực hiện nhiệm vụ (`phan_cong_nhiem_vu`).
+     */
     public function phanCongNhiemVu(): HasMany
     {
         return $this->hasMany(PhanCongNhiemVu::class, 'MaNhiemVu', 'MaNhiemVu');

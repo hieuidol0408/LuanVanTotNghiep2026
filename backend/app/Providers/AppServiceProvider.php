@@ -6,10 +6,13 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Pagination\Paginator;
 
+/**
+ * Nhà cung cấp dịch vụ trung tâm của ứng dụng Laravel (cấu hình schema và phân trang mặc định).
+ */
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Đăng ký các dịch vụ dùng chung vào container của ứng dụng.
      */
     public function register(): void
     {
@@ -17,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Khởi tạo cấu hình mặc định khi ứng dụng chạy (độ dài chuỗi index MySQL 191 và giao diện phân trang STU).
      */
     public function boot(): void
     {

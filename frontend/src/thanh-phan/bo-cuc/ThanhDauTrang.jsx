@@ -28,6 +28,7 @@ export default function Header({
 
   // Đóng dropdown khi click ra ngoài
   useEffect(() => {
+    // Đóng menu thông báo và menu người dùng khi nhấn ra ngoài
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifications(false);
@@ -40,6 +41,7 @@ export default function Header({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Đánh dấu toàn bộ thông báo là đã đọc
   const markAllAsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };

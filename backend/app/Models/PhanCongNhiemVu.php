@@ -32,6 +32,9 @@ class PhanCongNhiemVu extends Model
         'MaDonVi',
     ];
 
+    /**
+     * Sự kiện `saving`: gán mặc định tên người phụ trách nếu để trống.
+     */
     protected static function booted(): void
     {
         static::saving(function ($model) {
@@ -41,16 +44,25 @@ class PhanCongNhiemVu extends Model
         });
     }
 
+    /**
+     * Quan hệ: Nhiệm vụ mà lượt phân công này thuộc về (`nhiem_vu`).
+     */
     public function nhiemVu(): BelongsTo
     {
         return $this->belongsTo(NhiemVu::class, 'MaNhiemVu', 'MaNhiemVu');
     }
 
+    /**
+     * Quan hệ: Đơn vị được giao chủ trì hoặc phối hợp thực hiện (`don_vi`).
+     */
     public function donVi(): BelongsTo
     {
         return $this->belongsTo(DonVi::class, 'MaDonVi', 'MaDonVi');
     }
 
+    /**
+     * Quan hệ: Danh sách báo cáo tiến độ/minh chứng do phân công này nộp (`bao_cao`).
+     */
     public function baoCao(): HasMany
     {
         return $this->hasMany(BaoCao::class, 'MaPhanCong', 'MaPhanCong');

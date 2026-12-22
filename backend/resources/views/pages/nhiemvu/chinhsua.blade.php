@@ -1,3 +1,4 @@
+{{-- Giao diện chỉnh sửa thông tin nhiệm vụ nghị quyết (khớp lược đồ NHIEM_VU). --}}
 @extends('layouts.chinh')
 
 @section('title', 'Chỉnh sửa Nhiệm vụ - Hội đồng trường STU')

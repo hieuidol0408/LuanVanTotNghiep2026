@@ -34,6 +34,7 @@ export default function MeetingListPage() {
   // Dialog State
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, item: null });
 
+  // Tải danh sách phiên họp theo bộ lọc tìm kiếm, trạng thái, hình thức và phân trang
   const fetchMeetings = async () => {
     setIsLoading(true);
     const res = await meetingService.getMeetings({
@@ -55,6 +56,7 @@ export default function MeetingListPage() {
     fetchMeetings();
   }, [searchTerm, statusFilter, typeFilter, formatFilter, currentPage, itemsPerPage]);
 
+  // Đặt lại toàn bộ bộ lọc tìm kiếm phiên họp về mặc định
   const handleResetFilters = () => {
     setSearchTerm("");
     setStatusFilter("ALL");
@@ -64,6 +66,7 @@ export default function MeetingListPage() {
     toast.info("Đã đặt lại bộ lọc tìm kiếm.");
   };
 
+  // Mở hộp thoại xác nhận xóa/ẩn một phiên họp
   const handleDeleteMeeting = (meeting) => {
     setConfirmDialog({
       isOpen: true,
@@ -71,6 +74,7 @@ export default function MeetingListPage() {
     });
   };
 
+  // Gọi API xác nhận xóa phiên họp và tải lại danh sách
   const handleConfirmDelete = async () => {
     if (confirmDialog.item) {
       const res = await meetingService.deleteMeeting(confirmDialog.item.id);

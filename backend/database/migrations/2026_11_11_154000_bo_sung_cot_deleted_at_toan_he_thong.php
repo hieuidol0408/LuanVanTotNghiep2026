@@ -4,6 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Bổ sung cột xóa mềm (deleted_at) cho 18 bảng nghiệp vụ cốt lõi để bảo toàn khóa ngoại lịch sử.
+ */
 return new class extends Migration
 {
     private array $tables = [
@@ -12,6 +15,9 @@ return new class extends Migration
         'ho_so_trinh', 'noi_dung_bieu_quyet', 'ket_qua_bieu_quyet', 'uy_quyen_bieu_quyet',
         'nghi_quyet', 'nhiem_vu', 'phan_cong_nhiem_vu', 'bao_cao', 'tai_lieu',
     ];
+    /**
+     * Thêm cột deleted_at cho toàn bộ bảng nghiệp vụ chưa có xóa mềm.
+     */
 
     public function up(): void
     {
@@ -23,6 +29,9 @@ return new class extends Migration
             }
         }
     }
+    /**
+     * Gỡ cột deleted_at khỏi các bảng nghiệp vụ khi hoàn tác.
+     */
 
     public function down(): void
     {

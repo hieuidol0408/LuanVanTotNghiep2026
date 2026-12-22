@@ -62,6 +62,7 @@ export default function DossierListPage() {
     comments: ""
   });
 
+  // Tải danh sách hồ sơ trình theo từ khóa, trạng thái và phân trang
   const fetchDossiers = async () => {
     setIsLoading(true);
     const res = await dossierService.getDossiers({

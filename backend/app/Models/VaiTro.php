@@ -28,6 +28,9 @@ class VaiTro extends Model
         'MoTa',
     ];
 
+    /**
+     * Quan hệ: Danh sách tài khoản người dùng thuộc vai trò này (`nguoi_dung`).
+     */
     public function nguoiDung(): HasMany
     {
         return $this->hasMany(NguoiDung::class, 'MaVaiTro', 'MaVaiTro');

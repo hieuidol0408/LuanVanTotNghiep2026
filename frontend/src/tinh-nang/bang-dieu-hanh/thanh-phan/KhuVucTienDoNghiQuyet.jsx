@@ -13,6 +13,7 @@ export default function ResolutionProgressSection() {
   const [resolutions, setResolutions] = useState(PROTOTYPE_RESOLUTIONS_PROGRESS);
 
   useEffect(() => {
+    // Tải danh sách tiến độ thực hiện các nghị quyết mới nhất từ API
     async function loadRealResolutions() {
       try {
         const res = await resolutionService.getResolutions({ perPage: 4 });

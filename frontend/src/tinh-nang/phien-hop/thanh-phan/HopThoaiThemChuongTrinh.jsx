@@ -3,6 +3,7 @@ import { FormField, TextInput, SelectInput, Checkbox } from "../../../thanh-phan
 import { X, ListPlus } from "lucide-react";
 import { PROTOTYPE_PENDING_DOSSIERS } from "../../../du-lieu-mau/duLieuMau";
 
+// Hộp thoại thêm một nội dung thảo luận mới vào chương trình họp
 export default function AgendaModal({ isOpen, onClose, onSave }) {
   const [formData, setFormData] = useState({
     title: "",
@@ -15,6 +16,7 @@ export default function AgendaModal({ isOpen, onClose, onSave }) {
 
   if (!isOpen) return null;
 
+  // Kiểm tra hợp lệ biểu mẫu và lưu nội dung chương trình họp
   const handleSubmit = (e) => {
     e.preventDefault();
     const newErrors = {};

@@ -1,3 +1,4 @@
+{{-- Layout khung trang xác thực dùng riêng cho màn hình đăng nhập hệ thống. --}}
 <!DOCTYPE html>
 <html lang="vi">
 <head>

@@ -46,6 +46,9 @@ class ChuongTrinhHop extends Model
         'ThuTu' => 'integer',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` để tự động ẩn các mục chương trình họp có trạng thái 'Đã ẩn'.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -53,6 +56,9 @@ class ChuongTrinhHop extends Model
         });
     }
 
+    /**
+     * Chuẩn hóa trạng thái mục chương trình họp sang nhãn tiếng Việt hiển thị trên giao diện.
+     */
     public function getTrangThaiAttribute($value): string
     {
         return match (mb_strtoupper(trim((string) $value), 'UTF-8')) {
@@ -64,21 +70,33 @@ class ChuongTrinhHop extends Model
         };
     }
 
+    /**
+     * Quan hệ: Mục chương trình họp thuộc về một phiên họp (`phien_hop`).
+     */
     public function phienHop(): BelongsTo
     {
         return $this->belongsTo(PhienHop::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Mục chương trình họp gắn với một hồ sơ trình (`ho_so_trinh`, có thể null nếu thảo luận trực tiếp).
+     */
     public function hoSoTrinh(): BelongsTo
     {
         return $this->belongsTo(HoSoTrinh::class, 'MaHoSo', 'MaHoSo');
     }
 
+    /**
+     * Quan hệ: Người dùng tạo mục chương trình họp (`nguoi_dung`).
+     */
     public function nguoiDung(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách nội dung biểu quyết thuộc mục chương trình họp này (`noi_dung_bieu_quyet`).
+     */
     public function noiDungBieuQuyet(): HasMany
     {
         return $this->hasMany(NoiDungBieuQuyet::class, 'MaChuongTrinh', 'MaChuongTrinh');

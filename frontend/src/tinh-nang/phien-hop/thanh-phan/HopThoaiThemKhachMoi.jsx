@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { FormField, TextInput, TextareaInput } from "../../../thanh-phan/giao-dien/TruongBieuMau";
 import { X, UserPlus, AlertCircle } from "lucide-react";
 
+// Hộp thoại thêm khách mời chuyên môn vào danh sách tham dự phiên họp
 export default function AttendeeModal({ isOpen, onClose, onSave }) {
   const [formData, setFormData] = useState({
     full_name: "",
@@ -13,6 +14,7 @@ export default function AttendeeModal({ isOpen, onClose, onSave }) {
 
   if (!isOpen) return null;
 
+  // Kiểm tra hợp lệ biểu mẫu và thêm khách mời vào phiên họp
   const handleSubmit = (e) => {
     e.preventDefault();
     const newErrors = {};

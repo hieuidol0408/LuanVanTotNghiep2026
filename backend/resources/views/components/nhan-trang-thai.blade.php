@@ -1,3 +1,4 @@
+{{-- Component nhãn trạng thái (Badge) tự ánh xạ mã trạng thái sang nhãn tiếng Việt và màu chuẩn. --}}
 @props([
     'status' => '',
     'type' => null,

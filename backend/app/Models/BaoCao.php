@@ -37,6 +37,9 @@ class BaoCao extends Model
         'MaNguoiDung',
     ];
 
+    /**
+     * Lấy nội dung báo cáo (ưu tiên cột `NoiDung`, dự phòng sang `NoiDungTienDo`).
+     */
     public function getNoiDungAttribute($value)
     {
         return $value ?? $this->attributes['NoiDungTienDo'] ?? null;
@@ -48,16 +51,25 @@ class BaoCao extends Model
         'TienDo' => 'integer',
     ];
 
+    /**
+     * Quan hệ: Báo cáo thuộc về một lượt phân công nhiệm vụ (`phan_cong_nhiem_vu`).
+     */
     public function phanCongNhiemVu(): BelongsTo
     {
         return $this->belongsTo(PhanCongNhiemVu::class, 'MaPhanCong', 'MaPhanCong');
     }
 
+    /**
+     * Quan hệ: Người dùng lập báo cáo tiến độ (`nguoi_dung`).
+     */
     public function nguoiDung(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách tài liệu minh chứng đính kèm báo cáo (`tai_lieu_bao_cao`).
+     */
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_bao_cao', 'MaBaoCao', 'MaTaiLieu');

@@ -5,10 +5,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Bổ sung khóa ngoại MaNguoiDung vào chuong_trinh_hop để lưu người đưa hồ sơ vào phiên họp.
+ */
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Thêm cột MaNguoiDung vào chuong_trinh_hop và gán dữ liệu cũ từ người tạo phiên họp.
      */
     public function up(): void
     {
@@ -29,7 +32,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Gỡ khóa ngoại và cột MaNguoiDung khỏi chuong_trinh_hop khi hoàn tác.
      */
     public function down(): void
     {

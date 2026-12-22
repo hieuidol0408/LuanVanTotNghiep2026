@@ -38,6 +38,7 @@ export default function DataTable({
     return <EmptyState description={emptyMessage} />;
   }
 
+  // Chọn hoặc bỏ chọn tất cả các dòng trên bảng hiện tại
   const handleSelectAll = (e) => {
     if (e.target.checked) {
       const allKeys = data.map((row) => row[keyField]);
@@ -47,6 +48,7 @@ export default function DataTable({
     }
   };
 
+  // Chọn hoặc bỏ chọn một dòng theo khóa chính
   const handleSelectRow = (key) => {
     if (selectedRowKeys.includes(key)) {
       onSelectRowKeys?.(selectedRowKeys.filter((k) => k !== key));

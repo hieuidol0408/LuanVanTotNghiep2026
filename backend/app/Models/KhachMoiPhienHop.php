@@ -26,11 +26,17 @@ class KhachMoiPhienHop extends Model
         'MaPhienHop',
     ];
 
+    /**
+     * Quan hệ: Thông tin hồ sơ khách mời được mời dự họp (`khach_moi`).
+     */
     public function khachMoi(): BelongsTo
     {
         return $this->belongsTo(KhachMoi::class, 'MaKhachMoi', 'MaKhachMoi');
     }
 
+    /**
+     * Quan hệ: Phiên họp mà khách mời được mời tham dự (`phien_hop`).
+     */
     public function phienHop(): BelongsTo
     {
         return $this->belongsTo(PhienHop::class, 'MaPhienHop', 'MaPhienHop');

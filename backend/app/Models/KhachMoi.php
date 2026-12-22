@@ -27,6 +27,9 @@ class KhachMoi extends Model
         'SoDienThoai',
     ];
 
+    /**
+     * Quan hệ: Danh sách các lần khách mời được mời dự phiên họp (`khach_moi_phien_hop`).
+     */
     public function khachMoiPhienHop(): HasMany
     {
         return $this->hasMany(KhachMoiPhienHop::class, 'MaKhachMoi', 'MaKhachMoi');

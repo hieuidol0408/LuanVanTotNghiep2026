@@ -1,3 +1,4 @@
+{{-- Component ô nhập liệu (Input) chuẩn STU hỗ trợ giữ giá trị old() và báo lỗi. --}}
 @props([
     'type' => 'text',
     'name' => '',

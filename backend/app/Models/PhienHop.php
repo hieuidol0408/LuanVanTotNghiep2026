@@ -55,6 +55,9 @@ class PhienHop extends Model
         'NgayHop' => 'date',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` để tự động ẩn các phiên họp có trạng thái 'Đã ẩn'.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -62,6 +65,9 @@ class PhienHop extends Model
         });
     }
 
+    /**
+     * Chuẩn hóa hình thức tổ chức phiên họp sang tiếng Việt (Trực tiếp / Trực tuyến / Kết hợp).
+     */
     public function getHinhThucAttribute($value): string
     {
         return match (strtoupper(trim((string) $value))) {
@@ -72,6 +78,9 @@ class PhienHop extends Model
         };
     }
 
+    /**
+     * Chuẩn hóa trạng thái phiên họp sang nhãn tiếng Việt hiển thị trên giao diện.
+     */
     public function getTrangThaiAttribute($value): string
     {
         return match (strtoupper(trim((string) $value))) {
@@ -84,41 +93,65 @@ class PhienHop extends Model
         };
     }
 
+    /**
+     * Quan hệ: Người dùng lập/tạo kế hoạch phiên họp (`nguoi_dung`).
+     */
     public function nguoiDung(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách điểm danh thành viên HĐT trong phiên họp (`tham_du`).
+     */
     public function thamDu(): HasMany
     {
         return $this->hasMany(ThamDu::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Danh sách khách mời được mời dự phiên họp (`khach_moi_phien_hop`).
+     */
     public function khachMoiPhienHop(): HasMany
     {
         return $this->hasMany(KhachMoiPhienHop::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Danh sách các mục chương trình họp theo thứ tự (`chuong_trinh_hop`).
+     */
     public function chuongTrinhHop(): HasMany
     {
         return $this->hasMany(ChuongTrinhHop::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Danh sách giấy ủy quyền biểu quyết thuộc phiên họp (`uy_quyen_bieu_quyet`).
+     */
     public function uyQuyenBieuQuyet(): HasMany
     {
         return $this->hasMany(UyQuyenBieuQuyet::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Danh sách nghị quyết được ban hành từ phiên họp (`nghi_quyet`).
+     */
     public function nghiQuyet(): HasMany
     {
         return $this->hasMany(NghiQuyet::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách tài liệu họp đính kèm (`tai_lieu_phien_hop`).
+     */
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_phien_hop', 'MaPhienHop', 'MaTaiLieu');
     }
 
+    /**
+     * Quan hệ bắc cầu: Lấy toàn bộ nội dung biểu quyết thông qua các mục chương trình họp.
+     */
     public function noiDungBieuQuyet(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
     {
         return $this->hasManyThrough(
@@ -193,11 +226,17 @@ class PhienHop extends Model
         return in_array($raw, ['HỦY', 'ĐÃ HỦY', 'CANCELLED', 'ĐÃ ẨN'], true);
     }
 
+    /**
+     * Scope lọc các phiên họp đã kết thúc (`COMPLETED` hoặc `Đã kết thúc`).
+     */
     public function scopeEnded($query)
     {
         return $query->whereIn('TrangThai', self::ENDED_STATUSES);
     }
 
+    /**
+     * Scope lọc các phiên họp chưa kết thúc và chưa bị hủy/ẩn.
+     */
     public function scopeNotEnded($query)
     {
         return $query->whereNotIn('TrangThai', array_merge(self::ENDED_STATUSES, ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn']));

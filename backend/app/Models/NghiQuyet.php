@@ -42,6 +42,9 @@ class NghiQuyet extends Model
         'NgayBanHanh' => 'date',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` để tự động ẩn các nghị quyết có trạng thái 'Đã ẩn'.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -49,6 +52,9 @@ class NghiQuyet extends Model
         });
     }
 
+    /**
+     * Chuẩn hóa trạng thái nghị quyết sang nhãn tiếng Việt hiển thị trên giao diện.
+     */
     public function getTrangThaiAttribute($value): string
     {
         return match (strtoupper(trim((string) $value))) {
@@ -73,26 +79,41 @@ class NghiQuyet extends Model
         };
     }
 
+    /**
+     * Quan hệ: Phiên họp làm căn cứ ban hành nghị quyết (`phien_hop`).
+     */
     public function phienHop(): BelongsTo
     {
         return $this->belongsTo(PhienHop::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách hồ sơ trình nguồn gốc của nghị quyết (`nghi_quyet_ho_so`).
+     */
     public function hoSoTrinh(): BelongsToMany
     {
         return $this->belongsToMany(HoSoTrinh::class, 'nghi_quyet_ho_so', 'MaNghiQuyet', 'MaHoSo');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách nội dung biểu quyết đã thông qua nghị quyết (`nghi_quyet_bieu_quyet`).
+     */
     public function noiDungBieuQuyet(): BelongsToMany
     {
         return $this->belongsToMany(NoiDungBieuQuyet::class, 'nghi_quyet_bieu_quyet', 'MaNghiQuyet', 'MaNoiDung');
     }
 
+    /**
+     * Quan hệ: Danh sách nhiệm vụ được phân rã từ nghị quyết (`nhiem_vu`).
+     */
     public function nhiemVu(): HasMany
     {
         return $this->hasMany(NhiemVu::class, 'MaNghiQuyet', 'MaNghiQuyet');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách tài liệu/file PDF ban hành đính kèm nghị quyết (`tai_lieu_nghi_quyet`).
+     */
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_nghi_quyet', 'MaNghiQuyet', 'MaTaiLieu');

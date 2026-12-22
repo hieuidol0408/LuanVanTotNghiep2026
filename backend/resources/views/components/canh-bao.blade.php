@@ -1,3 +1,4 @@
+{{-- Component hộp thông báo/cảnh báo chuẩn STU (success, warning, danger, info; hỗ trợ nút đóng). --}}
 @props([
     'type' => 'info',
     'title' => null,

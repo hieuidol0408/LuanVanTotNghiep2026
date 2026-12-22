@@ -4,10 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Khởi tạo bảng departments (tương thích cũ) và bổ sung các cột mở rộng vào bảng users.
+ */
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Tạo bảng departments và thêm các cột đơn vị, vai trò, hồ sơ cá nhân vào bảng users.
      */
     public function up(): void
     {
@@ -34,7 +37,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Gỡ các cột mở rộng khỏi bảng users và xóa bảng departments khi hoàn tác.
      */
     public function down(): void
     {

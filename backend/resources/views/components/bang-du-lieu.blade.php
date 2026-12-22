@@ -1,3 +1,4 @@
+{{-- Component bảng dữ liệu chuẩn STU (hỗ trợ header động, cột thao tác và trạng thái rỗng). --}}
 @props([
     'headers' => [],
     'empty' => false,

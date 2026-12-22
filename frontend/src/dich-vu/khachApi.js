@@ -165,6 +165,7 @@ async function request(endpoint, options = {}) {
  * Các hàm tiện ích RESTful
  */
 export const apiClient = {
+  // Gửi yêu cầu GET kèm tham số truy vấn (query string)
   get: (endpoint, params = null, options = {}) => {
     let finalEndpoint = endpoint;
     if (params) {
@@ -182,26 +183,32 @@ export const apiClient = {
     return request(finalEndpoint, { ...options, method: "GET" });
   },
 
+  // Gửi yêu cầu POST tạo mới dữ liệu JSON
   post: (endpoint, data = null, options = {}) => {
     return request(endpoint, { ...options, method: "POST", body: data });
   },
 
+  // Gửi yêu cầu PUT cập nhật toàn bộ dữ liệu
   put: (endpoint, data = null, options = {}) => {
     return request(endpoint, { ...options, method: "PUT", body: data });
   },
 
+  // Gửi yêu cầu PATCH cập nhật một phần dữ liệu
   patch: (endpoint, data = null, options = {}) => {
     return request(endpoint, { ...options, method: "PATCH", body: data });
   },
 
+  // Gửi yêu cầu DELETE xóa/ẩn bản ghi
   delete: (endpoint, options = {}) => {
     return request(endpoint, { ...options, method: "DELETE" });
   },
 
+  // Tải lên tệp tin dạng FormData (multipart/form-data)
   upload: (endpoint, formData, options = {}) => {
     return request(endpoint, { ...options, method: "POST", body: formData });
   },
 
+  // Lấy URL gốc của Backend API
   getBaseUrl: () => API_BASE_URL
 };
 

@@ -4,6 +4,7 @@ import { Vote, Lock, Unlock, ArrowRight, ShieldCheck, ScrollText } from "lucide-
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
 import EmptyState from "../../../thanh-phan/giao-dien/TrangThaiTrong";
 
+// Tab hiển thị danh sách nội dung biểu quyết và liên kết vào phòng bỏ phiếu của phiên họp
 export default function MeetingVotingTab({ votings = [], meetingId }) {
   const navigate = useNavigate();
 

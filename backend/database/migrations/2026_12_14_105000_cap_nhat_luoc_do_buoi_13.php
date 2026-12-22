@@ -50,7 +50,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Hoàn tác các thay đổi lược đồ Buổi 13 (xóa bảng tai_lieu_bieu_quyet và gỡ cột NoiDung khỏi chuong_trinh_hop).
      */
     public function down(): void
     {

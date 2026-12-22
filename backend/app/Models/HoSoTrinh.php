@@ -44,6 +44,9 @@ class HoSoTrinh extends Model
         'NgayTrinh' => 'date',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` để tự động ẩn các hồ sơ trình có trạng thái 'Đã ẩn'.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -51,6 +54,9 @@ class HoSoTrinh extends Model
         });
     }
 
+    /**
+     * Chuẩn hóa trạng thái hồ sơ trình sang nhãn tiếng Việt hiển thị trên giao diện.
+     */
     public function getTrangThaiAttribute($value): string
     {
         return match (strtoupper(trim((string) $value))) {
@@ -112,26 +118,41 @@ class HoSoTrinh extends Model
         return sprintf('#HS-%s%s%02d', $month, $yearShort, $nextSeq);
     }
 
+    /**
+     * Quan hệ: Đơn vị trình hồ sơ (`don_vi`).
+     */
     public function donVi(): BelongsTo
     {
         return $this->belongsTo(DonVi::class, 'MaDonVi', 'MaDonVi');
     }
 
+    /**
+     * Quan hệ: Người dùng lập và nộp hồ sơ trình (`nguoi_dung`).
+     */
     public function nguoiDung(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'MaNguoiDung', 'MaNguoiDung');
     }
 
+    /**
+     * Quan hệ: Các mục chương trình họp đã đưa hồ sơ trình này vào xem xét (`chuong_trinh_hop`).
+     */
     public function chuongTrinhHop(): HasMany
     {
         return $this->hasMany(ChuongTrinhHop::class, 'MaHoSo', 'MaHoSo');
     }
 
+    /**
+     * Quan hệ N-N: Các nghị quyết ban hành liên quan đến hồ sơ trình (`nghi_quyet_ho_so`).
+     */
     public function nghiQuyet(): BelongsToMany
     {
         return $this->belongsToMany(NghiQuyet::class, 'nghi_quyet_ho_so', 'MaHoSo', 'MaNghiQuyet');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách tài liệu đính kèm của hồ sơ trình (`tai_lieu_ho_so`).
+     */
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_ho_so', 'MaHoSo', 'MaTaiLieu');

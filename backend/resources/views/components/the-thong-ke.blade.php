@@ -1,3 +1,4 @@
+{{-- Component thẻ KPI thống kê tổng quan hiển thị trên Bảng điều hành. --}}
 @props([
     'title' => '',
     'value' => '0',

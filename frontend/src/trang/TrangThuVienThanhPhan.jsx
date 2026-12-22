@@ -13,6 +13,7 @@ import FileList from "../thanh-phan/giao-dien/DanhSachTapTin";
 import { PROTOTYPE_ATTACHED_FILES } from "../du-lieu-mau/duLieuMau";
 import { Sparkles, Layers, CheckSquare, Bell, Upload, HelpCircle } from "lucide-react";
 
+// Trang trưng bày và kiểm thử các thành phần giao diện dùng chung (UI Library)
 export default function ComponentShowcase() {
   const toast = useToast();
 
@@ -35,6 +36,7 @@ export default function ComponentShowcase() {
   // State cho Skeleton demo
   const [showSkeletonDemo, setShowSkeletonDemo] = useState(false);
 
+  // Kiểm tra hợp lệ biểu mẫu minh họa và hiển thị thông báo kết quả
   const handleValidateForm = () => {
     const errors = {};
     if (!formData.title.trim()) {
@@ -48,6 +50,7 @@ export default function ComponentShowcase() {
     }
   };
 
+  // Thêm danh sách tệp mới chọn vào state minh họa tải lên
   const handleFilesSelected = (newFiles) => {
     const mapped = newFiles.map((f, i) => ({
       id: `new-${Date.now()}-${i}`,
@@ -61,6 +64,7 @@ export default function ComponentShowcase() {
     toast.success(`Đã thêm ${newFiles.length} tệp vào danh sách tải lên.`);
   };
 
+  // Gỡ một tệp khỏi danh sách tệp minh họa
   const handleDeleteFile = (fileToDelete) => {
     setFiles((prev) => prev.filter((f) => f.id !== fileToDelete.id));
     toast.info(`Đã gỡ tệp ${fileToDelete.name}.`);

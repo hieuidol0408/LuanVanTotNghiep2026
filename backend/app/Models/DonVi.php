@@ -28,21 +28,33 @@ class DonVi extends Model
         'TrangThai',
     ];
 
+    /**
+     * Bí danh thuộc tính `name` trả về tên đơn vị (`TenDonVi`) để tương thích API/UI.
+     */
     public function getNameAttribute(): string
     {
         return (string) $this->TenDonVi;
     }
 
+    /**
+     * Quan hệ: Danh sách tài khoản người dùng thuộc đơn vị (`nguoi_dung`).
+     */
     public function nguoiDung(): HasMany
     {
         return $this->hasMany(NguoiDung::class, 'MaDonVi', 'MaDonVi');
     }
 
+    /**
+     * Quan hệ: Danh sách hồ sơ trình do đơn vị này gửi lên Hội đồng trường (`ho_so_trinh`).
+     */
     public function hoSoTrinh(): HasMany
     {
         return $this->hasMany(HoSoTrinh::class, 'MaDonVi', 'MaDonVi');
     }
 
+    /**
+     * Quan hệ: Danh sách phân công nhiệm vụ được giao cho đơn vị (`phan_cong_nhiem_vu`).
+     */
     public function phanCongNhiemVu(): HasMany
     {
         return $this->hasMany(PhanCongNhiemVu::class, 'MaDonVi', 'MaDonVi');

@@ -18,6 +18,7 @@ export function ThemeProvider({ children }) {
     localStorage.setItem("stu_theme", theme);
   }, [theme]);
 
+  // Chuyển đổi qua lại giữa chế độ giao diện Sáng (light) và Tối (dark)
   const toggleTheme = () => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
@@ -29,6 +30,7 @@ export function ThemeProvider({ children }) {
   );
 }
 
+// Hook truy cập trạng thái giao diện Sáng / Tối từ ThemeContext
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {

@@ -4,10 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Khởi tạo bảng personal_access_tokens phục vụ xác thực API Bearer Token bằng Laravel Sanctum.
+ */
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Tạo bảng personal_access_tokens lưu mã token API.
      */
     public function up(): void
     {
@@ -24,7 +27,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Xóa bảng personal_access_tokens khi hoàn tác.
      */
     public function down(): void
     {

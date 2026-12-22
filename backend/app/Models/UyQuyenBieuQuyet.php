@@ -34,21 +34,33 @@ class UyQuyenBieuQuyet extends Model
         'NgayUyQuyen' => 'date',
     ];
 
+    /**
+     * Quan hệ: Phiên họp áp dụng giấy ủy quyền biểu quyết này (`phien_hop`).
+     */
     public function phienHop(): BelongsTo
     {
         return $this->belongsTo(PhienHop::class, 'MaPhienHop', 'MaPhienHop');
     }
 
+    /**
+     * Quan hệ: Thành viên HĐT thực hiện ủy quyền (bên giao quyền).
+     */
     public function thanhVienUyQuyen(): BelongsTo
     {
         return $this->belongsTo(ThanhVienHdt::class, 'MaThanhVienUyQuyen', 'MaThanhVien');
     }
 
+    /**
+     * Quan hệ: Thành viên HĐT nhận ủy quyền (bên bỏ phiếu thay).
+     */
     public function thanhVienNhanUyQuyen(): BelongsTo
     {
         return $this->belongsTo(ThanhVienHdt::class, 'MaThanhVienNhanUyQuyen', 'MaThanhVien');
     }
 
+    /**
+     * Quan hệ: Các lá phiếu đã được bỏ theo giấy ủy quyền này (`ket_qua_bieu_quyet`).
+     */
     public function ketQuaBieuQuyet(): HasMany
     {
         return $this->hasMany(KetQuaBieuQuyet::class, 'MaUyQuyen', 'MaUyQuyen');

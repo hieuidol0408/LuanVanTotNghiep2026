@@ -4,6 +4,7 @@ import FileUpload from "../../../thanh-phan/giao-dien/TaiLenTapTin";
 import DataTable from "../../../thanh-phan/giao-dien/BangDuLieu";
 import { useToast } from "../../../thanh-phan/giao-dien/ThongBaoNhanh";
 
+// Tab quản lý tài liệu đính kèm của phiên họp (tải lên, xem, xóa)
 export default function MeetingDocumentsTab({
   documents = [],
   onUploadDocument,
@@ -13,6 +14,7 @@ export default function MeetingDocumentsTab({
   const [showUploadZone, setShowUploadZone] = useState(false);
   const [accessLevel, setAccessLevel] = useState("INTERNAL");
 
+  // Định dạng dung lượng tệp tin từ byte sang KB/MB/GB
   const formatFileSize = (bytes) => {
     if (!bytes || bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -21,6 +23,7 @@ export default function MeetingDocumentsTab({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
+  // Xử lý danh sách tệp vừa chọn và gọi hàm tải lên tài liệu phiên họp
   const handleFilesSelected = (files) => {
     files.forEach((f) => {
       onUploadDocument({

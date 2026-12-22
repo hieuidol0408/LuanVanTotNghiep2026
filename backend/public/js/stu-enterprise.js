@@ -14,12 +14,14 @@
   // --- 1. THEME SWITCHER (Light / Dark Mode with localStorage) ---
   const THEME_KEY = 'stu_enterprise_theme';
 
+  // Khởi tạo giao diện Sáng/Tối từ localStorage hoặc thiết lập hệ điều hành
   function initTheme() {
     const savedTheme = localStorage.getItem(THEME_KEY) || 
       (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     applyTheme(savedTheme);
   }
 
+  // Áp dụng chủ đề giao diện ('light' hoặc 'dark') lên thẻ <html> và lưu lại
   function applyTheme(theme) {
     if (theme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -30,11 +32,13 @@
     updateThemeIcons(theme);
   }
 
+  // Chuyển đổi qua lại giữa chế độ Sáng và Tối
   function toggleTheme() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     applyTheme(isDark ? 'light' : 'dark');
   }
 
+  // Cập nhật biểu tượng mặt trời/mặt trăng và nhãn aria trên các nút đổi giao diện
   function updateThemeIcons(theme) {
     const themeButtons = document.querySelectorAll('[data-stu-theme-toggle]');
     themeButtons.forEach(btn => {
@@ -54,6 +58,7 @@
   }
 
   // --- 2. SIDEBAR COLLAPSE & MOBILE OVERLAY ---
+  // Khởi tạo thao tác thu gọn Sidebar trên desktop và mở/đóng drawer trên mobile
   function initSidebar() {
     const sidebar = document.querySelector('.stu-sidebar');
     const app = document.querySelector('.stu-app');
@@ -81,6 +86,7 @@
   }
 
   // --- 3. TABS CONTROLLER ---
+  // Khởi tạo bộ điều khiển chuyển tab và đồng bộ tham số ?tab= trên URL
   function initTabs() {
     document.addEventListener('click', function (e) {
       const tabBtn = e.target.closest('.stu-tab-btn');
@@ -120,6 +126,7 @@
 
   // --- 4. MODAL CONTROLLER ---
   window.STUModal = {
+    // Mở hộp thoại nổi (modal) theo ID và khóa cuộn nền
     open: function (modalId) {
       const modal = document.getElementById(modalId);
       if (modal) {
@@ -127,6 +134,7 @@
         document.body.style.overflow = 'hidden';
       }
     },
+    // Đóng hộp thoại nổi (modal) theo ID và mở lại cuộn nền
     close: function (modalId) {
       const modal = document.getElementById(modalId);
       if (modal) {
@@ -136,6 +144,7 @@
     }
   };
 
+  // Gắn sự kiện mở/đóng modal qua nút bấm, nhấn nền tối hoặc phím Escape
   function initModals() {
     // Open trigger
     document.addEventListener('click', function (e) {
@@ -172,6 +181,7 @@
   }
 
   // --- 5. DROPDOWN CONTROLLER ---
+  // Khởi tạo đóng/mở menu thả xuống (dropdown) khi nhấn nút hoặc ra ngoài
   function initDropdowns() {
     document.addEventListener('click', function (e) {
       const toggle = e.target.closest('[data-stu-dropdown-toggle]');
@@ -197,7 +207,9 @@
   }
 
   // --- 6. CUSTOM SELECT DROPDOWN CONTROLLER ---
+  // Khởi tạo bộ chọn tùy chỉnh (custom select) để tránh lỗi tràn combo box
   function initCustomSelects() {
+    // Đóng toàn bộ danh sách chọn đang mở (trừ phần tử được giữ lại)
     const closeAll = (except = null) => {
       document.querySelectorAll('[data-custom-select].is-open').forEach(el => {
         if (el !== except) {

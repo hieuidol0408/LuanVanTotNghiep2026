@@ -1,3 +1,4 @@
+{{-- Component vùng nhập văn bản nhiều dòng (Textarea) chuẩn STU kèm báo lỗi. --}}
 @props([
     'name' => '',
     'id' => null,

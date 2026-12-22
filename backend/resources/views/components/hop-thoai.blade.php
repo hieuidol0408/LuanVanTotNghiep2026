@@ -1,3 +1,4 @@
+{{-- Component hộp thoại nổi (Modal) chuẩn STU dùng chung cho các form tạo/sửa nhanh. --}}
 @props([
     'id' => '',
     'title' => 'Thông báo',

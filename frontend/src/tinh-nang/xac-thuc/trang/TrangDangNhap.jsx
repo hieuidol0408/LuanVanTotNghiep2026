@@ -53,6 +53,7 @@ export default function LoginPage() {
 
   // Lắng nghe phím tắt F2 để bật/tắt chế độ chọn nhanh tài khoản kiểm thử
   useEffect(() => {
+    // Bật/tắt chế độ chọn nhanh tài khoản kiểm thử khi nhấn phím F2
     const handleKeyDown = (e) => {
       if (e.key === "F2") {
         e.preventDefault();

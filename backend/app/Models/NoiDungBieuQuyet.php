@@ -46,6 +46,9 @@ class NoiDungBieuQuyet extends Model
         'ThoiGianDong' => 'datetime',
     ];
 
+    /**
+     * Khởi tạo Global Scope `not_hidden` để tự động ẩn các nội dung biểu quyết có trạng thái 'Đã ẩn'.
+     */
     protected static function booted(): void
     {
         static::addGlobalScope('not_hidden', function ($builder) {
@@ -53,6 +56,9 @@ class NoiDungBieuQuyet extends Model
         });
     }
 
+    /**
+     * Chuẩn hóa trạng thái biểu quyết sang nhãn tiếng Việt hiển thị trên giao diện.
+     */
     public function getTrangThaiAttribute($value): string
     {
         return match (strtoupper(trim((string) $value))) {
@@ -63,21 +69,33 @@ class NoiDungBieuQuyet extends Model
         };
     }
 
+    /**
+     * Quan hệ: Mục chương trình họp gắn với nội dung biểu quyết này (`chuong_trinh_hop`).
+     */
     public function chuongTrinhHop(): BelongsTo
     {
         return $this->belongsTo(ChuongTrinhHop::class, 'MaChuongTrinh', 'MaChuongTrinh');
     }
 
+    /**
+     * Quan hệ: Danh sách toàn bộ lá phiếu đã bỏ cho nội dung biểu quyết này (`ket_qua_bieu_quyet`).
+     */
     public function ketQuaBieuQuyet(): HasMany
     {
         return $this->hasMany(KetQuaBieuQuyet::class, 'MaNoiDung', 'MaNoiDung');
     }
 
+    /**
+     * Quan hệ N-N: Các nghị quyết liên kết tới kết quả biểu quyết này (`nghi_quyet_bieu_quyet`).
+     */
     public function nghiQuyet(): BelongsToMany
     {
         return $this->belongsToMany(NghiQuyet::class, 'nghi_quyet_bieu_quyet', 'MaNoiDung', 'MaNghiQuyet');
     }
 
+    /**
+     * Quan hệ N-N: Danh sách tài liệu tham khảo đính kèm nội dung biểu quyết (`tai_lieu_bieu_quyet`).
+     */
     public function taiLieu(): BelongsToMany
     {
         return $this->belongsToMany(TaiLieu::class, 'tai_lieu_bieu_quyet', 'MaNoiDung', 'MaTaiLieu');

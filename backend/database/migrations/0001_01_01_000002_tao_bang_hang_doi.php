@@ -4,10 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Khởi tạo các bảng hàng đợi công việc nền (jobs, job_batches, failed_jobs) của Laravel.
+ */
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Tạo các bảng jobs, job_batches và failed_jobs.
      */
     public function up(): void
     {
@@ -46,7 +49,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Xóa các bảng jobs, job_batches và failed_jobs khi hoàn tác.
      */
     public function down(): void
     {
