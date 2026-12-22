@@ -1,6 +1,6 @@
 {{--
   Trang Quản trị Tài khoản & Phân quyền RBAC (GET /users — NguoiDungWebController@index).
-  Phân quyền: Chỉ ADMIN và CHAIR truy cập; cho phép tạo/sửa/khóa tài khoản và gán 7 vai trò & đơn vị công tác.
+  Phân quyền: Chỉ ADMIN truy cập; cho phép tạo/sửa/khóa tài khoản và gán 7 vai trò & đơn vị công tác.
 --}}
 @extends('layouts.chinh')
 
@@ -14,7 +14,7 @@
             <h1 class="stu-page-title" style="font-size: 24px; font-weight: 800; color: var(--color-primary); margin: 0;">Quản trị Người dùng &amp; Phân quyền (RBAC)</h1>
             <p style="font-size: 13px; color: var(--color-text-muted); margin: 4px 0 0 0;">Danh sách tài khoản và vai trò trong hệ thống Quản lý Hội đồng trường STU</p>
         </div>
-        @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
+        @if(auth()->user() && auth()->user()->role === 'ADMIN')
             <div class="stu-flex stu-items-center stu-gap-2" style="flex-wrap: wrap;">
                 <a href="{{ route('departments.index') }}" class="stu-btn stu-btn-outline" style="height: 38px;">
                     <i class="bi bi-building"></i>
@@ -143,7 +143,7 @@
                     @endif
                 </td>
                 <td class="col-actions">
-                    @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
+                    @if(auth()->user() && auth()->user()->role === 'ADMIN')
                         <div class="stu-table-actions-group">
                             <button type="button" class="stu-btn stu-btn-outline stu-btn-sm" data-modal-open="editUserModal-{{ $u->MaNguoiDung }}" title="Cập nhật tài khoản">
                                 <i class="bi bi-pencil"></i> Sửa
@@ -176,8 +176,8 @@
         {{ $users->links() }}
     </div>
 
-    {{-- Modal Thêm người dùng mới dành cho Admin/Chủ tịch --}}
-    @if(auth()->user() && in_array(auth()->user()->role, ['ADMIN', 'CHAIR']))
+    {{-- Modal Thêm người dùng mới chỉ dành cho Quản trị viên hệ thống (ADMIN) --}}
+    @if(auth()->user() && auth()->user()->role === 'ADMIN')
         <x-hop-thoai id="addUserModal" title="Thêm Người Dùng & Phân Quyền Mới" size="md">
             <form method="POST" action="{{ route('users.store') }}">
                 @csrf

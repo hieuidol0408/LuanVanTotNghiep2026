@@ -58,7 +58,7 @@ class SystemAdminWebTest extends TestCase
     }
 
     /**
-     * 4. Quản lý người dùng: Admin/Chủ tịch có quyền truy cập.
+     * 4. Quản lý người dùng: Chỉ Admin có quyền truy cập.
      */
     public function test_users_index_accessible_by_admin(): void
     {
@@ -74,17 +74,20 @@ class SystemAdminWebTest extends TestCase
     }
 
     /**
-     * 5. Quản lý người dùng: Đơn vị thực hiện (UNIT_REP) bị chặn truy cập.
+     * 5. Quản lý người dùng: Chủ tịch HĐT (CHAIR), Thư ký (SECRETARY) và Đơn vị (UNIT_REP) đều bị chặn truy cập.
      */
     public function test_users_index_blocks_unit_rep(): void
     {
-        $unitUser = User::whereHas('vaiTro', fn($q) => $q->where('TenVaiTro', 'UNIT_REP'))->first();
-        if ($unitUser) {
-            $this->actingAs($unitUser);
-            $response = $this->get(route('users.index'));
-            $response->assertRedirect(route('dashboard'));
-        } else {
-            $this->assertTrue(true);
+        foreach (['CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'] as $roleCode) {
+            $nonAdmin = User::whereHas('vaiTro', fn($q) => $q->where('TenVaiTro', $roleCode))->first();
+            if (! $nonAdmin) {
+                continue;
+            }
+            $this->actingAs($nonAdmin);
+            $this->get(route('users.index'))->assertRedirect(route('dashboard'));
+            $this->post(route('users.store'), [])->assertRedirect(route('dashboard'));
+            $this->put(route('users.update', 1), [])->assertRedirect(route('dashboard'));
+            $this->delete(route('users.destroy', 1))->assertRedirect(route('dashboard'));
         }
     }
 

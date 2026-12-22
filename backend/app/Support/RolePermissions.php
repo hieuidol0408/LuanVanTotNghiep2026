@@ -37,7 +37,7 @@ class RolePermissions
         'task-reports' => ['ADMIN', 'CHAIR', 'SECRETARY', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'documents' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],
         'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
-        'users' => ['ADMIN', 'CHAIR'],
+        'users' => ['ADMIN'],
         'departments' => ['ADMIN', 'CHAIR'],
         'roles' => ['ADMIN', 'CHAIR'],
     ];

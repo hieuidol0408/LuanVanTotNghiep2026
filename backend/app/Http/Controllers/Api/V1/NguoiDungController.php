@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * API Controller Quản trị Người dùng & Vai trò (`/api/v1/roles`, `/api/v1/users/*` - UC6).
- * Công dụng: CRUD tài khoản, bật/tắt trạng thái (`toggleStatus`), đặt lại mật khẩu (`resetPassword`) trả JSON cho ADMIN/CHAIR.
+ * Công dụng: CRUD tài khoản, bật/tắt trạng thái (`toggleStatus`), đặt lại mật khẩu (`resetPassword`) trả JSON chỉ dành cho ADMIN.
  */
 class NguoiDungController extends Controller
 {
@@ -49,11 +49,11 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        // Kiểm tra quyền: Admin hoặc Thư ký được tra cứu danh sách
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'SECRETARY', 'CHAIR'])) {
+        // Kiểm tra quyền: Chỉ Quản trị viên hệ thống (ADMIN) được tra cứu danh sách người dùng
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Bạn không có thẩm quyền truy cập danh sách người dùng.',
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có thẩm quyền truy cập danh sách người dùng.',
             ], 403);
         }
 
@@ -131,10 +131,10 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'SECRETARY'])) {
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Chỉ Quản trị viên hoặc Thư ký được tạo tài khoản người dùng.',
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền tạo tài khoản người dùng.',
             ], 403);
         }
 
@@ -192,8 +192,8 @@ class NguoiDungController extends Controller
             ], 404);
         }
 
-        // Cho phép user xem chính mình, hoặc Admin/Secretary/Chair xem
-        if ($currentUser && $currentUser->MaNguoiDung != $user->MaNguoiDung && !in_array($currentUser->role, ['ADMIN', 'SECRETARY', 'CHAIR'])) {
+        // Cho phép user xem chính mình, hoặc chỉ Quản trị viên hệ thống (ADMIN) xem tài khoản khác
+        if (! $currentUser || ($currentUser->MaNguoiDung != $user->MaNguoiDung && $currentUser->role !== 'ADMIN')) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bạn không có quyền xem thông tin tài khoản này.',
@@ -214,10 +214,10 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'SECRETARY'])) {
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Bạn không có quyền chỉnh sửa tài khoản người dùng.',
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền chỉnh sửa tài khoản người dùng.',
             ], 403);
         }
 
@@ -282,10 +282,10 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'SECRETARY'])) {
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Bạn không có quyền thay đổi trạng thái tài khoản.',
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền thay đổi trạng thái tài khoản.',
             ], 403);
         }
 
@@ -332,10 +332,10 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'SECRETARY'])) {
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
-                'message' => 'Bạn không có quyền đặt lại mật khẩu người dùng.',
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền đặt lại mật khẩu người dùng.',
             ], 403);
         }
 
@@ -365,7 +365,7 @@ class NguoiDungController extends Controller
     {
         $currentUser = $request->user();
 
-        if ($currentUser && $currentUser->role !== 'ADMIN') {
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
             return response()->json([
                 'success' => false,
                 'message' => 'Chỉ Quản trị viên hệ thống (Admin) mới có quyền xóa tài khoản.',

@@ -22,21 +22,26 @@ class UserApiTest extends TestCase
     }
 
     /**
-     * Thành viên thường hoặc đại diện đơn vị không có quyền quản trị người dùng
+     * Chỉ ADMIN có quyền quản trị người dùng — toàn bộ vai trò khác (kể cả CHAIR, SECRETARY) đều bị trả 403.
      */
     public function test_unauthorized_member_cannot_list_users(): void
     {
-        $unitRep = User::where('email', 'daotao@stu.edu.vn')->first();
-        if (!$unitRep) {
-            $unitRep = User::whereHas('vaiTro', fn($q) => $q->where('TenVaiTro', 'UNIT_REP'))->first();
+        foreach (['CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'] as $roleCode) {
+            $nonAdmin = User::whereHas('vaiTro', fn($q) => $q->where('TenVaiTro', $roleCode))->first();
+            if (! $nonAdmin) {
+                continue;
+            }
+            $this->actingAs($nonAdmin, 'sanctum')->getJson('/api/v1/users')->assertStatus(403);
+            $this->actingAs($nonAdmin, 'sanctum')->postJson('/api/v1/users', [])->assertStatus(403);
+            $this->actingAs($nonAdmin, 'sanctum')->putJson('/api/v1/users/1', [])->assertStatus(403);
+            $this->actingAs($nonAdmin, 'sanctum')->postJson('/api/v1/users/1/toggle-status')->assertStatus(403);
+            $this->actingAs($nonAdmin, 'sanctum')->postJson('/api/v1/users/1/reset-password')->assertStatus(403);
+            $this->actingAs($nonAdmin, 'sanctum')->deleteJson('/api/v1/users/1')->assertStatus(403);
         }
-
-        $response = $this->actingAs($unitRep, 'sanctum')->getJson('/api/v1/users');
-        $response->assertStatus(403);
     }
 
     /**
-     * Quản trị viên và Thư ký có thể lấy danh mục vai trò và danh sách tài khoản
+     * Quản trị viên (ADMIN) có thể lấy danh mục vai trò và danh sách tài khoản
      */
     public function test_admin_can_list_roles_and_users(): void
     {

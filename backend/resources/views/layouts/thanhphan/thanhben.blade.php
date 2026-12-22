@@ -17,6 +17,8 @@
     $canDocuments = \App\Support\RolePermissions::canAccessModule($navRole, 'documents');
     $canMembers = \App\Support\RolePermissions::canAccessModule($navRole, 'members');
     $canUsers = \App\Support\RolePermissions::canAccessModule($navRole, 'users');
+    $canDepartments = \App\Support\RolePermissions::canAccessModule($navRole, 'departments');
+    $canRoles = \App\Support\RolePermissions::canAccessModule($navRole, 'roles');
 @endphp
 
 <aside class="stu-sidebar" id="stuSidebar">
@@ -153,9 +155,9 @@
             </div>
         @endif
 
-        @if($canMembers || $canUsers)
+        @if($canMembers || $canUsers || $canDepartments || $canRoles)
             @php
-                $adminGroupLabel = $canUsers ? 'Quản trị hệ thống' : 'Tổ chức Hội đồng';
+                $adminGroupLabel = ($canUsers || $canDepartments || $canRoles) ? 'Quản trị hệ thống' : 'Tổ chức Hội đồng';
             @endphp
             {{-- Nhóm: Quản trị hệ thống (mỗi mục gọn 1 dòng, tương ứng đúng 1 bảng ERD) --}}
             <div class="stu-nav-group">
@@ -175,12 +177,16 @@
                         </span>
                         <span class="stu-nav-text">Người dùng</span>
                     </a>
+                @endif
+                @if($canDepartments)
                     <a href="{{ route('departments.index') }}" class="stu-nav-link {{ request()->is('departments*') ? 'active' : '' }}">
                         <span class="stu-nav-icon">
                             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                         </span>
                         <span class="stu-nav-text">Đơn vị</span>
                     </a>
+                @endif
+                @if($canRoles)
                     <a href="{{ route('roles.index') }}" class="stu-nav-link {{ request()->is('roles*') ? 'active' : '' }}">
                         <span class="stu-nav-icon">
                             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>

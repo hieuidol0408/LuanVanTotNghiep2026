@@ -97,12 +97,16 @@ class SearchByCodeTest extends TestCase
             ->assertSee($doc->TenTaiLieu);
 
         // 9. Người dùng (#ND-...)
+        // 9. Người dùng (#ND-...) — chỉ ADMIN được truy cập quản trị người dùng
+        $admin = User::where('email', 'admin@stu.edu.vn')->firstOrFail();
+        $this->actingAs($admin);
         $account = NguoiDung::orderBy('MaNguoiDung')->firstOrFail();
         $this->get('/users?search='.urlencode('#ND-'.$account->MaNguoiDung))
             ->assertOk()
             ->assertSee($account->email);
 
         // 10. Thành viên HĐT (#TV-...)
+        $this->actingAs(User::where('email', 'chutich_hdt@stu.edu.vn')->firstOrFail());
         $member = ThanhVienHdt::with('nguoiDung')->orderBy('MaThanhVien')->firstOrFail();
         $this->get('/members?search='.urlencode('#TV-'.$member->MaThanhVien))
             ->assertOk()
@@ -147,13 +151,16 @@ class SearchByCodeTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id' => (string) $doc->MaTaiLieu]);
 
-        // 6. Users API (#ND-...)
+        // 6. Users API (#ND-...) — chỉ ADMIN được truy cập quản trị người dùng
+        $admin = User::where('email', 'admin@stu.edu.vn')->firstOrFail();
+        Sanctum::actingAs($admin);
         $account = NguoiDung::orderBy('MaNguoiDung')->firstOrFail();
         $this->getJson('/api/v1/users?search='.urlencode('#ND-'.$account->MaNguoiDung))
             ->assertOk()
             ->assertJsonFragment(['id' => (int) $account->MaNguoiDung]);
 
         // 7. Council Members API (#TV-...)
+        Sanctum::actingAs($user);
         $member = ThanhVienHdt::orderBy('MaThanhVien')->firstOrFail();
         $this->getJson('/api/v1/councils/members?search='.urlencode('#TV-'.$member->MaThanhVien))
             ->assertOk()
@@ -174,13 +181,17 @@ class SearchByCodeTest extends TestCase
             '/tasks',
             '/task-reports',
             '/documents',
-            '/users',
             '/members',
         ] as $route) {
             $this->get($route)
                 ->assertOk()
                 ->assertSee('Đặt lại');
         }
+
+        // Trang /users chỉ dành cho ADMIN (CHAIR phải bị chuyển hướng về Dashboard)
+        $this->get('/users')->assertRedirect(route('dashboard'));
+        $admin = User::where('email', 'admin@stu.edu.vn')->firstOrFail();
+        $this->actingAs($admin)->get('/users')->assertOk()->assertSee('Đặt lại');
     }
 
     public function test_ui_consistency_fixes_for_tab_votes_resolution_number_and_breadcrumb(): void

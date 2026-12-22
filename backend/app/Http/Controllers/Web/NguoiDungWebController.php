@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 /**
- * Controller Quản trị Người dùng & Phân quyền RBAC (Routes `/users` - Chỉ dành cho ADMIN và CHAIR).
+ * Controller Quản trị Người dùng & Phân quyền RBAC (Routes `/users` - Chỉ dành cho ADMIN).
  * Công dụng: Tạo, sửa, ẩn (Soft Delete) tài khoản, gán vai trò/đơn vị và tự động cấp hồ sơ Thành viên HĐT tương ứng.
  */
 class NguoiDungWebController extends Controller
@@ -28,8 +28,8 @@ class NguoiDungWebController extends Controller
     public function index(Request $request): View|RedirectResponse
     {
         $currentUser = Auth::user();
-        if ($currentUser && !in_array($currentUser->role, ['ADMIN', 'CHAIR'])) {
-            return redirect()->route('dashboard')->with('error', 'Bạn không có quyền truy cập danh sách quản trị người dùng.');
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền truy cập chức năng quản trị người dùng.');
         }
 
         $query = NguoiDung::with(['vaiTro', 'donVi', 'thanhVienHdt']);
@@ -68,13 +68,13 @@ class NguoiDungWebController extends Controller
     }
 
     /**
-     * Tạo tài khoản người dùng mới (Dành cho Quản trị viên ADMIN / Chủ tịch HĐT)
+     * Tạo tài khoản người dùng mới (Chỉ dành cho Quản trị viên hệ thống ADMIN)
      */
     public function store(Request $request): RedirectResponse
     {
         $currentUser = Auth::user();
-        if (!$currentUser || !in_array($currentUser->role, ['ADMIN', 'CHAIR'])) {
-            return redirect()->route('users.index')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền tạo người dùng mới.');
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền tạo người dùng mới.');
         }
 
         $validated = $request->validate([
@@ -163,8 +163,8 @@ class NguoiDungWebController extends Controller
     public function update(Request $request, int|string $id): RedirectResponse
     {
         $currentUser = Auth::user();
-        if (!$currentUser || !in_array($currentUser->role, ['ADMIN', 'CHAIR'])) {
-            return redirect()->route('users.index')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền cập nhật người dùng.');
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền cập nhật người dùng.');
         }
 
         $user = NguoiDung::findOrFail($id);
@@ -218,9 +218,8 @@ class NguoiDungWebController extends Controller
     public function destroy(int|string $id): RedirectResponse
     {
         $currentUser = Auth::user();
-        $role = $currentUser?->role ?? (session('user_role') ?? 'CHAIR');
-        if (!in_array($role, ['ADMIN', 'CHAIR'])) {
-            return back()->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) hoặc Chủ tịch HĐT mới có quyền này.');
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền ẩn tài khoản người dùng.');
         }
 
         $user = NguoiDung::findOrFail($id);
