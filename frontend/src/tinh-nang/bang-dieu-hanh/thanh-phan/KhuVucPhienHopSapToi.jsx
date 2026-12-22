@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Calendar, MapPin, Clock, Users, ArrowRight } from "lucide-react";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
-import { PROTOTYPE_UPCOMING_MEETINGS } from "../../../du-lieu-mau/duLieuMau";
+import { PHIEN_HOP_SAP_TOI_MAU } from "../../../du-lieu-mau/duLieuMau";
 
 /**
  * UpcomingMeetingsSection - Danh sách lịch các phiên họp Hội đồng trường sắp tới
@@ -12,7 +12,15 @@ export default function UpcomingMeetingsSection({ meetings: liveMeetings }) {
 
   const displayMeetings = (liveMeetings && liveMeetings.length > 0)
     ? liveMeetings
-    : PROTOTYPE_UPCOMING_MEETINGS;
+    : PHIEN_HOP_SAP_TOI_MAU.map((item) => ({
+        id: item.ma,
+        title: item.tieu_de,
+        type_label: item.nhan_loai,
+        time: item.thoi_gian_bat_dau,
+        location: item.dia_diem,
+        status: item.trang_thai,
+        status_label: item.nhan_trang_thai
+      }));
 
   return (
     <div

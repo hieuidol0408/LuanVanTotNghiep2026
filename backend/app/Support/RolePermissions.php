@@ -39,7 +39,7 @@ class RolePermissions
         'members' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER'],
         'users' => ['ADMIN'],
         'departments' => ['ADMIN', 'CHAIR'],
-        'roles' => ['ADMIN', 'CHAIR'],
+        'roles' => ['ADMIN'],
     ];
 
     /**

@@ -206,11 +206,18 @@ class MasterDataFormsWebTest extends TestCase
             ->assertSessionHas('error');
         $this->assertNotNull(VaiTro::find($coreAdminRole->MaVaiTro));
 
-        // Chặn vai trò ngoài ADMIN / CHAIR
-        $unitRep = User::where('email', 'daotao@stu.edu.vn')->firstOrFail();
-        $this->actingAs($unitRep)
-            ->get(route('roles.index'))
-            ->assertRedirect(route('dashboard'));
+        // Chỉ ADMIN được truy cập — chặn toàn bộ 6 vai trò còn lại (kể cả CHAIR, SECRETARY)
+        foreach (['CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'] as $roleCode) {
+            $nonAdmin = User::whereHas('vaiTro', fn ($q) => $q->where('TenVaiTro', $roleCode))->first();
+            if (! $nonAdmin) {
+                continue;
+            }
+            $this->actingAs($nonAdmin);
+            $this->get(route('roles.index'))->assertRedirect(route('dashboard'));
+            $this->post(route('roles.store'), [])->assertRedirect(route('dashboard'));
+            $this->put(route('roles.update', $coreAdminRole->MaVaiTro), [])->assertRedirect(route('dashboard'));
+            $this->delete(route('roles.destroy', $coreAdminRole->MaVaiTro))->assertRedirect(route('dashboard'));
+        }
     }
 
     /**

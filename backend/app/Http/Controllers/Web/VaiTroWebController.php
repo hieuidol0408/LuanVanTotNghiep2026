@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 /**
  * Controller Quản lý Vai trò hệ thống RBAC (Routes `/roles` — bảng VAI_TRO).
- * Phân quyền: Chỉ ADMIN và CHAIR truy cập và thao tác.
+ * Phân quyền: Chỉ ADMIN truy cập và thao tác.
  */
 class VaiTroWebController extends Controller
 {
@@ -33,8 +33,8 @@ class VaiTroWebController extends Controller
      */
     public function index(Request $request): View|RedirectResponse
     {
-        if (Auth::check() && ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'roles')) {
-            return redirect()->route('dashboard')->with('error', 'Bạn không có quyền truy cập phân hệ Quản lý Vai trò.');
+        if (! Auth::check() || ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'roles')) {
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền truy cập phân hệ Quản lý Vai trò.');
         }
 
         $query = VaiTro::withCount('nguoiDung');
@@ -74,7 +74,7 @@ class VaiTroWebController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if (! Auth::check() || ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'roles')) {
-            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên (ADMIN) hoặc Chủ tịch HĐT mới có quyền thêm vai trò.');
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền thêm vai trò.');
         }
 
         $validated = $request->validate([
@@ -104,7 +104,7 @@ class VaiTroWebController extends Controller
     public function update(Request $request, int|string $id): RedirectResponse
     {
         if (! Auth::check() || ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'roles')) {
-            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên (ADMIN) hoặc Chủ tịch HĐT mới có quyền cập nhật vai trò.');
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền cập nhật vai trò.');
         }
 
         $role = VaiTro::findOrFail($id);
@@ -143,7 +143,7 @@ class VaiTroWebController extends Controller
     public function destroy(int|string $id): RedirectResponse
     {
         if (! Auth::check() || ! RolePermissions::canAccessModule(RolePermissions::currentRole(), 'roles')) {
-            return redirect()->route('dashboard')->with('error', 'Bạn không có thẩm quyền ẩn vai trò.');
+            return redirect()->route('dashboard')->with('error', 'Chỉ Quản trị viên hệ thống (ADMIN) mới có quyền ẩn vai trò.');
         }
 
         $role = VaiTro::withCount('nguoiDung')->findOrFail($id);

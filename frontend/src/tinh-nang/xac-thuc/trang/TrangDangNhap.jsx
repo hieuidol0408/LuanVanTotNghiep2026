@@ -19,7 +19,7 @@ import {
 
 import { useAuth } from "../ngu-canh/NguCanhXacThuc";
 import { useTheme } from "../../../ngu-canh/NguCanhGiaoDien";
-import { PROTOTYPE_ROLES } from "../../../du-lieu-mau/duLieuMau";
+import { VAI_TRO_MAU } from "../../../du-lieu-mau/duLieuMau";
 import Alert from "../../../thanh-phan/giao-dien/CanhBao";
 
 /**
@@ -120,7 +120,7 @@ export default function LoginPage() {
   const handleSelectDemoRole = (role) => {
     setEmail(role.email);
     setPassword("stu@2026");
-    setSelectedDemoRoleKey(role.key);
+    setSelectedDemoRoleKey(role.ma_vai_tro);
     setErrorMessage("");
     setShowDemoSelector(false);
   };
@@ -644,12 +644,12 @@ export default function LoginPage() {
                       Bấm vào vai trò để tự động điền tài khoản (Mật khẩu: <code>stu@2026</code>):
                     </div>
 
-                    {PROTOTYPE_ROLES.map((r) => {
-                      const isSelected = selectedDemoRoleKey === r.key || email.toLowerCase() === r.email.toLowerCase();
+                    {VAI_TRO_MAU.map((r) => {
+                      const isSelected = selectedDemoRoleKey === r.ma_vai_tro || email.toLowerCase() === r.email.toLowerCase();
 
                       return (
                         <div
-                          key={r.key}
+                          key={r.ma_vai_tro}
                           onClick={() => handleSelectDemoRole(r)}
                           style={{
                             display: "flex",
@@ -684,11 +684,11 @@ export default function LoginPage() {
                                 fontWeight: "bold"
                               }}
                             >
-                              {r.avatar_initials}
+                              {r.ky_tu_dai_dien}
                             </div>
                             <div>
                               <div style={{ fontSize: "12px", fontWeight: "600", color: isDark ? "#F8FAFC" : "#0F172A" }}>
-                                {r.name}
+                                {r.ten_vai_tro}
                               </div>
                               <div style={{ fontSize: "10px", color: isDark ? "#94A3B8" : "#64748B" }}>
                                 {r.email}

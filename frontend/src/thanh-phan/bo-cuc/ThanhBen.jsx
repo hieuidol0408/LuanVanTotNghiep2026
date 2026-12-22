@@ -1,7 +1,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { PROTOTYPE_NAV_ITEMS } from "../../du-lieu-mau/duLieuMau";
+import { MUC_DIEU_HUONG_MAU } from "../../du-lieu-mau/duLieuMau";
 import { useAuth } from "../../tinh-nang/xac-thuc/ngu-canh/NguCanhXacThuc";
 
 /**
@@ -16,8 +16,8 @@ export default function Sidebar({
   const { user, canAccessRoute } = useAuth();
 
   // Lọc danh mục Menu điều hướng dựa trên thẩm quyền của vai trò hiện tại
-  const visibleNavItems = PROTOTYPE_NAV_ITEMS.filter((item) => {
-    return canAccessRoute(item.path);
+  const visibleNavItems = MUC_DIEU_HUONG_MAU.filter((item) => {
+    return canAccessRoute(item.duong_dan);
   });
 
   return (
@@ -186,14 +186,14 @@ export default function Sidebar({
         }}
       >
         {visibleNavItems.map((item) => {
-          const Icon = Icons[item.icon] || Icons.Circle;
+          const Icon = Icons[item.bieu_tuong] || Icons.Circle;
 
           return (
             <NavLink
-              key={item.key}
-              to={item.path}
-              end={item.path === "/"}
-              title={isCollapsed && !isMobile ? item.label : undefined}
+              key={item.ma_muc}
+              to={item.duong_dan}
+              end={item.duong_dan === "/"}
+              title={isCollapsed && !isMobile ? item.nhan : undefined}
               onClick={() => {
                 if (isMobile && onCloseMobile) {
                   onCloseMobile();
@@ -220,10 +220,10 @@ export default function Sidebar({
               {(!isCollapsed || isMobile) && (
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", overflow: "hidden" }}>
                   <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {item.label}
+                    {item.nhan}
                   </span>
 
-                  {item.badge && (
+                  {item.huy_hieu && (
                     <span
                       style={{
                         fontSize: "10px",
@@ -234,11 +234,11 @@ export default function Sidebar({
                         fontWeight: "var(--font-weight-medium)"
                       }}
                     >
-                      {item.badge}
+                      {item.huy_hieu}
                     </span>
                   )}
 
-                  {item.count !== undefined && (
+                  {item.so_luong !== undefined && (
                     <span
                       style={{
                         fontSize: "11px",
@@ -249,7 +249,7 @@ export default function Sidebar({
                         fontWeight: "var(--font-weight-semibold)"
                       }}
                     >
-                      {item.count}
+                      {item.so_luong}
                     </span>
                   )}
                 </div>

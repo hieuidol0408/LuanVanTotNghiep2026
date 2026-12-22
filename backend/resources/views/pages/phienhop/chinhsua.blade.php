@@ -1,7 +1,7 @@
 {{-- Giao diện chỉnh sửa, dời lịch và cập nhật trạng thái phiên họp Hội đồng trường. --}}
 @extends('layouts.chinh')
 
-@section('title', 'Chỉnh sửa Phiên Họp - Hội đồng trường STU')
+@section('title', 'Chỉnh sửa Phiên Họp')
 
 @section('header_title')
     <x-thanh-dieu-huong :items="[

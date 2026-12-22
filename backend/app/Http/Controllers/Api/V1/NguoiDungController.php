@@ -22,8 +22,16 @@ class NguoiDungController extends Controller
      * Danh sách vai trò trong hệ thống
      * GET /api/v1/roles
      */
-    public function roles(): JsonResponse
+    public function roles(Request $request): JsonResponse
     {
+        $currentUser = $request->user();
+        if (! $currentUser || $currentUser->role !== 'ADMIN') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Chỉ Quản trị viên hệ thống (ADMIN) mới có thẩm quyền truy cập danh mục vai trò.',
+            ], 403);
+        }
+
         $roles = VaiTro::orderBy('MaVaiTro', 'asc')->get();
 
         $items = $roles->map(function (VaiTro $role) {

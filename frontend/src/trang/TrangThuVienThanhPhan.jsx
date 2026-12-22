@@ -10,7 +10,7 @@ import EmptyState from "../thanh-phan/giao-dien/TrangThaiTrong";
 import ErrorState from "../thanh-phan/giao-dien/TrangThaiLoi";
 import FileUpload from "../thanh-phan/giao-dien/TaiLenTapTin";
 import FileList from "../thanh-phan/giao-dien/DanhSachTapTin";
-import { PROTOTYPE_ATTACHED_FILES } from "../du-lieu-mau/duLieuMau";
+import { TEP_DINH_KEM_MAU } from "../du-lieu-mau/duLieuMau";
 import { Sparkles, Layers, CheckSquare, Bell, Upload, HelpCircle } from "lucide-react";
 
 // Trang trưng bày và kiểm thử các thành phần giao diện dùng chung (UI Library)
@@ -30,8 +30,17 @@ export default function ComponentShowcase() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogVariant, setDialogVariant] = useState("danger");
 
-  // State cho Files
-  const [files, setFiles] = useState(PROTOTYPE_ATTACHED_FILES);
+  // State cho Files (ánh xạ khóa tiếng Việt từ dữ liệu mẫu sang chuẩn FileList)
+  const [files, setFiles] = useState(() =>
+    TEP_DINH_KEM_MAU.map((f) => ({
+      id: f.ma,
+      name: f.ten_tep,
+      size: f.dung_luong,
+      extension: f.duoi_tep,
+      uploaded_at: f.ngay_tai_len,
+      is_main: f.la_tep_chinh
+    }))
+  );
 
   // State cho Skeleton demo
   const [showSkeletonDemo, setShowSkeletonDemo] = useState(false);

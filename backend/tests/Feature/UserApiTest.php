@@ -31,6 +31,7 @@ class UserApiTest extends TestCase
             if (! $nonAdmin) {
                 continue;
             }
+            $this->actingAs($nonAdmin, 'sanctum')->getJson('/api/v1/roles')->assertStatus(403);
             $this->actingAs($nonAdmin, 'sanctum')->getJson('/api/v1/users')->assertStatus(403);
             $this->actingAs($nonAdmin, 'sanctum')->postJson('/api/v1/users', [])->assertStatus(403);
             $this->actingAs($nonAdmin, 'sanctum')->putJson('/api/v1/users/1', [])->assertStatus(403);

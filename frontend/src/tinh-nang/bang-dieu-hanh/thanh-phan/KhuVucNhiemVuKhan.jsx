@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, Clock, CheckCircle2, ChevronRight, AlertTriangle } from "lucide-react";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
-import { PROTOTYPE_URGENT_TASKS } from "../../../du-lieu-mau/duLieuMau";
+import { CONG_VIEC_KHAN_MAU } from "../../../du-lieu-mau/duLieuMau";
 
 /**
  * UrgentTasksSection - Danh sách các công việc và thông báo cần chú ý xử lý gấp
@@ -12,7 +12,15 @@ export default function UrgentTasksSection({ tasks: liveTasks, currentRole }) {
 
   const sourceTasks = (liveTasks && liveTasks.length > 0)
     ? liveTasks
-    : PROTOTYPE_URGENT_TASKS;
+    : CONG_VIEC_KHAN_MAU.map((item) => ({
+        id: item.ma,
+        title: item.tieu_de,
+        deadline: item.han_chot,
+        role_target: item.vai_tro_phu_trach,
+        is_overdue: item.so_ngay_con_lai < 0,
+        assigned_to: item.don_vi_phu_trach,
+        resolution_number: item.nhan_loai
+      }));
 
   const relevantTasks = sourceTasks.filter((task) => {
     if (!currentRole || currentRole.key === "SECRETARY" || currentRole.key === "CHAIR" || currentRole.role === "ADMIN") {

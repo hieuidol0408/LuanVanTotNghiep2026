@@ -1,7 +1,7 @@
 {{--
   Trang Quản lý Vai trò hệ thống RBAC (GET /roles — VaiTroWebController@index).
   Tương ứng lược đồ quan hệ: VAI_TRO(MaVaiTro, TenVaiTro, MoTa).
-  Phân quyền: Chỉ ADMIN và CHAIR truy cập.
+  Phân quyền: Chỉ ADMIN truy cập.
 --}}
 @extends('layouts.chinh')
 

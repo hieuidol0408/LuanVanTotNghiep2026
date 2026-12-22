@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScrollText, ArrowRight } from "lucide-react";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
-import { PROTOTYPE_RESOLUTIONS_PROGRESS } from "../../../du-lieu-mau/duLieuMau";
+import { TIEN_DO_NGHI_QUYET_MAU } from "../../../du-lieu-mau/duLieuMau";
 import resolutionService from "../../nghi-quyet/dich-vu/dichVuNghiQuyet";
 
 /**
@@ -10,7 +10,7 @@ import resolutionService from "../../nghi-quyet/dich-vu/dichVuNghiQuyet";
  */
 export default function ResolutionProgressSection() {
   const navigate = useNavigate();
-  const [resolutions, setResolutions] = useState(PROTOTYPE_RESOLUTIONS_PROGRESS);
+  const [resolutions, setResolutions] = useState(TIEN_DO_NGHI_QUYET_MAU);
 
   useEffect(() => {
     // Tải danh sách tiến độ thực hiện các nghị quyết mới nhất từ API
@@ -19,15 +19,15 @@ export default function ResolutionProgressSection() {
         const res = await resolutionService.getResolutions({ perPage: 4 });
         if (res.success && res.data && res.data.length > 0) {
           const mapped = res.data.map((item) => ({
-            id: item.resolution_number,
-            title: item.title,
-            issued_date: item.issued_date,
-            lead_department: "Các đơn vị thi hành",
-            total_tasks: item.total_tasks || 0,
-            completed_tasks: item.completed_tasks || 0,
-            progress_percentage: item.progress_percentage || 0,
-            status: item.status,
-            status_label: item.status_label
+            ma: item.resolution_number,
+            tieu_de: item.title,
+            ngay_ban_hanh: item.issued_date,
+            don_vi_chu_tri: "Các đơn vị thi hành",
+            tong_nhiem_vu: item.total_tasks || 0,
+            nhiem_vu_hoan_thanh: item.completed_tasks || 0,
+            ty_le_hoan_thanh: item.progress_percentage || 0,
+            trang_thai: item.status,
+            nhan_trang_thai: item.status_label
           }));
           setResolutions(mapped);
         }
@@ -94,8 +94,8 @@ export default function ResolutionProgressSection() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", flex: 1 }}>
         {resolutions.map((res) => {
-          const isComplete = res.progress_percentage === 100;
-          const isOverdue = res.status === "OVERDUE";
+          const isComplete = res.ty_le_hoan_thanh === 100;
+          const isOverdue = res.trang_thai === "OVERDUE";
           const progressColor = isComplete
             ? "var(--color-success)"
             : isOverdue
@@ -104,7 +104,7 @@ export default function ResolutionProgressSection() {
 
           return (
             <div
-              key={res.id}
+              key={res.ma}
               style={{
                 padding: "var(--space-3) var(--space-4)",
                 backgroundColor: "var(--color-bg-card)",
@@ -119,23 +119,23 @@ export default function ResolutionProgressSection() {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "2px" }}>
                     <span style={{ fontSize: "12px", fontWeight: "var(--font-weight-bold)", color: "var(--color-primary)" }}>
-                      Số: {res.id}
+                      Số: {res.ma}
                     </span>
                     <span style={{ fontSize: "11px", color: "var(--color-text-muted)" }}>
-                      • Ban hành: {res.issued_date}
+                      • Ban hành: {res.ngay_ban_hanh}
                     </span>
                   </div>
                   <div style={{ fontSize: "var(--font-size-sm)", fontWeight: "var(--font-weight-medium)", color: "var(--color-text-primary)", lineHeight: 1.4 }}>
-                    {res.title}
+                    {res.tieu_de}
                   </div>
                   <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-muted)", marginTop: "2px" }}>
-                    Đơn vị chủ trì: <span style={{ fontWeight: "var(--font-weight-medium)", color: "var(--color-text-secondary)" }}>{res.lead_department}</span>
+                    Đơn vị chủ trì: <span style={{ fontWeight: "var(--font-weight-medium)", color: "var(--color-text-secondary)" }}>{res.don_vi_chu_tri}</span>
                   </div>
                 </div>
 
                 <StatusBadge
                   status={isComplete ? "success" : isOverdue ? "danger" : "info"}
-                  label={res.status_label}
+                  label={res.nhan_trang_thai}
                   size="sm"
                 />
               </div>
@@ -145,7 +145,7 @@ export default function ResolutionProgressSection() {
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--color-text-muted)", marginBottom: "4px" }}>
                   <span>Tiến độ hoàn thành nhiệm vụ:</span>
                   <span style={{ fontWeight: "var(--font-weight-semibold)", color: progressColor }}>
-                    {res.completed_tasks}/{res.total_tasks} đầu việc ({res.progress_percentage}%)
+                    {res.nhiem_vu_hoan_thanh}/{res.tong_nhiem_vu} đầu việc ({res.ty_le_hoan_thanh}%)
                   </span>
                 </div>
                 <div
@@ -160,7 +160,7 @@ export default function ResolutionProgressSection() {
                   <div
                     style={{
                       height: "100%",
-                      width: `${res.progress_percentage}%`,
+                      width: `${res.ty_le_hoan_thanh}%`,
                       backgroundColor: progressColor,
                       borderRadius: "var(--radius-full)",
                       transition: "width 0.5s ease-out"

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FormField, TextInput, SelectInput, Checkbox } from "../../../thanh-phan/giao-dien/TruongBieuMau";
 import { X, ListPlus } from "lucide-react";
-import { PROTOTYPE_PENDING_DOSSIERS } from "../../../du-lieu-mau/duLieuMau";
+import { HO_SO_CHO_XU_LY_MAU } from "../../../du-lieu-mau/duLieuMau";
 
 // Hộp thoại thêm một nội dung thảo luận mới vào chương trình họp
 export default function AgendaModal({ isOpen, onClose, onSave }) {
@@ -33,11 +33,11 @@ export default function AgendaModal({ isOpen, onClose, onSave }) {
       return;
     }
 
-    const selectedDossier = PROTOTYPE_PENDING_DOSSIERS.find((d) => d.id === formData.dossier_id);
+    const selectedDossier = HO_SO_CHO_XU_LY_MAU.find((d) => d.ma === formData.dossier_id);
 
     onSave({
       ...formData,
-      dossier_title: selectedDossier ? selectedDossier.title : null
+      dossier_title: selectedDossier ? selectedDossier.tieu_de : null
     });
   };
 
@@ -175,9 +175,9 @@ export default function AgendaModal({ isOpen, onClose, onSave }) {
               placeholder="-- Chọn hồ sơ trình đã thẩm tra --"
               options={[
                 { value: "", label: "-- Không gắn hồ sơ (Nội dung thủ tục) --" },
-                ...PROTOTYPE_PENDING_DOSSIERS.map((d) => ({
-                  value: d.id,
-                  label: `[${d.id}] ${d.title} (${d.department})`
+                ...HO_SO_CHO_XU_LY_MAU.map((d) => ({
+                  value: d.ma,
+                  label: `[${d.ma}] ${d.tieu_de} (${d.don_vi})`
                 }))
               ]}
             />

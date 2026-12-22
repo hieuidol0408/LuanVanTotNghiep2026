@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Menu, Bell, User, KeyRound, LogOut, ChevronDown, Check, Sun, Moon } from "lucide-react";
-import { PROTOTYPE_NOTIFICATIONS } from "../../du-lieu-mau/duLieuMau";
+import { THONG_BAO_MAU } from "../../du-lieu-mau/duLieuMau";
 import { useAuth } from "../../tinh-nang/xac-thuc/ngu-canh/NguCanhXacThuc";
 import { useTheme } from "../../ngu-canh/NguCanhGiaoDien";
 
@@ -19,12 +19,12 @@ export default function Header({
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [notifications, setNotifications] = useState(PROTOTYPE_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState(THONG_BAO_MAU);
 
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const unreadCount = notifications.filter((n) => !n.da_doc).length;
 
   // Đóng dropdown khi click ra ngoài
   useEffect(() => {
@@ -43,7 +43,7 @@ export default function Header({
 
   // Đánh dấu toàn bộ thông báo là đã đọc
   const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setNotifications((prev) => prev.map((n) => ({ ...n, da_doc: true })));
   };
 
   return (
@@ -206,18 +206,18 @@ export default function Header({
               <div style={{ maxHeight: "280px", overflowY: "auto" }}>
                 {notifications.map((item) => (
                   <div
-                    key={item.id}
+                    key={item.ma}
                     style={{
                       padding: "var(--space-3) var(--space-4)",
                       borderBottom: "1px solid var(--color-border-subtle)",
-                      backgroundColor: item.is_read ? "transparent" : "var(--color-primary-light)",
+                      backgroundColor: item.da_doc ? "transparent" : "var(--color-primary-light)",
                       fontSize: "var(--font-size-xs)"
                     }}
                   >
-                    <div style={{ fontWeight: item.is_read ? "var(--font-weight-normal)" : "var(--font-weight-semibold)", color: "var(--color-text-primary)", marginBottom: "2px" }}>
-                      {item.title}
+                    <div style={{ fontWeight: item.da_doc ? "var(--font-weight-normal)" : "var(--font-weight-semibold)", color: "var(--color-text-primary)", marginBottom: "2px" }}>
+                      {item.tieu_de}
                     </div>
-                    <div style={{ color: "var(--color-text-muted)" }}>{item.time}</div>
+                    <div style={{ color: "var(--color-text-muted)" }}>{item.thoi_gian}</div>
                   </div>
                 ))}
               </div>

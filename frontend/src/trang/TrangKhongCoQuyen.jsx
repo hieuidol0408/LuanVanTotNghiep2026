@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ShieldAlert, ArrowLeft, LogOut } from "lucide-react";
 import { useAuth } from "../tinh-nang/xac-thuc/ngu-canh/NguCanhXacThuc";
-import { PROTOTYPE_ROLES } from "../du-lieu-mau/duLieuMau";
+import { VAI_TRO_MAU } from "../du-lieu-mau/duLieuMau";
 import PageHeader from "../thanh-phan/bo-cuc/TieuDeTrang";
 
 // Trang thông báo từ chối truy cập (HTTP 403) khi không đủ thẩm quyền vai trò
@@ -183,13 +183,13 @@ export default function UnauthorizedPage() {
               gap: "var(--space-2)"
             }}
           >
-            {PROTOTYPE_ROLES.map((r) => {
-              const isCurrent = r.key === role;
+            {VAI_TRO_MAU.map((r) => {
+              const isCurrent = r.ma_vai_tro === role;
               return (
                 <button
-                  key={r.key}
+                  key={r.ma_vai_tro}
                   type="button"
-                  onClick={() => handleRoleSwitch(r.key)}
+                  onClick={() => handleRoleSwitch(r.ma_vai_tro)}
                   disabled={isCurrent}
                   style={{
                     padding: "4px 10px",
@@ -202,7 +202,7 @@ export default function UnauthorizedPage() {
                     fontWeight: isCurrent ? "var(--font-weight-bold)" : "var(--font-weight-normal)"
                   }}
                 >
-                  {r.name}
+                  {r.ten_vai_tro}
                 </button>
               );
             })}

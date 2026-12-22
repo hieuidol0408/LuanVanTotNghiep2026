@@ -4,7 +4,7 @@
 --}}
 @extends('layouts.chinh')
 
-@section('title', 'Giao Nhiệm vụ mới từ Nghị quyết - Hội đồng trường STU')
+@section('title', 'Giao Nhiệm vụ mới từ Nghị quyết')
 
 @section('content')
 <div class="stu-page-container">

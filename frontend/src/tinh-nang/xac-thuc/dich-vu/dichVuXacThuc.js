@@ -8,7 +8,7 @@
  */
 
 import apiClient, { ValidationError, ApiError, NetworkError } from "../../../dich-vu/khachApi";
-import { PROTOTYPE_ROLES } from "../../../du-lieu-mau/duLieuMau";
+import { VAI_TRO_MAU } from "../../../du-lieu-mau/duLieuMau";
 
 // Danh mục ma trận phân quyền chi tiết cho 7 vai trò theo docs/business-rules.md
 export const ROLE_PERMISSIONS = {
@@ -283,7 +283,7 @@ export const authService = {
    * Chuyển đổi nhanh vai trò (Đăng nhập thật qua API với tài khoản vai trò tương ứng)
    */
   switchRole: async (roleKey) => {
-    const targetRole = PROTOTYPE_ROLES.find((r) => r.key === roleKey);
+    const targetRole = VAI_TRO_MAU.find((r) => r.ma_vai_tro === roleKey);
     if (!targetRole) return null;
 
     const res = await authService.login(targetRole.email, "stu@2026", true);

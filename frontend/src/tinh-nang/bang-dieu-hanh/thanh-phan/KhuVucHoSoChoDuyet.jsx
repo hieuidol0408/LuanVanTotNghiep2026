@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FileText, ArrowRight, Eye } from "lucide-react";
 import DataTable from "../../../thanh-phan/giao-dien/BangDuLieu";
 import StatusBadge from "../../../thanh-phan/giao-dien/NhanTrangThai";
-import { PROTOTYPE_PENDING_DOSSIERS } from "../../../du-lieu-mau/duLieuMau";
+import { HO_SO_CHO_XU_LY_MAU } from "../../../du-lieu-mau/duLieuMau";
 
 /**
  * PendingDossiersSection - Danh sách các hồ sơ trình đang chờ thẩm tra hoặc cần bổ sung
@@ -13,7 +13,15 @@ export default function PendingDossiersSection({ dossiers: liveDossiers }) {
 
   const displayDossiers = (liveDossiers && liveDossiers.length > 0)
     ? liveDossiers
-    : PROTOTYPE_PENDING_DOSSIERS;
+    : HO_SO_CHO_XU_LY_MAU.map((item) => ({
+        id: item.ma,
+        title: item.tieu_de,
+        department: item.don_vi,
+        submitted_date: item.ngay_nop,
+        status: item.trang_thai,
+        status_label: item.nhan_trang_thai,
+        field: item.linh_vuc
+      }));
 
   const columns = [
     {

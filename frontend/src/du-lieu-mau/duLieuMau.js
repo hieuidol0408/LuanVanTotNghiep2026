@@ -1,409 +1,413 @@
 /**
- * DỮ LIỆU MẪU DÀNH RIÊNG CHO PROTOTYPE GIAO DIỆN (FRONTEND PROTOTYPE ONLY)
- * 
+ * DỮ LIỆU MẪU DÀNH RIÊNG CHO BẢN MẪU GIAO DIỆN (CHỈ PHÍA GIAO DIỆN)
+ *
  * LƯU Ý KỸ THUẬT:
  * - Toàn bộ dữ liệu dưới đây CHỈ PHỤC VỤ TRÌNH DIỄN & KIỂM THỬ TRỰC QUAN GIAO DIỆN.
  * - Không đại diện cho CSDL thật hay backend thật.
- * - Khi kết nối API thật, toàn bộ dữ liệu này sẽ được thay thế bằng kết quả từ axios service.
+ * - Khi kết nối API thật, toàn bộ dữ liệu này sẽ được thay thế bằng kết quả từ dịch vụ gọi API.
+ * - Toàn bộ tên biến và khóa dữ liệu đều dùng tiếng Việt không dấu để dễ đọc, dễ thuyết trình;
+ *   chỉ giữ nguyên các mã hằng hệ thống (ADMIN, CHAIR, IN_PROGRESS, Calendar...) phục vụ đối chiếu logic & icon.
  */
 
-// Danh sách đầy đủ 7 vai trò chuẩn nghiệp vụ theo docs/business-rules.md & docs/requirements.md
-export const PROTOTYPE_ROLES = [
+// Danh sách đầy đủ 7 vai trò chuẩn nghiệp vụ theo tài liệu quy tắc nghiệp vụ và yêu cầu hệ thống
+export const VAI_TRO_MAU = [
   {
-    key: "ADMIN",
-    name: "Quản trị viên hệ thống",
-    role_name: "Quản trị viên hệ thống",
-    user_name: "Kỹ sư Quản Trị Hệ Thống",
-    full_name: "Kỹ sư Quản Trị Hệ Thống",
+    ma_vai_tro: "ADMIN",
+    ten_vai_tro: "Quản trị viên hệ thống",
+    nhan_vai_tro: "Quản trị viên hệ thống",
+    ten_nguoi_dung: "Kỹ sư Quản Trị Hệ Thống",
+    ho_ten: "Kỹ sư Quản Trị Hệ Thống",
     email: "admin@stu.edu.vn",
-    department: "Trung tâm CNTT & Truyền thông",
-    department_name: "Trung tâm CNTT & Truyền thông",
-    avatar_initials: "AD",
-    duties_badge: "Quản trị tài khoản, phân quyền & hệ thống"
+    don_vi: "Trung tâm CNTT & Truyền thông",
+    ten_don_vi: "Trung tâm CNTT & Truyền thông",
+    ky_tu_dai_dien: "AD",
+    nhiem_vu_chinh: "Quản trị tài khoản, phân quyền & hệ thống"
   },
   {
-    key: "CHAIR",
-    name: "Chủ tịch Hội đồng trường",
-    role_name: "Chủ tịch Hội đồng trường",
-    user_name: "PGS.TS. Nguyễn Văn Chủ Tịch",
-    full_name: "PGS.TS. Nguyễn Văn Chủ Tịch",
+    ma_vai_tro: "CHAIR",
+    ten_vai_tro: "Chủ tịch Hội đồng trường",
+    nhan_vai_tro: "Chủ tịch Hội đồng trường",
+    ten_nguoi_dung: "PGS.TS. Nguyễn Văn Chủ Tịch",
+    ho_ten: "PGS.TS. Nguyễn Văn Chủ Tịch",
     email: "chutich_hdt@stu.edu.vn",
-    department: "Hội đồng trường STU",
-    department_name: "Hội đồng trường STU",
-    avatar_initials: "CT",
-    duties_badge: "Chủ trì & Ký ban hành Nghị quyết"
+    don_vi: "Hội đồng trường STU",
+    ten_don_vi: "Hội đồng trường STU",
+    ky_tu_dai_dien: "CT",
+    nhiem_vu_chinh: "Chủ trì & Ký ban hành Nghị quyết"
   },
   {
-    key: "SECRETARY",
-    name: "Thư ký Hội đồng trường",
-    role_name: "Thư ký Hội đồng trường",
-    user_name: "TS. Trần Văn Thư Ký",
-    full_name: "TS. Trần Văn Thư Ký",
+    ma_vai_tro: "SECRETARY",
+    ten_vai_tro: "Thư ký Hội đồng trường",
+    nhan_vai_tro: "Thư ký Hội đồng trường",
+    ten_nguoi_dung: "TS. Trần Văn Thư Ký",
+    ho_ten: "TS. Trần Văn Thư Ký",
     email: "thuky_hdt@stu.edu.vn",
-    department: "Văn phòng Hội đồng trường",
-    department_name: "Văn phòng Hội đồng trường",
-    avatar_initials: "TK",
-    duties_badge: "Thẩm tra & Điều hành phiên họp"
+    don_vi: "Văn phòng Hội đồng trường",
+    ten_don_vi: "Văn phòng Hội đồng trường",
+    ky_tu_dai_dien: "TK",
+    nhiem_vu_chinh: "Thẩm tra & Điều hành phiên họp"
   },
   {
-    key: "MEMBER",
-    name: "Thành viên Hội đồng trường",
-    role_name: "Thành viên Hội đồng trường",
-    user_name: "TS. Lê Hoàng Thành Viên",
-    full_name: "TS. Lê Hoàng Thành Viên",
+    ma_vai_tro: "MEMBER",
+    ten_vai_tro: "Thành viên Hội đồng trường",
+    nhan_vai_tro: "Thành viên Hội đồng trường",
+    ten_nguoi_dung: "TS. Lê Hoàng Thành Viên",
+    ho_ten: "TS. Lê Hoàng Thành Viên",
     email: "thanhvien_hdt@stu.edu.vn",
-    department: "Khoa Điện - Điện tử",
-    department_name: "Khoa Điện - Điện tử",
-    avatar_initials: "TV",
-    duties_badge: "Tham dự họp & Thực hiện biểu quyết"
+    don_vi: "Khoa Điện - Điện tử",
+    ten_don_vi: "Khoa Điện - Điện tử",
+    ky_tu_dai_dien: "TV",
+    nhiem_vu_chinh: "Tham dự họp & Thực hiện biểu quyết"
   },
   {
-    key: "RECTOR_OFFICE",
-    name: "Văn phòng Hiệu trưởng",
-    role_name: "Văn phòng Hiệu trưởng",
-    user_name: "ThS. Hoàng Thị Văn Phòng",
-    full_name: "ThS. Hoàng Thị Văn Phòng",
+    ma_vai_tro: "RECTOR_OFFICE",
+    ten_vai_tro: "Văn phòng Hiệu trưởng",
+    nhan_vai_tro: "Văn phòng Hiệu trưởng",
+    ten_nguoi_dung: "ThS. Hoàng Thị Văn Phòng",
+    ho_ten: "ThS. Hoàng Thị Văn Phòng",
     email: "vphieutruong@stu.edu.vn",
-    department: "Văn phòng Hiệu trưởng STU",
-    department_name: "Văn phòng Hiệu trưởng STU",
-    avatar_initials: "VP",
-    duties_badge: "Tham mưu Ban Giám hiệu & Giám sát thực thi"
+    don_vi: "Văn phòng Hiệu trưởng STU",
+    ten_don_vi: "Văn phòng Hiệu trưởng STU",
+    ky_tu_dai_dien: "VP",
+    nhiem_vu_chinh: "Tham mưu Ban Giám hiệu & Giám sát thực thi"
   },
   {
-    key: "UNIT_REP",
-    name: "Đại diện Đơn vị trình hồ sơ",
-    role_name: "Đại diện Đơn vị trình hồ sơ",
-    user_name: "ThS. Đỗ Thị Đại Diện",
-    full_name: "ThS. Đỗ Thị Đại Diện",
+    ma_vai_tro: "UNIT_REP",
+    ten_vai_tro: "Đại diện Đơn vị trình hồ sơ",
+    nhan_vai_tro: "Đại diện Đơn vị trình hồ sơ",
+    ten_nguoi_dung: "ThS. Đỗ Thị Đại Diện",
+    ho_ten: "ThS. Đỗ Thị Đại Diện",
     email: "daotao@stu.edu.vn",
-    department: "Phòng Đào tạo",
-    department_name: "Phòng Đào tạo",
-    avatar_initials: "ĐT",
-    duties_badge: "Nộp tờ trình & Theo dõi thẩm tra"
+    don_vi: "Phòng Đào tạo",
+    ten_don_vi: "Phòng Đào tạo",
+    ky_tu_dai_dien: "ĐT",
+    nhiem_vu_chinh: "Nộp tờ trình & Theo dõi thẩm tra"
   },
   {
-    key: "EXECUTING_UNIT",
-    name: "Đơn vị thực hiện Nghị quyết",
-    role_name: "Đơn vị thực hiện Nghị quyết",
-    user_name: "TS. Vũ Minh Thực Hiện",
-    full_name: "TS. Vũ Minh Thực Hiện",
+    ma_vai_tro: "EXECUTING_UNIT",
+    ten_vai_tro: "Đơn vị thực hiện Nghị quyết",
+    nhan_vai_tro: "Đơn vị thực hiện Nghị quyết",
+    ten_nguoi_dung: "TS. Vũ Minh Thực Hiện",
+    ho_ten: "TS. Vũ Minh Thực Hiện",
     email: "cntt@stu.edu.vn",
-    department: "Khoa Công nghệ Thông tin",
-    department_name: "Khoa Công nghệ Thông tin",
-    avatar_initials: "TH",
-    duties_badge: "Thực hiện nhiệm vụ & Nộp minh chứng"
+    don_vi: "Khoa Công nghệ Thông tin",
+    ten_don_vi: "Khoa Công nghệ Thông tin",
+    ky_tu_dai_dien: "TH",
+    nhiem_vu_chinh: "Thực hiện nhiệm vụ & Nộp minh chứng"
   }
 ];
 
-export const PROTOTYPE_USER = PROTOTYPE_ROLES[2]; // Mặc định Thư ký HĐT
+// Tài khoản mẫu mặc định khi mở bản giao diện trình diễn (Thư ký HĐT)
+export const NGUOI_DUNG_MAU = VAI_TRO_MAU[2];
 
-export const PROTOTYPE_NAV_ITEMS = [
-  { key: "overview", label: "Tổng quan Dashboard", icon: "LayoutDashboard", path: "/" },
-  { key: "councils", label: "Hội đồng trường", icon: "GraduationCap", path: "/councils", badge: "Khóa IV" },
-  { key: "dossiers", label: "Hồ sơ trình", icon: "FileText", path: "/dossiers", count: 4 },
-  { key: "meetings", label: "Phiên họp & Tài liệu", icon: "Calendar", path: "/meetings", count: 2 },
-  { key: "voting", label: "Biểu quyết", icon: "Vote", path: "/voting" },
-  { key: "resolutions", label: "Nghị quyết HĐT", icon: "ScrollText", path: "/resolutions" },
-  { key: "tasks", label: "Nhiệm vụ & Tiến độ", icon: "CheckSquare", path: "/tasks", count: 3 },
-  { key: "documents", label: "Kho văn bản", icon: "FolderArchive", path: "/documents" },
-  { key: "users", label: "Người dùng & Quyền", icon: "Users", path: "/users" }
+// Danh sách mục điều hướng thanh bên trái mẫu
+export const MUC_DIEU_HUONG_MAU = [
+  { ma_muc: "overview", nhan: "Tổng quan Bảng điều hành", bieu_tuong: "LayoutDashboard", duong_dan: "/" },
+  { ma_muc: "councils", nhan: "Hội đồng trường", bieu_tuong: "GraduationCap", duong_dan: "/councils", huy_hieu: "Khóa IV" },
+  { ma_muc: "dossiers", nhan: "Hồ sơ trình", bieu_tuong: "FileText", duong_dan: "/dossiers", so_luong: 4 },
+  { ma_muc: "meetings", nhan: "Phiên họp & Tài liệu", bieu_tuong: "Calendar", duong_dan: "/meetings", so_luong: 2 },
+  { ma_muc: "voting", nhan: "Biểu quyết", bieu_tuong: "Vote", duong_dan: "/voting" },
+  { ma_muc: "resolutions", nhan: "Nghị quyết HĐT", bieu_tuong: "ScrollText", duong_dan: "/resolutions" },
+  { ma_muc: "tasks", nhan: "Nhiệm vụ & Tiến độ", bieu_tuong: "CheckSquare", duong_dan: "/tasks", so_luong: 3 },
+  { ma_muc: "documents", nhan: "Kho văn bản", bieu_tuong: "FolderArchive", duong_dan: "/documents" },
+  { ma_muc: "users", nhan: "Người dùng & Quyền", bieu_tuong: "Users", duong_dan: "/users" }
 ];
 
-// 6 Thẻ Thống kê cốt lõi chuẩn nghiệp vụ Dashboard
-export const PROTOTYPE_DASHBOARD_STATS = [
+// 6 thẻ thống kê cốt lõi chuẩn nghiệp vụ Bảng điều hành
+export const THONG_KE_BANG_DIEU_HANH_MAU = [
   {
-    id: "total_meetings",
-    title: "Tổng số phiên họp",
-    value: "08",
-    description: "06 định kỳ, 02 chuyên đề",
-    trend: "Khóa IV (2020-2025)",
-    trendType: "neutral",
-    statusColor: "info",
-    iconName: "Calendar",
-    path: "/meetings"
+    ma: "total_meetings",
+    tieu_de: "Tổng số phiên họp",
+    gia_tri: "08",
+    mo_ta: "06 định kỳ, 02 chuyên đề",
+    xu_huong: "Khóa IV (2020-2025)",
+    loai_xu_huong: "neutral",
+    mau_trang_thai: "info",
+    ten_bieu_tuong: "Calendar",
+    duong_dan: "/meetings"
   },
   {
-    id: "pending_dossiers",
-    title: "Hồ sơ trình chờ xử lý",
-    value: "04",
-    description: "02 đang thẩm tra, 02 yêu cầu bổ sung",
-    trend: "Cần xử lý trước kỳ họp",
-    trendType: "negative",
-    statusColor: "warning",
-    iconName: "FileText",
-    path: "/dossiers"
+    ma: "pending_dossiers",
+    tieu_de: "Hồ sơ trình chờ xử lý",
+    gia_tri: "04",
+    mo_ta: "02 đang thẩm tra, 02 yêu cầu bổ sung",
+    xu_huong: "Cần xử lý trước kỳ họp",
+    loai_xu_huong: "negative",
+    mau_trang_thai: "warning",
+    ten_bieu_tuong: "FileText",
+    duong_dan: "/dossiers"
   },
   {
-    id: "issued_resolutions",
-    title: "Nghị quyết đã ban hành",
-    value: "14",
-    description: "100% có văn bản ký số/scan",
-    trend: "+3 nghị quyết trong năm nay",
-    trendType: "positive",
-    statusColor: "info",
-    iconName: "ScrollText",
-    path: "/resolutions"
+    ma: "issued_resolutions",
+    tieu_de: "Nghị quyết đã ban hành",
+    gia_tri: "14",
+    mo_ta: "100% có văn bản ký số/bản quét",
+    xu_huong: "+3 nghị quyết trong năm nay",
+    loai_xu_huong: "positive",
+    mau_trang_thai: "info",
+    ten_bieu_tuong: "ScrollText",
+    duong_dan: "/resolutions"
   },
   {
-    id: "tasks_in_progress",
-    title: "Nhiệm vụ đang thực hiện",
-    value: "09",
-    description: "Thuộc 4 phòng ban và khoa",
-    trend: "Tiến độ trung bình: 68%",
-    trendType: "neutral",
-    statusColor: "info",
-    iconName: "Clock",
-    path: "/tasks"
+    ma: "tasks_in_progress",
+    tieu_de: "Nhiệm vụ đang thực hiện",
+    gia_tri: "09",
+    mo_ta: "Thuộc 4 phòng ban và khoa",
+    xu_huong: "Tiến độ trung bình: 68%",
+    loai_xu_huong: "neutral",
+    mau_trang_thai: "info",
+    ten_bieu_tuong: "Clock",
+    duong_dan: "/tasks"
   },
   {
-    id: "tasks_completed",
-    title: "Nhiệm vụ hoàn thành",
-    value: "26",
-    description: "Đã nghiệm thu minh chứng đạt",
-    trend: "Tỷ lệ hoàn thành: 81.2%",
-    trendType: "positive",
-    statusColor: "success",
-    iconName: "CheckCircle2",
-    path: "/tasks"
+    ma: "tasks_completed",
+    tieu_de: "Nhiệm vụ hoàn thành",
+    gia_tri: "26",
+    mo_ta: "Đã nghiệm thu minh chứng đạt",
+    xu_huong: "Tỷ lệ hoàn thành: 81.2%",
+    loai_xu_huong: "positive",
+    mau_trang_thai: "success",
+    ten_bieu_tuong: "CheckCircle2",
+    duong_dan: "/tasks"
   },
   {
-    id: "tasks_overdue",
-    title: "Nhiệm vụ quá hạn",
-    value: "03",
-    description: "Vượt quá hạn chót giao việc",
-    trend: "Cần đôn đốc báo cáo gấp",
-    trendType: "negative",
-    statusColor: "danger",
-    iconName: "AlertTriangle",
-    path: "/tasks"
+    ma: "tasks_overdue",
+    tieu_de: "Nhiệm vụ quá hạn",
+    gia_tri: "03",
+    mo_ta: "Vượt quá hạn chót giao việc",
+    xu_huong: "Cần đôn đốc báo cáo gấp",
+    loai_xu_huong: "negative",
+    mau_trang_thai: "danger",
+    ten_bieu_tuong: "AlertTriangle",
+    duong_dan: "/tasks"
   }
 ];
 
-// Danh sách công việc cần chú ý (Action Items / Urgent Notices)
-export const PROTOTYPE_URGENT_TASKS = [
+// Danh sách công việc cần chú ý và thông báo khẩn
+export const CONG_VIEC_KHAN_MAU = [
   {
-    id: "ACT-01",
-    title: "Hồ sơ HST-2026-002 (Mở ngành Robot & AI) cần hoàn tất thẩm tra",
-    deadline: "Trước 05/11/2026",
-    role_target: "SECRETARY",
-    severity: "danger",
-    type_label: "Thẩm tra hồ sơ",
-    assigned_dept: "Khoa Công nghệ Thông tin",
-    days_left: 2
+    ma: "ACT-01",
+    tieu_de: "Hồ sơ HST-2026-002 (Mở ngành Robot & AI) cần hoàn tất thẩm tra",
+    han_chot: "Trước 05/11/2026",
+    vai_tro_phu_trach: "SECRETARY",
+    muc_do: "danger",
+    nhan_loai: "Thẩm tra hồ sơ",
+    don_vi_phu_trach: "Khoa Công nghệ Thông tin",
+    so_ngay_con_lai: 2
   },
   {
-    id: "ACT-02",
-    title: "Nhiệm vụ NV-NQ02-03 (Khảo sát doanh nghiệp AI) đã quá hạn 5 ngày",
-    deadline: "Hạn chót: 19/10/2026",
-    role_target: "EXECUTING_UNIT",
-    severity: "danger",
-    type_label: "Quá hạn",
-    assigned_dept: "Khoa Công nghệ Thông tin",
-    days_left: -5
+    ma: "ACT-02",
+    tieu_de: "Nhiệm vụ NV-NQ02-03 (Khảo sát doanh nghiệp AI) đã quá hạn 5 ngày",
+    han_chot: "Hạn chót: 19/10/2026",
+    vai_tro_phu_trach: "EXECUTING_UNIT",
+    muc_do: "danger",
+    nhan_loai: "Quá hạn",
+    don_vi_phu_trach: "Khoa Công nghệ Thông tin",
+    so_ngay_con_lai: -5
   },
   {
-    id: "ACT-03",
-    title: "Nhiệm vụ NV-NQ01-02 (Rà soát quy chế chi tiêu) sắp đến hạn",
-    deadline: "Hạn chót: 28/10/2026",
-    role_target: "EXECUTING_UNIT",
-    severity: "warning",
-    type_label: "Sắp đến hạn",
-    assigned_dept: "Phòng Kế hoạch - Tài chính",
-    days_left: 4
+    ma: "ACT-03",
+    tieu_de: "Nhiệm vụ NV-NQ01-02 (Rà soát quy chế chi tiêu) sắp đến hạn",
+    han_chot: "Hạn chót: 28/10/2026",
+    vai_tro_phu_trach: "EXECUTING_UNIT",
+    muc_do: "warning",
+    nhan_loai: "Sắp đến hạn",
+    don_vi_phu_trach: "Phòng Kế hoạch - Tài chính",
+    so_ngay_con_lai: 4
   },
   {
-    id: "ACT-04",
-    title: "Nghiên cứu trước 06 tệp tài liệu Phiên họp thứ 5 HĐT",
-    deadline: "Khai mạc: 15/11/2026",
-    role_target: "MEMBER",
-    severity: "info",
-    type_label: "Nghiên cứu tài liệu",
-    assigned_dept: "Thành viên Hội đồng trường",
-    days_left: 22
+    ma: "ACT-04",
+    tieu_de: "Nghiên cứu trước 06 tệp tài liệu Phiên họp thứ 5 HĐT",
+    han_chot: "Khai mạc: 15/11/2026",
+    vai_tro_phu_trach: "MEMBER",
+    muc_do: "info",
+    nhan_loai: "Nghiên cứu tài liệu",
+    don_vi_phu_trach: "Thành viên Hội đồng trường",
+    so_ngay_con_lai: 22
   }
 ];
 
-// Lịch phiên họp sắp tới (Upcoming Meetings)
-export const PROTOTYPE_UPCOMING_MEETINGS = [
+// Lịch các phiên họp sắp tới của Hội đồng trường
+export const PHIEN_HOP_SAP_TOI_MAU = [
   {
-    id: "PH-2026-K4-05",
-    title: "Phiên họp lần thứ 5 Hội đồng trường STU (Khóa IV)",
-    type: "REGULAR",
-    type_label: "Họp định kỳ",
-    format: "IN_PERSON",
-    format_label: "Trực tiếp",
-    start_time: "15/11/2026 08:30",
-    location: "Phòng họp A101, Nhà A - Cơ sở chính STU",
-    chairperson: "PGS.TS. Nguyễn Văn Chủ Tịch",
-    secretary: "TS. Trần Văn Thư Ký",
-    agendas_count: 4,
-    documents_count: 6,
-    status: "SCHEDULED",
-    status_label: "Đã triệu tập"
+    ma: "PH-2026-K4-05",
+    tieu_de: "Phiên họp lần thứ 5 Hội đồng trường STU (Khóa IV)",
+    loai: "REGULAR",
+    nhan_loai: "Họp định kỳ",
+    hinh_thuc: "IN_PERSON",
+    nhan_hinh_thuc: "Trực tiếp",
+    thoi_gian_bat_dau: "15/11/2026 08:30",
+    dia_diem: "Phòng họp A101, Nhà A - Cơ sở chính STU",
+    chu_tri: "PGS.TS. Nguyễn Văn Chủ Tịch",
+    thu_ky: "TS. Trần Văn Thư Ký",
+    so_muc_chuong_trinh: 4,
+    so_tai_lieu: 6,
+    trang_thai: "SCHEDULED",
+    nhan_trang_thai: "Đã triệu tập"
   },
   {
-    id: "PH-2026-K4-06",
-    title: "Phiên họp chuyên đề về Đề án Tự chủ Đại học giai đoạn 2026-2030",
-    type: "EXTRAORDINARY",
-    type_label: "Họp chuyên đề",
-    format: "ONLINE",
-    format_label: "Trực tuyến (Meet)",
-    start_time: "28/11/2026 14:00",
-    location: "meet.google.com/stu-hdt-2026",
-    chairperson: "PGS.TS. Nguyễn Văn Chủ Tịch",
-    secretary: "TS. Trần Văn Thư Ký",
-    agendas_count: 2,
-    documents_count: 3,
-    status: "PREPARING",
-    status_label: "Đang chuẩn bị"
+    ma: "PH-2026-K4-06",
+    tieu_de: "Phiên họp chuyên đề về Đề án Tự chủ Đại học giai đoạn 2026-2030",
+    loai: "EXTRAORDINARY",
+    nhan_loai: "Họp chuyên đề",
+    hinh_thuc: "ONLINE",
+    nhan_hinh_thuc: "Trực tuyến (Meet)",
+    thoi_gian_bat_dau: "28/11/2026 14:00",
+    dia_diem: "meet.google.com/stu-hdt-2026",
+    chu_tri: "PGS.TS. Nguyễn Văn Chủ Tịch",
+    thu_ky: "TS. Trần Văn Thư Ký",
+    so_muc_chuong_trinh: 2,
+    so_tai_lieu: 3,
+    trang_thai: "PREPARING",
+    nhan_trang_thai: "Đang chuẩn bị"
   }
 ];
 
-// Hồ sơ trình chờ xử lý (Pending Dossiers)
-export const PROTOTYPE_PENDING_DOSSIERS = [
+// Danh sách hồ sơ trình đang chờ thẩm tra hoặc bổ sung
+export const HO_SO_CHO_XU_LY_MAU = [
   {
-    id: "HST-2026-002",
-    title: "Đề án mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI) bậc Đại học",
-    department: "Khoa Công nghệ Thông tin",
-    submitter: "TS. Lê Hoàng B",
-    submitted_date: "20/10/2026",
-    status: "in_review",
-    status_label: "Đang thẩm tra",
-    category: "Đào tạo & Đề án",
-    files_count: 5
+    ma: "HST-2026-002",
+    tieu_de: "Đề án mở ngành đào tạo Kỹ thuật Robot & Trí tuệ nhân tạo (AI) bậc Đại học",
+    don_vi: "Khoa Công nghệ Thông tin",
+    nguoi_trinh: "TS. Lê Hoàng B",
+    ngay_nop: "20/10/2026",
+    trang_thai: "in_review",
+    nhan_trang_thai: "Đang thẩm tra",
+    linh_vuc: "Đào tạo & Đề án",
+    so_tep: 5
   },
   {
-    id: "HST-2026-003",
-    title: "Kế hoạch nâng cấp cơ sở vật chất khu thực hành thí nghiệm giai đoạn 2",
-    department: "Phòng Quản trị Thiết bị",
-    submitter: "ThS. Phạm Quốc C",
-    submitted_date: "21/10/2026",
-    status: "revision_required",
-    status_label: "Yêu cầu bổ sung",
-    category: "Cơ sở vật chất",
-    files_count: 2
+    ma: "HST-2026-003",
+    tieu_de: "Kế hoạch nâng cấp cơ sở vật chất khu thực hành thí nghiệm giai đoạn 2",
+    don_vi: "Phòng Quản trị Thiết bị",
+    nguoi_trinh: "ThS. Phạm Quốc C",
+    ngay_nop: "21/10/2026",
+    trang_thai: "revision_required",
+    nhan_trang_thai: "Yêu cầu bổ sung",
+    linh_vuc: "Cơ sở vật chất",
+    so_tep: 2
   },
   {
-    id: "HST-2026-004",
-    title: "Báo cáo điều chỉnh chỉ tiêu tuyển sinh các ngành kỹ thuật khóa 2026",
-    department: "Phòng Đào tạo",
-    submitter: "ThS. Trần Thị D",
-    submitted_date: "22/10/2026",
-    status: "in_review",
-    status_label: "Đang thẩm tra",
-    category: "Tuyển sinh",
-    files_count: 1
+    ma: "HST-2026-004",
+    tieu_de: "Báo cáo điều chỉnh chỉ tiêu tuyển sinh các ngành kỹ thuật khóa 2026",
+    don_vi: "Phòng Đào tạo",
+    nguoi_trinh: "ThS. Trần Thị D",
+    ngay_nop: "22/10/2026",
+    trang_thai: "in_review",
+    nhan_trang_thai: "Đang thẩm tra",
+    linh_vuc: "Tuyển sinh",
+    so_tep: 1
   },
   {
-    id: "HST-2026-006",
-    title: "Quy hoạch nhân sự chủ chốt các đơn vị trực thuộc năm 2027",
-    department: "Phòng Tổ chức - Hành chính",
-    submitter: "ThS. Hoàng Thị H",
-    submitted_date: "23/10/2026",
-    status: "in_review",
-    status_label: "Đang thẩm tra",
-    category: "Tổ chức & Nhân sự",
-    files_count: 3
+    ma: "HST-2026-006",
+    tieu_de: "Quy hoạch nhân sự chủ chốt các đơn vị trực thuộc năm 2027",
+    don_vi: "Phòng Tổ chức - Hành chính",
+    nguoi_trinh: "ThS. Hoàng Thị H",
+    ngay_nop: "23/10/2026",
+    trang_thai: "in_review",
+    nhan_trang_thai: "Đang thẩm tra",
+    linh_vuc: "Tổ chức & Nhân sự",
+    so_tep: 3
   }
 ];
 
-// Tình hình thực hiện các Nghị quyết đã ban hành (Resolution Implementation Progress)
-export const PROTOTYPE_RESOLUTIONS_PROGRESS = [
+// Tình hình thực hiện các Nghị quyết đã ban hành
+export const TIEN_DO_NGHI_QUYET_MAU = [
   {
-    id: "01/NQ-HĐTSTU",
-    title: "Nghị quyết về việc ban hành Quy chế chi tiêu nội bộ năm tài chính 2026",
-    issued_date: "15/01/2026",
-    lead_department: "Phòng Kế hoạch - Tài chính",
-    total_tasks: 4,
-    completed_tasks: 4,
-    progress_percentage: 100,
-    status: "COMPLETED",
-    status_label: "Hoàn thành 100%"
+    ma: "01/NQ-HĐTSTU",
+    tieu_de: "Nghị quyết về việc ban hành Quy chế chi tiêu nội bộ năm tài chính 2026",
+    ngay_ban_hanh: "15/01/2026",
+    don_vi_chu_tri: "Phòng Kế hoạch - Tài chính",
+    tong_nhiem_vu: 4,
+    nhiem_vu_hoan_thanh: 4,
+    ty_le_hoan_thanh: 100,
+    trang_thai: "COMPLETED",
+    nhan_trang_thai: "Hoàn thành 100%"
   },
   {
-    id: "02/NQ-HĐTSTU",
-    title: "Nghị quyết thông qua Chủ trương xây dựng đề án mở ngành Kỹ thuật Robot & AI",
-    issued_date: "18/03/2026",
-    lead_department: "Khoa Công nghệ Thông tin",
-    total_tasks: 3,
-    completed_tasks: 2,
-    progress_percentage: 75,
-    status: "IN_PROGRESS",
-    status_label: "Đang thực hiện (75%)"
+    ma: "02/NQ-HĐTSTU",
+    tieu_de: "Nghị quyết thông qua Chủ trương xây dựng đề án mở ngành Kỹ thuật Robot & AI",
+    ngay_ban_hanh: "18/03/2026",
+    don_vi_chu_tri: "Khoa Công nghệ Thông tin",
+    tong_nhiem_vu: 3,
+    nhiem_vu_hoan_thanh: 2,
+    ty_le_hoan_thanh: 75,
+    trang_thai: "IN_PROGRESS",
+    nhan_trang_thai: "Đang thực hiện (75%)"
   },
   {
-    id: "03/NQ-HĐTSTU",
-    title: "Nghị quyết về kế hoạch kiểm định chất lượng 03 chương trình đào tạo kỹ thuật",
-    issued_date: "20/05/2026",
-    lead_department: "Phòng Khảo thí & ĐBCL",
-    total_tasks: 5,
-    completed_tasks: 3,
-    progress_percentage: 60,
-    status: "IN_PROGRESS",
-    status_label: "Đang thực hiện (60%)"
+    ma: "03/NQ-HĐTSTU",
+    tieu_de: "Nghị quyết về kế hoạch kiểm định chất lượng 03 chương trình đào tạo kỹ thuật",
+    ngay_ban_hanh: "20/05/2026",
+    don_vi_chu_tri: "Phòng Khảo thí & ĐBCL",
+    tong_nhiem_vu: 5,
+    nhiem_vu_hoan_thanh: 3,
+    ty_le_hoan_thanh: 60,
+    trang_thai: "IN_PROGRESS",
+    nhan_trang_thai: "Đang thực hiện (60%)"
   },
   {
-    id: "04/NQ-HĐTSTU",
-    title: "Nghị quyết về nâng cấp trang thiết bị phòng thí nghiệm Cơ điện tử",
-    issued_date: "10/08/2026",
-    lead_department: "Phòng Quản trị Thiết bị",
-    total_tasks: 4,
-    completed_tasks: 1,
-    progress_percentage: 30,
-    status: "OVERDUE",
-    status_label: "Chậm tiến độ (30%)"
+    ma: "04/NQ-HĐTSTU",
+    tieu_de: "Nghị quyết về nâng cấp trang thiết bị phòng thí nghiệm Cơ điện tử",
+    ngay_ban_hanh: "10/08/2026",
+    don_vi_chu_tri: "Phòng Quản trị Thiết bị",
+    tong_nhiem_vu: 4,
+    nhiem_vu_hoan_thanh: 1,
+    ty_le_hoan_thanh: 30,
+    trang_thai: "OVERDUE",
+    nhan_trang_thai: "Chậm tiến độ (30%)"
   }
 ];
 
-export const PROTOTYPE_NOTIFICATIONS = [
+// Danh sách thông báo mẫu hiển thị trên thanh tiêu đề
+export const THONG_BAO_MAU = [
   {
-    id: "n-1",
-    title: "Triệu tập Phiên họp thứ 5 Hội đồng trường Khóa IV",
-    time: "10 phút trước",
-    is_read: false,
-    type: "meeting"
+    ma: "n-1",
+    tieu_de: "Triệu tập Phiên họp thứ 5 Hội đồng trường Khóa IV",
+    thoi_gian: "10 phút trước",
+    da_doc: false,
+    loai: "meeting"
   },
   {
-    id: "n-2",
-    title: "Nhiệm vụ số NV-NQ02-03 đã quá hạn 5 ngày (Khoa CNTT)",
-    time: "2 giờ trước",
-    is_read: false,
-    type: "task"
+    ma: "n-2",
+    tieu_de: "Nhiệm vụ số NV-NQ02-03 đã quá hạn 5 ngày (Khoa CNTT)",
+    thoi_gian: "2 giờ trước",
+    da_doc: false,
+    loai: "task"
   },
   {
-    id: "n-3",
-    title: "Khoa CNTT đã cập nhật báo cáo tiến độ nhiệm vụ mở ngành Robot",
-    time: "Hôm qua",
-    is_read: true,
-    type: "report"
+    ma: "n-3",
+    tieu_de: "Khoa CNTT đã cập nhật báo cáo tiến độ nhiệm vụ mở ngành Robot",
+    thoi_gian: "Hôm qua",
+    da_doc: true,
+    loai: "report"
   }
 ];
 
-
-// Danh sách tệp đính kèm mẫu phục vụ kiểm thử FileUpload & FileList
-export const PROTOTYPE_ATTACHED_FILES = [
+// Danh sách tệp đính kèm mẫu phục vụ kiểm thử chức năng tải lên và hiển thị tệp
+export const TEP_DINH_KEM_MAU = [
   {
-    id: "f-1",
-    name: "To_trinh_so_12_KHTC_2026.pdf",
-    size: 2457600, // 2.34 MB
-    extension: "pdf",
-    uploaded_at: "18/10/2026 14:30",
-    is_main: true
+    ma: "f-1",
+    ten_tep: "To_trinh_so_12_KHTC_2026.pdf",
+    dung_luong: 2457600, // 2.34 MB
+    duoi_tep: "pdf",
+    ngay_tai_len: "18/10/2026 14:30",
+    la_tep_chinh: true
   },
   {
-    id: "f-2",
-    name: "Phu_luc_1_Du_toan_chi_tiet_2026.xlsx",
-    size: 1572864, // 1.5 MB
-    extension: "xlsx",
-    uploaded_at: "18/10/2026 14:32",
-    is_main: false
+    ma: "f-2",
+    ten_tep: "Phu_luc_1_Du_toan_chi_tiet_2026.xlsx",
+    dung_luong: 1572864, // 1.5 MB
+    duoi_tep: "xlsx",
+    ngay_tai_len: "18/10/2026 14:32",
+    la_tep_chinh: false
   },
   {
-    id: "f-3",
-    name: "Bien_ban_hop_lay_y_kien_can_bo.docx",
-    size: 845200, // 825 KB
-    extension: "docx",
-    uploaded_at: "18/10/2026 14:35",
-    is_main: false
+    ma: "f-3",
+    ten_tep: "Bien_ban_hop_lay_y_kien_can_bo.docx",
+    dung_luong: 845200, // 825 KB
+    duoi_tep: "docx",
+    ngay_tai_len: "18/10/2026 14:35",
+    la_tep_chinh: false
   }
 ];
