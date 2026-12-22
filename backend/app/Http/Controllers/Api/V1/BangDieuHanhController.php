@@ -40,7 +40,10 @@ class BangDieuHanhController extends Controller
         $reviewingDossiers = HoSoTrinh::whereIn('TrangThai', ['PENDING', 'Đang thẩm tra', 'SUBMITTED'])->count();
         $revisionDossiers = HoSoTrinh::whereIn('TrangThai', ['REVISION_REQUESTED', 'Yêu cầu chỉnh sửa'])->count();
 
-        $issuedResolutions = NghiQuyet::whereIn('TrangThai', ['PUBLISHED', 'Đã ban hành', 'Đã công bố hiệu lực', 'Đã công bố'])->count();
+        $totalResolutions = NghiQuyet::fromEndedMeetings()->count();
+        $issuedResolutions = NghiQuyet::fromEndedMeetings()
+            ->whereIn('TrangThai', ['SIGNED', 'Đã ký', 'Đã ký ban hành', 'PUBLISHED', 'Đã ban hành', 'Đã công bố hiệu lực', 'Đã công bố'])
+            ->count();
 
         $allTasks = NhiemVu::with('phanCongNhiemVu.baoCao')->get();
         $tasksCompleted = $allTasks->filter(fn ($t) => $t->isCompleted())->count();
@@ -77,10 +80,10 @@ class BangDieuHanhController extends Controller
             ],
             [
                 'id' => 'issued_resolutions',
-                'title' => 'Nghị quyết đã ban hành',
-                'value' => str_pad((string) $issuedResolutions, 2, '0', STR_PAD_LEFT),
-                'description' => '100% có văn bản ký số/scan',
-                'trend' => "+{$issuedResolutions} nghị quyết hiệu lực",
+                'title' => 'Nghị quyết Hội đồng trường',
+                'value' => str_pad((string) $totalResolutions, 2, '0', STR_PAD_LEFT),
+                'description' => "Ban hành: {$issuedResolutions}, Dự thảo: " . max(0, $totalResolutions - $issuedResolutions),
+                'trend' => "{$issuedResolutions} nghị quyết đã ký/công bố",
                 'trendType' => 'positive',
                 'statusColor' => 'info',
                 'iconName' => 'ScrollText',

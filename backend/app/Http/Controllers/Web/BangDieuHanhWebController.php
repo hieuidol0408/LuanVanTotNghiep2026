@@ -45,10 +45,14 @@ class BangDieuHanhWebController extends Controller
             $upcomingMeetingsCount = PhienHop::take(2)->count();
         }
 
-        // Chỉ đếm các Nghị quyết đang có hiệu lực / đã ban hành hoặc ký duyệt
-        $enactedResolutionsCount = NghiQuyet::whereIn('TrangThai', [
-            'PUBLISHED', 'Đã ban hành', 'Đã công bố', 'Đã công bố hiệu lực', 'Đã ký ban hành'
+        // Đồng bộ quy định phản biện: chỉ tính các Nghị quyết thuộc phiên họp ĐÃ KẾT THÚC (khớp 100% với trang Quản lý Nghị quyết)
+        $endedResolutionsBase = NghiQuyet::fromEndedMeetings();
+        $totalResolutionsCount = (clone $endedResolutionsBase)->count();
+        $enactedResolutionsCount = (clone $endedResolutionsBase)->whereIn('TrangThai', [
+            'SIGNED', 'Đã ký', 'Đã ký ban hành',
+            'PUBLISHED', 'Đã ban hành', 'Đã công bố', 'Đã công bố hiệu lực',
         ])->count();
+        $draftResolutionsCount = max(0, $totalResolutionsCount - $enactedResolutionsCount);
 
         // [RBAC Hồ sơ trình] Nếu thuộc nhóm đơn vị/VP Hiệu trưởng thì chỉ đếm hồ sơ của chính đơn vị mình
         $pendingDossiersQuery = HoSoTrinh::whereIn('TrangThai', [
@@ -139,7 +143,9 @@ class BangDieuHanhWebController extends Controller
         $kpi = [
             'total_meetings' => $totalMeetings,
             'upcoming_meetings' => $upcomingMeetingsCount,
+            'total_resolutions' => $totalResolutionsCount,
             'enacted_resolutions' => $enactedResolutionsCount,
+            'draft_resolutions' => $draftResolutionsCount,
             'tasks_in_progress' => $tasksInProgressCount,
             'tasks_completed' => $tasksCompletedCount,
             'tasks_overdue' => $tasksOverdueCount,

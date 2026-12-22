@@ -117,9 +117,9 @@
         @endif
 
         <x-the-thong-ke
-            title="Nghị quyết ban hành"
-            :value="$kpi['enacted_resolutions']"
-            subtitle="Đầy đủ văn bản ký số"
+            title="Nghị quyết Hội đồng trường"
+            :value="$kpi['total_resolutions']"
+            :subtitle="'Ban hành: ' . $kpi['enacted_resolutions'] . ' · Dự thảo: ' . $kpi['draft_resolutions']"
             type="info"
             link="{{ url('/resolutions') }}"
         >
