@@ -107,11 +107,14 @@
                 </button>
             @endif
 
-            @if($canEditTask)
+            @if(! $isCompleted && $canEditTask)
                 <button type="button" class="stu-btn stu-btn-outline" style="height: 38px;" data-modal-open="assignTaskUnitModal">
                     <i class="bi bi-diagram-3"></i>
                     <span>Phân công nhiệm vụ</span>
                 </button>
+            @endif
+
+            @if($canEditTask)
                 <button type="button" class="stu-btn stu-btn-secondary" style="height: 38px;" data-modal-open="editTaskModal">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>Chỉnh sửa</span>

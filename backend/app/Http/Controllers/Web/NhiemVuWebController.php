@@ -714,6 +714,13 @@ class NhiemVuWebController extends Controller
             'TenNguoiPhuTrach.required' => 'Vui lòng nhập tên người phụ trách.',
         ]);
 
+        $targetTask = NhiemVu::findOrFail($validated['MaNhiemVu']);
+        if ($targetTask->isCompleted()) {
+            return back()
+                ->withInput()
+                ->with('error', 'Nhiệm vụ này đã hoàn thành, không thể phân công thêm đơn vị thực hiện.');
+        }
+
         $normalizedRole = in_array(mb_strtoupper($validated['VaiTroThucHien'], 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)
             ? 'CHỦ TRÌ'
             : 'PHỐI HỢP';
@@ -775,7 +782,10 @@ class NhiemVuWebController extends Controller
             return redirect()->route('tasks.index')->with('error', 'Bạn không có quyền cập nhật phân công đơn vị thực hiện nhiệm vụ.');
         }
 
-        $assignment = PhanCongNhiemVu::findOrFail($assignmentId);
+        $assignment = PhanCongNhiemVu::with('nhiemVu')->findOrFail($assignmentId);
+        if ($assignment->nhiemVu?->isCompleted()) {
+            return back()->with('error', 'Nhiệm vụ này đã hoàn thành, không thể chỉnh sửa phân công đơn vị.');
+        }
 
         $validated = $request->validate([
             'MaNhiemVu' => ['required', 'integer', 'exists:nhiem_vu,MaNhiemVu'],
@@ -790,6 +800,13 @@ class NhiemVuWebController extends Controller
             'TenNguoiPhuTrach.required' => 'Vui lòng nhập tên người phụ trách.',
             'TrangThaiThucHien.required' => 'Vui lòng chọn trạng thái thực hiện.',
         ]);
+
+        $targetTask = NhiemVu::findOrFail($validated['MaNhiemVu']);
+        if ($targetTask->isCompleted()) {
+            return back()
+                ->withInput()
+                ->with('error', 'Không thể chuyển phân công sang nhiệm vụ đã hoàn thành.');
+        }
 
         $normalizedRole = in_array(mb_strtoupper($validated['VaiTroThucHien'], 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)
             ? 'CHỦ TRÌ'
@@ -852,7 +869,10 @@ class NhiemVuWebController extends Controller
             return back()->with('error', 'Bạn không có quyền gỡ phân công nhiệm vụ.');
         }
 
-        $assignment = PhanCongNhiemVu::withCount('baoCao')->findOrFail($assignmentId);
+        $assignment = PhanCongNhiemVu::with('nhiemVu')->withCount('baoCao')->findOrFail($assignmentId);
+        if ($assignment->nhiemVu?->isCompleted()) {
+            return back()->with('error', 'Nhiệm vụ này đã hoàn thành, không thể gỡ phân công đơn vị.');
+        }
         if (in_array(mb_strtoupper($assignment->VaiTroThucHien, 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true)) {
             return back()->with('error', 'Không thể gỡ Đơn vị chủ trì (BR-10 bắt buộc mỗi nhiệm vụ có 1 đơn vị chủ trì).');
         }

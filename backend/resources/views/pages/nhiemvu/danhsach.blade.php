@@ -749,8 +749,8 @@
                             Chọn Nhiệm vụ (Bảng NHIEM_VU) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <select name="MaNhiemVu" id="modalAssignTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                            <option value="">-- Chọn nhiệm vụ cần phân công --</option>
-                            @foreach($allScopedTasks ?? $tasks as $tItem)
+                            <option value="">-- Chọn nhiệm vụ chưa hoàn thành --</option>
+                            @foreach(($allScopedTasks ?? $tasks)->reject(fn ($t) => $t->isCompleted()) as $tItem)
                                 @php
                                     $modalTaskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
                                 @endphp

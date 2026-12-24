@@ -57,7 +57,17 @@
         </div>
     </div>
 
-    @if($canManageAssignments)
+    @php
+        $assignableTasks = $tasks->reject(fn ($t) => $t->isCompleted())->values();
+        $isSelectedTaskCompleted = $selectedTask && $selectedTask->isCompleted();
+    @endphp
+
+    @if($canManageAssignments && $isSelectedTaskCompleted)
+        <div class="stu-card stu-mb-6" style="padding: 14px 18px; border-left: 4px solid var(--color-success); background: var(--color-bg-surface); font-size: 13px; color: var(--color-text-secondary);">
+            <strong style="color: var(--color-success);">Nhiệm vụ đã hoàn thành:</strong>
+            Nhiệm vụ #NV-{{ str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} đã được nghiệm thu hoàn tất nên hệ thống khóa thao tác thêm, sửa và gỡ phân công đơn vị để bảo toàn lịch sử thực hiện.
+        </div>
+    @elseif($canManageAssignments)
         {{-- Card Form Phân công đơn vị (1 bảng = 1 Form: phan_cong_nhiem_vu) --}}
         <div class="stu-card stu-mb-6" style="padding: 20px 22px; border-top: 3px solid var(--color-primary); background: var(--color-bg-surface);">
             <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0 0 14px 0; display: flex; align-items: center; gap: 8px;">
@@ -74,8 +84,8 @@
                         Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
                     </label>
                     <select name="MaNhiemVu" id="assignCreateTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                        <option value="">-- Chọn nhiệm vụ cần phân công --</option>
-                        @foreach($tasks as $tItem)
+                        <option value="">-- Chọn nhiệm vụ chưa hoàn thành cần phân công --</option>
+                        @foreach($assignableTasks as $tItem)
                             @php
                                 $taskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
                             @endphp
@@ -198,6 +208,7 @@
                         @php
                             $isLead = in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
                             $hasReports = $pc->baoCao && $pc->baoCao->isNotEmpty();
+                            $isTaskCompleted = $pc->nhiemVu?->isCompleted() ?? false;
                         @endphp
                         <tr>
                             <td style="font-weight: 800; color: var(--color-primary);">#PC-{{ $pc->MaPhanCong }}</td>
@@ -237,13 +248,13 @@
                             </td>
                             <td style="text-align: right;">
                                 <div style="display: inline-flex; gap: 6px; align-items: center;">
-                                    @if($canManageAssignments)
+                                    @if($canManageAssignments && ! $isTaskCompleted)
                                         <button type="button" class="stu-btn stu-btn-secondary stu-btn-xs" data-modal-open="editAssignmentModal-{{ $pc->MaPhanCong }}" title="Chỉnh sửa phân công #PC-{{ $pc->MaPhanCong }}">
                                             Sửa
                                         </button>
                                     @endif
                                     <a href="{{ route('tasks.show', $pc->MaNhiemVu) }}" class="stu-btn stu-btn-outline stu-btn-xs">Xem NV</a>
-                                    @if($canManageAssignments && ! $isLead && ! $hasReports)
+                                    @if($canManageAssignments && ! $isTaskCompleted && ! $isLead && ! $hasReports)
                                         <form method="POST" action="{{ route('tasks.assignments.destroy', $pc->MaPhanCong) }}" style="margin: 0;" onsubmit="return confirm('Bạn có chắc muốn gỡ phân công đơn vị phối hợp này?');">
                                             @csrf
                                             @method('DELETE')
@@ -276,6 +287,9 @@
     {{-- Modal Chỉnh sửa từng dòng phân công đơn vị (PHAN_CONG_NHIEM_VU) --}}
     @if($canManageAssignments)
         @foreach($assignments as $pc)
+            @if($pc->nhiemVu?->isCompleted())
+                @continue
+            @endif
             @php
                 $isEditLead = in_array(mb_strtoupper(trim((string) $pc->VaiTroThucHien), 'UTF-8'), ['CHỦ TRÌ', 'ĐƠN VỊ CHỦ TRÌ'], true);
             @endphp
@@ -292,7 +306,7 @@
                             Nhiệm vụ (<code>MaNhiemVu</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
                         <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                            @foreach($tasks as $tItem)
+                            @foreach($assignableTasks as $tItem)
                                 <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (int) $pc->MaNhiemVu === (int) $tItem->MaNhiemVu ? 'selected' : '' }}>
                                     #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 44) }}
                                 </option>
