@@ -44,7 +44,7 @@ class PhienHopWebController extends Controller
         }
         $query = PhienHop::query()
             ->with(['nguoiDung'])
-            ->withCount(['chuongTrinhHop', 'thamDu', 'taiLieu']);
+            ->withCount(['chuongTrinhHop', 'thamDu', 'taiLieu', 'nghiQuyet', 'noiDungBieuQuyet']);
 
         // 1. Tìm kiếm từ khóa (tên, địa điểm, ghi chú, mã phiên họp dạng #1, 1, PH-1...)
         if ($search = trim((string) $request->input('search'))) {
@@ -403,13 +403,13 @@ class PhienHopWebController extends Controller
                 'MaNguoiDung' => $creatorId,
             ]);
 
-            // [BR-02] Thêm danh sách thành viên HĐT được chọn vào phiên họp (Chỉ ai được chọn tham gia mới được phân quyền biểu quyết)
+            // [BR-02] Thêm danh sách thành viên HĐT được chọn vào phiên họp (mặc định Chờ điểm danh cho tới khi vào họp)
             foreach ($memberIds as $memberId) {
                 ThamDu::firstOrCreate([
                     'MaPhienHop' => $meeting->MaPhienHop,
                     'MaThanhVien' => $memberId,
                 ], [
-                    'TrangThaiThamDu' => 'Có mặt',
+                    'TrangThaiThamDu' => 'Chờ điểm danh',
                     'ThoiDiemXacNhan' => null,
                     'GhiChu' => null,
                 ]);
@@ -807,6 +807,11 @@ class PhienHopWebController extends Controller
         }
 
         $meeting = PhienHop::findOrFail($id);
+
+        if ($meeting->nghiQuyet()->exists() || $meeting->noiDungBieuQuyet()->exists()) {
+            return back()->with('error', 'Không thể ẩn phiên họp đã phát sinh Biểu quyết hoặc Nghị quyết nhằm bảo toàn dữ liệu pháp lý liên quan.');
+        }
+
         $meeting->update(['TrangThai' => 'Đã ẩn']);
         $meeting->delete();
 
@@ -822,6 +827,11 @@ class PhienHopWebController extends Controller
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
         if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
             return back()->with('error', 'Từ chối quyền thao tác.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể bổ sung thành viên tham dự.');
         }
 
         $validated = $request->validate([
@@ -878,6 +888,11 @@ class PhienHopWebController extends Controller
             return back()->with('error', 'Từ chối quyền thao tác.');
         }
 
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể gỡ thành viên tham dự.');
+        }
+
         $attendee = ThamDu::with('thanhVienHdt.nguoiDung')
             ->where('MaPhienHop', $id)
             ->where('MaThamDu', $attendeeId)
@@ -912,18 +927,52 @@ class PhienHopWebController extends Controller
      */
     public function updateAttendance(Request $request, int|string $id, int|string $attendeeId): RedirectResponse
     {
+        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return back()->with('error', 'Từ chối quyền thao tác điểm danh.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể thay đổi trạng thái điểm danh (nhằm bảo toàn túc số lịch sử).');
+        }
+
         $validated = $request->validate([
-            'TrangThaiThamDu' => ['required', 'string', 'in:Có mặt,Vắng,Có xin phép,Không xin phép'],
+            'TrangThaiThamDu' => ['required', 'string', 'in:Chờ điểm danh,Có mặt,Vắng,Có xin phép,Không xin phép'],
         ]);
 
         $thamDu = ThamDu::where('MaPhienHop', $id)->where('MaThamDu', $attendeeId)->firstOrFail();
         $thamDu->update([
             'TrangThaiThamDu' => $validated['TrangThaiThamDu'],
-            'ThoiDiemXacNhan' => $validated['TrangThaiThamDu'] === 'Có mặt' ? now() : $thamDu->ThoiDiemXacNhan,
+            'ThoiDiemXacNhan' => $validated['TrangThaiThamDu'] === 'Chờ điểm danh' ? null : now(),
         ]);
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'members'])
             ->with('success', 'Đã cập nhật trạng thái điểm danh.');
+    }
+
+    /**
+     * Điểm danh nhanh toàn bộ thành viên HĐT trong phiên sang trạng thái Có mặt (POST /meetings/{id}/attendance-all).
+     */
+    public function markAllPresent(int|string $id): RedirectResponse
+    {
+        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return back()->with('error', 'Từ chối quyền thao tác điểm danh.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể thay đổi trạng thái điểm danh.');
+        }
+
+        $updated = ThamDu::where('MaPhienHop', $meeting->MaPhienHop)->update([
+            'TrangThaiThamDu' => 'Có mặt',
+            'ThoiDiemXacNhan' => now(),
+        ]);
+
+        return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'members'])
+            ->with('success', "Đã điểm danh Có mặt cho toàn bộ {$updated} thành viên Hội đồng trường.");
     }
 
     /**
@@ -934,6 +983,11 @@ class PhienHopWebController extends Controller
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
         if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
             return back()->with('error', 'Từ chối quyền thao tác.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể bổ sung khách mời.');
         }
 
         $validated = $request->validate([
@@ -1026,6 +1080,11 @@ class PhienHopWebController extends Controller
             return back()->with('error', 'Từ chối quyền thao tác.');
         }
 
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể gỡ khách mời.');
+        }
+
         $invite = KhachMoiPhienHop::with('khachMoi')
             ->where('MaPhienHop', $id)
             ->where('MaMoi', $inviteId)
@@ -1036,6 +1095,37 @@ class PhienHopWebController extends Controller
 
         return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'guests'])
             ->with('success', "Đã ẩn khách mời \"{$guestName}\" khỏi danh sách phiên họp thành công.");
+    }
+
+    /**
+     * Cập nhật trạng thái điểm danh khách mời trong phiên họp (POST /meetings/{id}/guests/{inviteId}/attendance).
+     */
+    public function updateGuestAttendance(Request $request, int|string $id, int|string $inviteId): RedirectResponse
+    {
+        $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
+        if (! in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])) {
+            return back()->with('error', 'Từ chối quyền thao tác điểm danh khách mời.');
+        }
+
+        $meeting = PhienHop::findOrFail($id);
+        if ($meeting->isClosedOrCancelled()) {
+            return back()->with('error', 'Phiên họp đã kết thúc hoặc đã hủy, không thể thay đổi trạng thái tham dự của khách mời.');
+        }
+
+        $validated = $request->validate([
+            'TrangThaiThamDu' => ['required', 'string', 'in:Đã gửi giấy mời,Xác nhận tham dự,Có mặt,Vắng,Có xin phép,Không xin phép'],
+        ]);
+
+        $invite = KhachMoiPhienHop::where('MaPhienHop', $id)
+            ->where('MaMoi', $inviteId)
+            ->firstOrFail();
+
+        $invite->update([
+            'TrangThaiThamDu' => $validated['TrangThaiThamDu'],
+        ]);
+
+        return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'guests'])
+            ->with('success', 'Đã cập nhật trạng thái tham dự của khách mời.');
     }
 
     /**

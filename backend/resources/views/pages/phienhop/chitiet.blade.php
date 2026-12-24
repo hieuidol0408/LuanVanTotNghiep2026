@@ -176,28 +176,46 @@
         </div>
     </div>
 
+    @php
+        $canManageParticipants = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']) && ! $meeting->isClosedOrCancelled();
+    @endphp
+
     <!-- ==================== TAB 2: THÀNH VIÊN THAM DỰ & ĐIỂM DANH (BR-02) ==================== -->
     <div class="stu-tab-pane {{ $activeTab === 'members' ? 'active' : '' }}" id="pane-members">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); gap: 12px; flex-wrap: wrap;">
             <div>
                 <h3 style="font-size: var(--font-size-base); font-weight: 700; color: var(--color-primary); margin-bottom: 2px;">
                     Danh sách Thành viên Hội đồng trường & Điểm danh
                 </h3>
                 <p style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
                     Tuân thủ <strong>BR-02</strong>: Đảm bảo không trùng lặp thành viên trong cùng một phiên họp.
+                    @if($meeting->isClosedOrCancelled())
+                        <strong style="color: var(--color-warning-dark, #b45309);"> (Phiên họp đã đóng — khóa chỉnh sửa điểm danh để bảo toàn túc số lịch sử)</strong>
+                    @endif
                 </p>
             </div>
-            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
-                <x-nut-bam variant="primary" size="sm" data-modal-open="addMemberModal">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    <span>Mời thêm thành viên</span>
-                </x-nut-bam>
+            @if($canManageParticipants)
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    @if($meeting->thamDu->isNotEmpty())
+                        <form method="POST" action="{{ route('meetings.attendance.all', $meeting->MaPhienHop) }}" style="margin: 0;" onsubmit="return confirm('Điểm danh Có mặt cho toàn bộ {{ $meeting->thamDu->count() }} thành viên Hội đồng trường trong phiên này?');">
+                            @csrf
+                            <button type="submit" class="stu-btn stu-btn-outline stu-btn-sm" style="color: var(--color-success, #15803d); border-color: var(--color-success, #16a34a); display: inline-flex; align-items: center; gap: 5px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                <span>Điểm danh tất cả Có mặt</span>
+                            </button>
+                        </form>
+                    @endif
+                    <x-nut-bam variant="primary" size="sm" data-modal-open="addMemberModal">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Mời thêm thành viên</span>
+                    </x-nut-bam>
+                </div>
             @endif
         </div>
 
         <x-bang-du-lieu 
             :headers="['Mã TD', 'Họ và tên', 'Chức danh HĐT', 'Đơn vị', 'Quyền biểu quyết', 'Trạng thái điểm danh', 'Thời điểm xác nhận', 'Ghi chú']"
-            :hasActions="in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])"
+            :hasActions="$canManageParticipants"
             actionTitle="Thao tác"
             :empty="$meeting->thamDu->isEmpty()"
             emptyTitle="Chưa có thành viên nào"
@@ -237,17 +255,24 @@
                         <x-nhan-trang-thai :status="$attendee->TrangThaiThamDu" />
                     </td>
                     <td style="font-size: 11px; color: var(--color-text-muted); white-space: nowrap;">
-                        {{ $attendee->ThoiDiemXacNhan ? date('H:i d/m/Y', strtotime($attendee->ThoiDiemXacNhan)) : 'Chưa điểm danh' }}
+                        @if($attendee->ThoiDiemXacNhan)
+                            {{ date('H:i d/m/Y', strtotime($attendee->ThoiDiemXacNhan)) }}
+                        @elseif(in_array($attendee->TrangThaiThamDu, ['Có mặt', 'PRESENT'], true))
+                            Mặc định khi tạo phiên
+                        @else
+                            Chưa điểm danh
+                        @endif
                     </td>
                     <td style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
                         {{ $attendee->GhiChu ?: '-' }}
                     </td>
-                    @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                    @if($canManageParticipants)
                         <td class="col-actions">
                             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
                                 <form method="POST" action="{{ route('meetings.attendance', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" style="display: inline-flex; gap: 4px;">
                                     @csrf
                                     <select name="TrangThaiThamDu" onchange="this.form.submit()" class="stu-select" style="padding: 3px 30px 3px 8px; height: 28px; font-size: 11px; width: auto;" title="Cập nhật điểm danh">
+                                        <option value="Chờ điểm danh" {{ $attendee->TrangThaiThamDu == 'Chờ điểm danh' ? 'selected' : '' }}>Chờ điểm danh</option>
                                         <option value="Có mặt" {{ $attendee->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
                                         <option value="Vắng" {{ $attendee->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
                                         <option value="Có xin phép" {{ $attendee->TrangThaiThamDu == 'Có xin phép' ? 'selected' : '' }}>Có xin phép</option>
@@ -272,16 +297,19 @@
 
     <!-- ==================== TAB 3: KHÁCH MỜI (BR-03) ==================== -->
     <div class="stu-tab-pane {{ $activeTab === 'guests' ? 'active' : '' }}" id="pane-guests">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); gap: 12px; flex-wrap: wrap;">
             <div>
                 <h3 style="font-size: var(--font-size-base); font-weight: 700; color: var(--color-primary); margin-bottom: 2px;">
                     Danh sách Khách mời tham gia Phiên họp
                 </h3>
                 <p style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
                     Tuân thủ <strong>BR-03</strong>: Phân tách rõ ràng giữa khách mời và thành viên chính thức, chống trùng lặp.
+                    @if($meeting->isClosedOrCancelled())
+                        <strong style="color: var(--color-warning-dark, #b45309);"> (Phiên họp đã đóng — danh sách khách mời chỉ xem)</strong>
+                    @endif
                 </p>
             </div>
-            @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+            @if($canManageParticipants)
                 <x-nut-bam variant="primary" size="sm" data-modal-open="addGuestModal">
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Mời khách mới</span>
@@ -291,7 +319,7 @@
 
         <x-bang-du-lieu 
             :headers="['Mã mời', 'Họ và tên khách mời', 'Đơn vị công tác', 'Chức vụ', 'Nội dung mời tham gia', 'Trạng thái']"
-            :hasActions="in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'])"
+            :hasActions="$canManageParticipants"
             actionTitle="Thao tác"
             :empty="$meeting->khachMoiPhienHop->isEmpty()"
             emptyTitle="Chưa có khách mời nào"
@@ -319,16 +347,29 @@
                     <td>
                         <x-nhan-trang-thai :status="$invite->TrangThaiThamDu" />
                     </td>
-                    @if(in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN']))
+                    @if($canManageParticipants)
                         <td class="col-actions">
-                            <form method="POST" action="{{ route('meetings.guests.remove', [$meeting->MaPhienHop, $invite->MaMoi]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn khách mời {{ addslashes($guest?->HoTen ?? 'này') }} khỏi danh sách phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="stu-btn stu-btn-outline stu-btn-xs" style="color: var(--color-text-secondary); padding: 3px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;" title="Ẩn khách mời khỏi phiên họp (Bảo toàn dữ liệu)">
-                                    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
-                                    <span>Ẩn</span>
-                                </button>
-                            </form>
+                            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
+                                <form method="POST" action="{{ route('meetings.guests.attendance', [$meeting->MaPhienHop, $invite->MaMoi]) }}" style="display: inline-flex; gap: 4px;">
+                                    @csrf
+                                    <select name="TrangThaiThamDu" onchange="this.form.submit()" class="stu-select" style="padding: 3px 30px 3px 8px; height: 28px; font-size: 11px; width: auto;" title="Cập nhật điểm danh khách mời">
+                                        <option value="Đã gửi giấy mời" {{ $invite->TrangThaiThamDu == 'Đã gửi giấy mời' ? 'selected' : '' }}>Đã gửi giấy mời</option>
+                                        <option value="Xác nhận tham dự" {{ $invite->TrangThaiThamDu == 'Xác nhận tham dự' ? 'selected' : '' }}>Xác nhận tham dự</option>
+                                        <option value="Có mặt" {{ $invite->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
+                                        <option value="Vắng" {{ $invite->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
+                                        <option value="Có xin phép" {{ $invite->TrangThaiThamDu == 'Có xin phép' ? 'selected' : '' }}>Có xin phép</option>
+                                        <option value="Không xin phép" {{ $invite->TrangThaiThamDu == 'Không xin phép' ? 'selected' : '' }}>Không xin phép</option>
+                                    </select>
+                                </form>
+                                <form method="POST" action="{{ route('meetings.guests.remove', [$meeting->MaPhienHop, $invite->MaMoi]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn khách mời {{ addslashes($guest?->HoTen ?? 'này') }} khỏi danh sách phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="stu-btn stu-btn-outline stu-btn-xs" style="color: var(--color-text-secondary); padding: 3px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;" title="Ẩn khách mời khỏi phiên họp (Bảo toàn dữ liệu)">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                                        <span>Ẩn</span>
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     @endif
                 </tr>
@@ -836,6 +877,7 @@
             </x-bieu-mau.o-chon>
 
             <x-bieu-mau.o-chon name="TrangThaiThamDu" label="Trạng thái mời ban đầu" required>
+                <option value="Chờ điểm danh" selected>Chờ điểm danh</option>
                 <option value="Có mặt">Có mặt</option>
                 <option value="Vắng">Vắng</option>
                 <option value="Có xin phép">Có xin phép</option>

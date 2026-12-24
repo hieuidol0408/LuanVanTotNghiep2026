@@ -61,8 +61,10 @@ Route::prefix('meetings')->name('meetings.')->group(function () {
     // Thao tác nghiệp vụ chi tiết bên trong 1 phiên họp (BR-02, BR-03, BR-05, BR-08)
     Route::post('/{id}/members', [PhienHopWebController::class, 'addMember'])->name('members.add');                  // Bổ sung thành viên HĐT vào phiên họp
     Route::delete('/{id}/members/{attendeeId}', [PhienHopWebController::class, 'removeMember'])->name('members.remove'); // Gỡ thành viên (chặn nếu đã bỏ phiếu)
-    Route::post('/{id}/attendance/{attendeeId}', [PhienHopWebController::class, 'updateAttendance'])->name('attendance'); // Điểm danh: Có mặt / Vắng có phép / Vắng không phép
+    Route::post('/{id}/attendance/{attendeeId}', [PhienHopWebController::class, 'updateAttendance'])->name('attendance'); // Điểm danh: Chờ điểm danh / Có mặt / Vắng có phép / Vắng không phép
+    Route::post('/{id}/attendance-all', [PhienHopWebController::class, 'markAllPresent'])->name('attendance.all'); // Điểm danh nhanh tất cả thành viên HĐT sang Có mặt
     Route::post('/{id}/guests', [PhienHopWebController::class, 'addGuest'])->name('guests.add');                     // Mời khách mời tham dự phiên họp
+    Route::post('/{id}/guests/{inviteId}/attendance', [PhienHopWebController::class, 'updateGuestAttendance'])->name('guests.attendance'); // Điểm danh khách mời: Đã gửi giấy mời / Xác nhận / Có mặt / Vắng
     Route::delete('/{id}/guests/{inviteId}', [PhienHopWebController::class, 'removeGuest'])->name('guests.remove');  // Gỡ khách mời khỏi phiên họp
     Route::post('/{id}/agenda', [PhienHopWebController::class, 'addAgendaItem'])->name('agenda.add');                // Thêm mục Chương trình họp ngay trong tab Phiên họp
     Route::post('/{id}/documents', [PhienHopWebController::class, 'uploadDocument'])->name('documents.upload');      // Tải tài liệu đính kèm phiên họp (tai_lieu_phien_hop)
