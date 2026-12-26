@@ -938,7 +938,7 @@ class PhienHopWebController extends Controller
         }
 
         $validated = $request->validate([
-            'TrangThaiThamDu' => ['required', 'string', 'in:Chờ điểm danh,Có mặt,Vắng,Có xin phép,Không xin phép'],
+            'TrangThaiThamDu' => ['required', 'string', 'in:Chờ điểm danh,Có mặt,Vắng'],
         ]);
 
         $thamDu = ThamDu::where('MaPhienHop', $id)->where('MaThamDu', $attendeeId)->firstOrFail();
@@ -1115,7 +1115,7 @@ class PhienHopWebController extends Controller
         }
 
         $validated = $request->validate([
-            'TrangThaiThamDu' => ['required', 'string', 'in:Đã gửi giấy mời,Xác nhận tham dự,Có mặt,Vắng,Có xin phép,Không xin phép'],
+            'TrangThaiThamDu' => ['required', 'string', 'in:Đã gửi giấy mời,Xác nhận tham dự,Có mặt,Vắng'],
         ]);
 
         $invite = KhachMoiPhienHop::where('MaPhienHop', $id)

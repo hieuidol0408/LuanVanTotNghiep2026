@@ -275,8 +275,6 @@
                                         <option value="Chờ điểm danh" {{ $attendee->TrangThaiThamDu == 'Chờ điểm danh' ? 'selected' : '' }}>Chờ điểm danh</option>
                                         <option value="Có mặt" {{ $attendee->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
                                         <option value="Vắng" {{ $attendee->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
-                                        <option value="Có xin phép" {{ $attendee->TrangThaiThamDu == 'Có xin phép' ? 'selected' : '' }}>Có xin phép</option>
-                                        <option value="Không xin phép" {{ $attendee->TrangThaiThamDu == 'Không xin phép' ? 'selected' : '' }}>Không xin phép</option>
                                     </select>
                                 </form>
                                 <form method="POST" action="{{ route('meetings.members.remove', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn thành viên {{ addslashes($mUser?->HoTen ?? 'này') }} khỏi danh sách tham dự phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
@@ -354,11 +352,9 @@
                                     @csrf
                                     <select name="TrangThaiThamDu" onchange="this.form.submit()" class="stu-select" style="padding: 3px 30px 3px 8px; height: 28px; font-size: 11px; width: auto;" title="Cập nhật điểm danh khách mời">
                                         <option value="Đã gửi giấy mời" {{ $invite->TrangThaiThamDu == 'Đã gửi giấy mời' ? 'selected' : '' }}>Đã gửi giấy mời</option>
-                                        <option value="Xác nhận tham dự" {{ $invite->TrangThaiThamDu == 'Xác nhận tham dự' ? 'selected' : '' }}>Xác nhận tham dự</option>
+                                        <option value="Xác nhận tham dự" {{ in_array($invite->TrangThaiThamDu, ['Xác nhận tham dự', 'Xác nhận'], true) ? 'selected' : '' }}>Xác nhận tham dự</option>
                                         <option value="Có mặt" {{ $invite->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
                                         <option value="Vắng" {{ $invite->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
-                                        <option value="Có xin phép" {{ $invite->TrangThaiThamDu == 'Có xin phép' ? 'selected' : '' }}>Có xin phép</option>
-                                        <option value="Không xin phép" {{ $invite->TrangThaiThamDu == 'Không xin phép' ? 'selected' : '' }}>Không xin phép</option>
                                     </select>
                                 </form>
                                 <form method="POST" action="{{ route('meetings.guests.remove', [$meeting->MaPhienHop, $invite->MaMoi]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn khách mời {{ addslashes($guest?->HoTen ?? 'này') }} khỏi danh sách phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
@@ -880,7 +876,6 @@
                 <option value="Chờ điểm danh" selected>Chờ điểm danh</option>
                 <option value="Có mặt">Có mặt</option>
                 <option value="Vắng">Vắng</option>
-                <option value="Có xin phép">Có xin phép</option>
             </x-bieu-mau.o-chon>
 
             <x-bieu-mau.vung-van-ban name="GhiChu" label="Ghi chú" rows="2" placeholder="Nhập ghi chú (nếu có)..." />
@@ -954,7 +949,7 @@
         <x-bieu-mau.vung-van-ban name="NoiDungMoi" label="Nội dung mời tham gia" placeholder="Tham gia đóng góp ý kiến về đề án..." required rows="2" />
         <x-bieu-mau.o-chon name="TrangThaiThamDu" label="Trạng thái tham dự" required>
             <option value="Đã gửi giấy mời">Đã gửi giấy mời</option>
-            <option value="Xác nhận">Đã gửi giấy mời / Xác nhận</option>
+            <option value="Xác nhận tham dự">Xác nhận tham dự</option>
             <option value="Có mặt">Có mặt</option>
             <option value="Vắng">Vắng</option>
         </x-bieu-mau.o-chon>
