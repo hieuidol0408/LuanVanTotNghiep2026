@@ -58,15 +58,8 @@ class ThanhVienHdtWebController extends Controller
             'chair' => ThanhVienHdt::where('ChucDanhHoiDongTruong', 'like', '%Chủ tịch%')->count(),
         ];
 
-        $assignedUserIds = ThanhVienHdt::pluck('MaNguoiDung')->filter()->all();
-        $availableUsers = NguoiDung::with(['donVi', 'vaiTro'])
-            ->whereNotIn('MaNguoiDung', $assignedUserIds)
-            ->orderBy('MaNguoiDung')
-            ->get();
-
-        $allUsers = NguoiDung::with(['donVi', 'vaiTro'])
-            ->orderBy('MaNguoiDung')
-            ->get();
+        $availableUsers = RolePermissions::councilMemberUsers(true);
+        $allUsers = RolePermissions::councilMemberUsers(false);
 
         return view('pages.thanhvienhdt.danhsach', compact('members', 'stats', 'availableUsers', 'allUsers'));
     }

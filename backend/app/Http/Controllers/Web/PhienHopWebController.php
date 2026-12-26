@@ -996,6 +996,7 @@ class PhienHopWebController extends Controller
             'DonViCongTac' => ['nullable', 'string', 'max:255'],
             'ChucVu' => ['nullable', 'string', 'max:255'],
             'Email' => ['nullable', 'email', 'max:191'],
+            'SoDienThoai' => ['nullable', 'string', 'max:30'],
             'NoiDungMoi' => ['required', 'string', 'max:500'],
             'TrangThaiThamDu' => ['required', 'string', 'max:100'],
         ], [
@@ -1036,6 +1037,7 @@ class PhienHopWebController extends Controller
                 'DonViCongTac' => !empty($validated['DonViCongTac']) ? trim($validated['DonViCongTac']) : null,
                 'ChucVu' => !empty($validated['ChucVu']) ? trim($validated['ChucVu']) : null,
                 'Email' => !empty($validated['Email']) ? trim($validated['Email']) : null,
+                'SoDienThoai' => !empty($validated['SoDienThoai']) ? trim($validated['SoDienThoai']) : null,
             ]);
         }
 

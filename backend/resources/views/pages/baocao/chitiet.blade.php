@@ -346,7 +346,7 @@
 
 @if($canSubmitSupplement)
     {{-- Modal Nộp Báo cáo Bổ sung & Minh chứng cho Đơn vị CHỦ TRÌ --}}
-    <x-hop-thoai id="supplementReportModal" title="{{ $report->TrangThaiXacNhan === 'REJECTED' ? 'Nộp Báo Cáo Bổ Sung & Minh Chứng (BR-10)' : 'Nộp Báo Cáo Tiến Độ & Minh Chứng (BR-10)' }}" size="lg">
+    <x-hop-thoai id="supplementReportModal" :title="$report->TrangThaiXacNhan === 'REJECTED' ? 'Nộp Báo Cáo Bổ Sung & Minh Chứng (BR-10)' : 'Nộp Báo Cáo Tiến Độ & Minh Chứng (BR-10)'" size="lg">
         <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="MaPhanCong" value="{{ $report->MaPhanCong }}">

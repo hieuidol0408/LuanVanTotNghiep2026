@@ -73,7 +73,10 @@
                     <textarea name="NoiDung" rows="4" class="stu-form-control @error('NoiDung') is-invalid @enderror" required>{{ old('NoiDung', $task->NoiDung) }}</textarea>
                 </div>
 
-                <div class="stu-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 16px;" class="stu-mb-5">
+                @php
+                    $canAdjustProgress = Auth::user() && in_array(Auth::user()->role, ['SECRETARY', 'CHAIR', 'ADMIN'], true);
+                @endphp
+                <div class="stu-grid" style="grid-template-columns: {{ $canAdjustProgress ? '1fr 1fr 1fr' : '1fr 1fr' }}; gap: 16px;" class="stu-mb-5">
                     <div class="stu-form-group">
                         <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Ngày giao nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
                         <input type="date" name="NgayGiao" 
@@ -88,36 +91,44 @@
                                class="stu-form-control" required>
                     </div>
 
-                    <div class="stu-form-group">
-                        <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Trạng thái nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
-                        <select id="edit_page_status_select" name="TrangThai" class="stu-form-control" required>
-                            <option value="ASSIGNED" {{ old('TrangThai', $task->TrangThai) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
-                            <option value="IN_PROGRESS" {{ old('TrangThai', $task->TrangThai) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
-                            <option value="COMPLETED" {{ old('TrangThai', $task->TrangThai) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
-                            <option value="OVERDUE" {{ old('TrangThai', $task->TrangThai) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
-                        </select>
-                    </div>
+                    @if($canAdjustProgress)
+                        <div class="stu-form-group">
+                            <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Trạng thái nhiệm vụ <span style="color: var(--color-danger);">*</span></label>
+                            <select id="edit_page_status_select" name="TrangThai" class="stu-form-control" required>
+                                <option value="ASSIGNED" {{ old('TrangThai', $task->TrangThai) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
+                                <option value="IN_PROGRESS" {{ old('TrangThai', $task->TrangThai) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
+                                <option value="COMPLETED" {{ old('TrangThai', $task->TrangThai) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
+                                <option value="OVERDUE" {{ old('TrangThai', $task->TrangThai) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
+                            </select>
+                        </div>
+                    @endif
                 </div>
 
-                @php $currentEditProgress = $task->currentProgress(); @endphp
-                <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 14px 16px; margin-top: 16px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                        <label for="edit_page_tiendo_input" class="stu-form-label" style="font-size: 13px; font-weight: 700; margin: 0;">
-                            Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
-                        </label>
-                        <span id="edit_page_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
-                            {{ old('TienDo', $currentEditProgress) }}%
-                        </span>
+                @if($canAdjustProgress)
+                    @php $currentEditProgress = $task->currentProgress(); @endphp
+                    <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 14px 16px; margin-top: 16px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <label for="edit_page_tiendo_input" class="stu-form-label" style="font-size: 13px; font-weight: 700; margin: 0;">
+                                Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
+                            </label>
+                            <span id="edit_page_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
+                                {{ old('TienDo', $currentEditProgress) }}%
+                            </span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 14px;">
+                            <input type="number" id="edit_page_tiendo_input" name="TienDo" min="0" max="100"
+                                   value="{{ old('TienDo', $currentEditProgress) }}"
+                                   class="stu-form-control" style="width: 90px; font-weight: 700; text-align: center;">
+                            <input type="range" id="edit_page_tiendo_range" min="0" max="100"
+                                   value="{{ old('TienDo', $currentEditProgress) }}"
+                                   class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <input type="number" id="edit_page_tiendo_input" name="TienDo" min="0" max="100"
-                               value="{{ old('TienDo', $currentEditProgress) }}"
-                               class="stu-form-control" style="width: 90px; font-weight: 700; text-align: center;">
-                        <input type="range" id="edit_page_tiendo_range" min="0" max="100"
-                               value="{{ old('TienDo', $currentEditProgress) }}"
-                               class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
+                @else
+                    <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-size: 12.5px; color: #92400E;">
+                        <strong>Quy định BR-10:</strong> Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có thẩm quyền điều chỉnh trực tiếp <strong>% tiến độ</strong> và chốt <strong>hoàn thành nhiệm vụ</strong>.
                     </div>
-                </div>
+                @endif
 
                 <div class="stu-flex stu-items-center stu-justify-between" style="border-top: 1px solid var(--color-border); padding-top: 20px; margin-top: 20px;">
                     <a href="{{ route('tasks.show', $task->MaNhiemVu) }}" class="stu-btn stu-btn-ghost">Hủy bỏ</a>

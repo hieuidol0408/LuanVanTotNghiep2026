@@ -264,10 +264,23 @@
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                     Đơn vị trình <span style="color: var(--color-danger);">*</span>
                 </label>
-                <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                @php
+                    $isOwnerLockedDept = \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && ! empty($userDeptId);
+                    $modalDeptOptions = $departments;
+                    if ($isOwnerLockedDept && ! $modalDeptOptions->contains('MaDonVi', (int) $userDeptId)) {
+                        $ownDept = \App\Models\DonVi::find($userDeptId);
+                        if ($ownDept) {
+                            $modalDeptOptions = $modalDeptOptions->concat([$ownDept]);
+                        }
+                    }
+                @endphp
+                @if($isOwnerLockedDept)
+                    <input type="hidden" name="MaDonVi" value="{{ $userDeptId }}">
+                @endif
+                <select name="{{ $isOwnerLockedDept ? '_MaDonVi_display' : 'MaDonVi' }}" class="stu-form-control" required {{ $isOwnerLockedDept ? 'disabled' : '' }} style="height: 38px; font-size: 13px;">
                     <option value="">-- Chọn đơn vị --</option>
-                    @foreach($departments as $dept)
-                        <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId == $dept->MaDonVi)) ? 'selected' : '' }}>
+                    @foreach($modalDeptOptions as $dept)
+                        <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || ($isOwnerLockedDept && (int) $userDeptId === (int) $dept->MaDonVi)) ? 'selected' : '' }}>
                             {{ $dept->TenDonVi }}
                         </option>
                     @endforeach
@@ -308,7 +321,22 @@
             <div id="modalSubmissionContentErr" style="display: none; color: var(--color-danger); font-size: 11.5px; margin-top: 4px;">Vui lòng nhập nội dung tóm tắt hồ sơ.</div>
         </div>
 
-        {{-- 4. Tài liệu đính kèm --}}
+        {{-- 4. Ghi chú (Tùy chọn) --}}
+        <div class="stu-form-group" style="margin-bottom: 14px;">
+            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                Ghi chú (Tùy chọn)
+            </label>
+            <textarea
+                name="GhiChu"
+                rows="2"
+                maxlength="2000"
+                class="stu-form-control"
+                placeholder="Nhập ghi chú đính kèm hoặc lưu ý gửi Thường trực Hội đồng trường..."
+                style="font-size: 13px;"
+            >{{ old('GhiChu') }}</textarea>
+        </div>
+
+        {{-- 5. Tài liệu đính kèm --}}
         <div class="stu-form-group" style="margin-bottom: 14px;">
             <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                 Tài liệu tờ trình đính kèm (PDF, Word, Excel, PPT - Max 20MB)

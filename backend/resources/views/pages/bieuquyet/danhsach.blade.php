@@ -345,6 +345,20 @@
                     </small>
                 </div>
 
+                <div class="stu-form-group" style="margin-bottom: 16px; width: 100%; max-width: 100%; box-sizing: border-box;">
+                    <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
+                        Ghi chú (Tùy chọn)
+                    </label>
+                    <textarea
+                        name="GhiChu"
+                        rows="2"
+                        maxlength="1000"
+                        class="stu-form-control"
+                        placeholder="Ghi chú bổ sung về tiêu chí, phạm vi hoặc lưu ý khi biểu quyết..."
+                        style="width: 100%; max-width: 100%; box-sizing: border-box; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; resize: vertical;"
+                    >{{ old('GhiChu') }}</textarea>
+                </div>
+
                 <div class="stu-form-group" style="margin-bottom: 14px; width: 100%; max-width: 100%; box-sizing: border-box;">
                     <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
                         Chọn tài liệu thuộc Phiên họp của chương trình đã chọn

@@ -925,7 +925,8 @@
                             data-hoten="{{ $g->HoTen }}"
                             data-donvi="{{ $g->DonViCongTac }}"
                             data-chucvu="{{ $g->ChucVu }}"
-                            data-email="{{ $g->Email }}">
+                            data-email="{{ $g->Email }}"
+                            data-phone="{{ $g->SoDienThoai }}">
                             {{ \Illuminate\Support\Str::limit($g->HoTen, 24) }}{{ $g->DonViCongTac ? ' - ' . \Illuminate\Support\Str::limit($g->DonViCongTac, 22) : '' }}{{ $g->ChucVu ? ' (' . \Illuminate\Support\Str::limit($g->ChucVu, 18) . ')' : '' }}
                         </option>
                     @endforeach
@@ -944,7 +945,10 @@
                 <x-bieu-mau.o-nhap name="DonViCongTac" id="guest_donvi" label="Cơ quan / Đơn vị" placeholder="Đại học Quốc gia..." />
                 <x-bieu-mau.o-nhap name="ChucVu" id="guest_chucvu" label="Chức vụ" placeholder="Trưởng ban..." />
             </div>
-            <x-bieu-mau.o-nhap type="email" name="Email" id="guest_email" label="Email liên hệ" placeholder="expert@domain.com" />
+            <div class="stu-grid stu-grid-cols-2">
+                <x-bieu-mau.o-nhap type="email" name="Email" id="guest_email" label="Email liên hệ" placeholder="expert@domain.com" />
+                <x-bieu-mau.o-nhap type="text" name="SoDienThoai" id="guest_phone" label="Số điện thoại" placeholder="0901234567" />
+            </div>
         </div>
 
         <x-bieu-mau.vung-van-ban name="NoiDungMoi" label="Nội dung mời tham gia" placeholder="Tham gia đóng góp ý kiến về đề án..." required rows="2" />
@@ -1263,6 +1267,20 @@
             <small style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: block;">
                 Nội dung này sẽ được hiển thị trên phiếu biểu quyết điện tử của tất cả thành viên Hội đồng trường.
             </small>
+        </div>
+
+        <div class="stu-form-group" style="margin-bottom: 14px; width: 100%; max-width: 100%; box-sizing: border-box;">
+            <label class="stu-form-label" style="font-weight: 700; color: var(--color-primary); margin-bottom: 6px; display: block;">
+                Ghi chú (Tùy chọn)
+            </label>
+            <textarea
+                name="GhiChu"
+                rows="2"
+                maxlength="1000"
+                class="stu-form-control"
+                placeholder="Ghi chú bổ sung về tiêu chí, phạm vi hoặc lưu ý khi biểu quyết..."
+                style="width: 100%; max-width: 100%; box-sizing: border-box; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; resize: vertical;"
+            >{{ old('GhiChu') }}</textarea>
         </div>
 
         <div class="stu-form-group" style="margin-bottom: 14px;">
@@ -1618,16 +1636,19 @@
         const donViInput = document.getElementById('guest_donvi');
         const chucVuInput = document.getElementById('guest_chucvu');
         const emailInput = document.getElementById('guest_email');
+        const phoneInput = document.getElementById('guest_phone');
         if (selectElem.value && selectedOption) {
             if (hoTenInput) hoTenInput.value = selectedOption.getAttribute('data-hoten') || '';
             if (donViInput) donViInput.value = selectedOption.getAttribute('data-donvi') || '';
             if (chucVuInput) chucVuInput.value = selectedOption.getAttribute('data-chucvu') || '';
             if (emailInput) emailInput.value = selectedOption.getAttribute('data-email') || '';
+            if (phoneInput) phoneInput.value = selectedOption.getAttribute('data-phone') || '';
         } else {
             if (hoTenInput) hoTenInput.value = '';
             if (donViInput) donViInput.value = '';
             if (chucVuInput) chucVuInput.value = '';
             if (emailInput) emailInput.value = '';
+            if (phoneInput) phoneInput.value = '';
         }
     }
 

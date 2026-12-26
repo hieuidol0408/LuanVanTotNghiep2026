@@ -110,7 +110,7 @@ class BaoCaoWebController extends Controller
         }
 
         $reports = $query->orderBy('MaBaoCao', 'asc')->paginate($perPage)->withQueryString();
-        $departments = DonVi::orderBy('TenDonVi')->get(['MaDonVi', 'TenDonVi']);
+        $departments = RolePermissions::assignableDepartments();
         $assignments = RolePermissions::getSubmittableAssignments($user);
         $canSubmitReport = RolePermissions::canShowSubmitReportButton($user);
 

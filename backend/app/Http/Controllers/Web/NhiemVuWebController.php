@@ -410,9 +410,10 @@ class NhiemVuWebController extends Controller
             }
         }
 
+        $canAdjustProgressAndStatus = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'], true);
         $oldProgress = $task->currentProgress();
         $wasCompleted = $task->isCompleted();
-        $requestedProgress = $request->filled('TienDo')
+        $requestedProgress = ($canAdjustProgressAndStatus && $request->filled('TienDo'))
             ? max(0, min(100, (int) $request->input('TienDo')))
             : null;
 
@@ -422,9 +423,11 @@ class NhiemVuWebController extends Controller
             'OVERDUE' => 'OVERDUE',
             default => 'IN_PROGRESS',
         };
-        $targetStatus = $request->input('TrangThai') ?: $fallbackStatus;
+        $targetStatus = ($canAdjustProgressAndStatus && $request->filled('TrangThai'))
+            ? $request->input('TrangThai')
+            : $fallbackStatus;
 
-        if ($requestedProgress !== null) {
+        if ($canAdjustProgressAndStatus && $requestedProgress !== null) {
             if ($requestedProgress === 100) {
                 $targetStatus = 'COMPLETED';
             } elseif ($wasCompleted && $requestedProgress < 100 && $targetStatus === 'COMPLETED') {
@@ -436,13 +439,21 @@ class NhiemVuWebController extends Controller
 
         $isCompleted = $targetStatus === 'COMPLETED';
         $normalizedStatus = $targetStatus;
-        $effectiveProgress = $isCompleted
-            ? 100
-            : ($requestedProgress !== null
-                ? $requestedProgress
-                : ($targetStatus === 'ASSIGNED' && $wasCompleted ? 0 : null));
+        $effectiveProgress = ! $canAdjustProgressAndStatus
+            ? null
+            : ($isCompleted
+                ? 100
+                : ($requestedProgress !== null
+                    ? $requestedProgress
+                    : ($targetStatus === 'ASSIGNED' && $wasCompleted ? 0 : null)));
 
-        DB::transaction(function () use ($request, $user, $task, $normalizedStatus, $isCompleted, $effectiveProgress, $oldProgress) {
+        DB::transaction(function () use ($request, $user, $task, $normalizedStatus, $isCompleted, $effectiveProgress, $oldProgress, $canAdjustProgressAndStatus) {
+            $confirmedDate = $canAdjustProgressAndStatus
+                ? ($request->filled('NgayXacNhanHoanThanh')
+                    ? $request->input('NgayXacNhanHoanThanh')
+                    : ($isCompleted ? ($task->NgayXacNhanHoanThanh ?? now()->toDateString()) : null))
+                : $task->NgayXacNhanHoanThanh;
+
             $task->update([
                 'MaNghiQuyet' => $request->filled('MaNghiQuyet') ? $request->MaNghiQuyet : $task->MaNghiQuyet,
                 'TenNhiemVu' => $request->TenNhiemVu,
@@ -452,9 +463,7 @@ class NhiemVuWebController extends Controller
                 'NgayHoanThanh' => $request->NgayHoanThanh,
                 'NgayHoanThanhNhiemVu' => $request->NgayHoanThanh,
                 'TrangThai' => $normalizedStatus,
-                'NgayXacNhanHoanThanh' => $request->filled('NgayXacNhanHoanThanh')
-                    ? $request->input('NgayXacNhanHoanThanh')
-                    : ($isCompleted ? ($task->NgayXacNhanHoanThanh ?? now()->toDateString()) : null),
+                'NgayXacNhanHoanThanh' => $confirmedDate,
             ]);
 
             if ($request->filled('chu_tri_don_vi_id')) {
@@ -510,7 +519,7 @@ class NhiemVuWebController extends Controller
                 ]);
             }
 
-            if ($isCompleted || ($effectiveProgress !== null && ($effectiveProgress !== $oldProgress || $request->filled('NoiDungTienDo')))) {
+            if ($canAdjustProgressAndStatus && ($isCompleted || ($effectiveProgress !== null && ($effectiveProgress !== $oldProgress || $request->filled('NoiDungTienDo'))))) {
                 $syncTarget = $effectiveProgress ?? 100;
                 $task->fresh(['phanCongNhiemVu'])->syncProgressWithReports(
                     $syncTarget,

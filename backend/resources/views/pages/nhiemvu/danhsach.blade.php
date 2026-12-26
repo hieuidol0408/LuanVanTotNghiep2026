@@ -693,32 +693,16 @@
             </div>
         </div>
 
-        {{-- 5. Trạng thái & Ngày xác nhận hoàn thành (khớp 1-1 lược đồ NHIEM_VU) --}}
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
-            <div class="stu-form-group" style="margin-bottom: 0;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Trạng thái
-                </label>
-                <select name="TrangThai" class="stu-form-control" style="height: 38px; font-size: 13px;">
-                    <option value="ASSIGNED" {{ old('TrangThai', 'ASSIGNED') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện</option>
-                    <option value="IN_PROGRESS" {{ old('TrangThai') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
-                    <option value="COMPLETED" {{ old('TrangThai') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
-                </select>
-            </div>
-
-            <div class="stu-form-group" style="margin-bottom: 0;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
-                    Ngày xác nhận hoàn thành
-                </label>
-                <input 
-                    type="date" 
-                    name="NgayXacNhanHoanThanh" 
-                    value="{{ old('NgayXacNhanHoanThanh') }}"
-                    class="stu-form-control" 
-                    style="height: 38px; font-size: 13px;"
-                >
-                <div style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">Để trống khi tạo mới; tự động chốt khi nghiệm thu đạt 100%.</div>
-            </div>
+        {{-- 5. Trạng thái nhiệm vụ --}}
+        <div class="stu-form-group" style="margin-bottom: 14px;">
+            <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                Trạng thái
+            </label>
+            <select name="TrangThai" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                <option value="ASSIGNED" {{ old('TrangThai', 'ASSIGNED') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện</option>
+                <option value="IN_PROGRESS" {{ old('TrangThai') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
+                <option value="COMPLETED" {{ old('TrangThai') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
+            </select>
         </div>
 
         {{-- Ghi chú chuẩn lược đồ quan hệ --}}
@@ -752,9 +736,16 @@
                             <option value="">-- Chọn nhiệm vụ chưa hoàn thành --</option>
                             @foreach(($allScopedTasks ?? $tasks)->reject(fn ($t) => $t->isCompleted()) as $tItem)
                                 @php
-                                    $modalTaskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                    $modalTaskLead = $tItem->phanCongNhiemVu->first(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                    $modalTaskHasLead = (bool) $modalTaskLead;
+                                    $modalTaskLeadDeptId = $modalTaskLead ? (int) $modalTaskLead->MaDonVi : '';
+                                    $modalTaskAssignedDeptIds = $tItem->phanCongNhiemVu->pluck('MaDonVi')->map(fn ($v) => (int) $v)->unique()->values()->all();
                                 @endphp
-                                <option value="{{ $tItem->MaNhiemVu }}" data-has-lead="{{ $modalTaskHasLead ? '1' : '0' }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}">
+                                <option value="{{ $tItem->MaNhiemVu }}"
+                                    data-has-lead="{{ $modalTaskHasLead ? '1' : '0' }}"
+                                    data-lead-dept-id="{{ $modalTaskLeadDeptId }}"
+                                    data-assigned-dept-ids="{{ implode(',', $modalTaskAssignedDeptIds) }}"
+                                    title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}">
                                     #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 45) }}{{ $modalTaskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
                                 </option>
                             @endforeach
@@ -765,7 +756,7 @@
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                             Chọn Đơn vị thực hiện (Bảng DON_VI) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <select name="MaDonVi" id="modalAssignDeptSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                             <option value="">-- Chọn đơn vị --</option>
                             @foreach(($assignableDepartments ?? $departments) as $dept)
                                 <option value="{{ $dept->MaDonVi }}">
@@ -773,6 +764,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        <div id="modalAssignDeptHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
@@ -819,14 +811,74 @@
                     window.STUModal?.open('createTaskModal');
                 @endif
                 const mTaskSel = document.getElementById('modalAssignTaskSelect');
+                const mDeptSel = document.getElementById('modalAssignDeptSelect');
                 const mRoleSel = document.getElementById('modalAssignRoleSelect');
-                if (mTaskSel && mRoleSel) {
-                    mTaskSel.addEventListener('change', function () {
+                const mDeptHint = document.getElementById('modalAssignDeptHint');
+                if (mTaskSel && mDeptSel && mRoleSel) {
+                    const masterModalDepts = Array.from(mDeptSel.options).map((o) => ({
+                        value: o.value,
+                        text: o.textContent,
+                        title: o.getAttribute('title') || ''
+                    }));
+
+                    function filterModalAssignDepts(autoSelectRole) {
                         const opt = mTaskSel.options[mTaskSel.selectedIndex];
-                        if (opt && opt.value !== '') {
+                        const hasTask = !!(opt && opt.value !== '');
+                        if (autoSelectRole && hasTask) {
                             mRoleSel.value = opt.getAttribute('data-has-lead') === '1' ? 'Đơn vị phối hợp' : 'Đơn vị chủ trì';
                         }
-                    });
+
+                        const leadDeptId = hasTask ? (opt.getAttribute('data-lead-dept-id') || '').trim() : '';
+                        const assignedIds = hasTask
+                            ? (opt.getAttribute('data-assigned-dept-ids') || '').split(',').map((s) => s.trim()).filter(Boolean)
+                            : [];
+                        const isCoop = mRoleSel.value === 'Đơn vị phối hợp';
+                        const excludedIds = hasTask
+                            ? (isCoop ? new Set(assignedIds) : new Set(leadDeptId ? [leadDeptId] : []))
+                            : new Set();
+                        const prevVal = mDeptSel.value;
+
+                        mDeptSel.innerHTML = '';
+                        let availableCount = 0;
+                        let hiddenCount = 0;
+
+                        masterModalDepts.forEach((item) => {
+                            if (item.value !== '' && excludedIds.has(item.value)) {
+                                hiddenCount++;
+                                return;
+                            }
+                            const o = document.createElement('option');
+                            o.value = item.value;
+                            o.textContent = item.text;
+                            if (item.title) o.setAttribute('title', item.title);
+                            if (item.value !== '') availableCount++;
+                            mDeptSel.appendChild(o);
+                        });
+
+                        mDeptSel.value = (prevVal && !excludedIds.has(prevVal)) ? prevVal : '';
+
+                        if (mDeptHint) {
+                            if (hasTask && availableCount === 0) {
+                                mDeptHint.style.display = 'block';
+                                mDeptHint.style.color = '#b45309';
+                                mDeptHint.textContent = isCoop
+                                    ? 'Tất cả đơn vị có thể báo cáo đều đã được phân công cho nhiệm vụ này.'
+                                    : 'Không còn đơn vị khả dụng khác để thay thế Đơn vị chủ trì.';
+                            } else if (hasTask && hiddenCount > 0) {
+                                mDeptHint.style.display = 'block';
+                                mDeptHint.style.color = 'var(--color-text-muted)';
+                                mDeptHint.textContent = isCoop
+                                    ? 'Đã ẩn các đơn vị đã được phân công trong nhiệm vụ này (gồm Đơn vị chủ trì) để tránh trùng lặp.'
+                                    : 'Đã ẩn Đơn vị chủ trì hiện tại; chọn một đơn vị khác nếu muốn chuyển vai trò chủ trì.';
+                            } else {
+                                mDeptHint.style.display = 'none';
+                            }
+                        }
+                    }
+
+                    mTaskSel.addEventListener('change', function () { filterModalAssignDepts(true); });
+                    mRoleSel.addEventListener('change', function () { filterModalAssignDepts(false); });
+                    filterModalAssignDepts(false);
                 }
             });
         </script>

@@ -148,6 +148,7 @@ class BieuQuyetWebController extends Controller
         $validated = $request->validate([
             'MaChuongTrinh' => ['required', 'integer', 'exists:chuong_trinh_hop,MaChuongTrinh'],
             'NoiDung' => ['required', 'string', 'min:5', 'max:255'],
+            'GhiChu' => ['nullable', 'string', 'max:1000'],
             'meeting_doc_ids' => ['nullable', 'array'],
             'meeting_doc_ids.*' => ['integer', 'exists:tai_lieu,MaTaiLieu'],
             'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg'],
@@ -186,6 +187,7 @@ class BieuQuyetWebController extends Controller
         $meta = [
             'voting_type' => 'SECRET',
             'pass_threshold' => 50,
+            'notes' => ! empty($validated['GhiChu']) ? trim((string) $validated['GhiChu']) : null,
             'created_by_user_id' => $user?->MaNguoiDung,
             'created_by_name' => $user?->HoTen ?? 'Người tạo biểu quyết',
         ];

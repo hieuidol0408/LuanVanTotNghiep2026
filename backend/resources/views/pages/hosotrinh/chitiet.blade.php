@@ -337,9 +337,21 @@
             <div class="stu-grid stu-mb-4" style="grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div class="stu-form-group" style="margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">Đơn vị trình <span style="color: var(--color-danger);">*</span></label>
-                    <select name="MaDonVi" class="stu-form-control" required {{ \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) ? 'readonly' : '' }}>
-                        @foreach($departments as $dept)
-                            <option value="{{ $dept->MaDonVi }}" {{ old('MaDonVi', $dossier->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>{{ $dept->TenDonVi }}</option>
+                    @php
+                        $isOwnerLockedDept = \App\Support\RolePermissions::isDossierOwnerOnlyRole($role);
+                        $editDeptOptions = $departments;
+                        if ($dossier->donVi && ! $editDeptOptions->contains('MaDonVi', (int) $dossier->MaDonVi)) {
+                            $editDeptOptions = $editDeptOptions->concat([$dossier->donVi]);
+                        }
+                    @endphp
+                    @if($isOwnerLockedDept)
+                        <input type="hidden" name="MaDonVi" value="{{ $dossier->MaDonVi }}">
+                    @endif
+                    <select name="{{ $isOwnerLockedDept ? '_MaDonVi_display' : 'MaDonVi' }}" class="stu-form-control" required {{ $isOwnerLockedDept ? 'disabled' : '' }}>
+                        @foreach($editDeptOptions as $dept)
+                            <option value="{{ $dept->MaDonVi }}" {{ old('MaDonVi', $dossier->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>
+                                {{ $dept->TenDonVi }}
+                            </option>
                         @endforeach
                     </select>
                 </div>

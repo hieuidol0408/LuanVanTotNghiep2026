@@ -87,9 +87,16 @@
                         <option value="">-- Chọn nhiệm vụ chưa hoàn thành cần phân công --</option>
                         @foreach($assignableTasks as $tItem)
                             @php
-                                $taskHasLead = $tItem->phanCongNhiemVu->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                $taskLead = $tItem->phanCongNhiemVu->first(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                $taskHasLead = (bool) $taskLead;
+                                $taskLeadDeptId = $taskLead ? (int) $taskLead->MaDonVi : '';
+                                $taskAssignedDeptIds = $tItem->phanCongNhiemVu->pluck('MaDonVi')->map(fn ($v) => (int) $v)->unique()->values()->all();
                             @endphp
-                            <option value="{{ $tItem->MaNhiemVu }}" data-has-lead="{{ $taskHasLead ? '1' : '0' }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                            <option value="{{ $tItem->MaNhiemVu }}"
+                                data-has-lead="{{ $taskHasLead ? '1' : '0' }}"
+                                data-lead-dept-id="{{ $taskLeadDeptId }}"
+                                data-assigned-dept-ids="{{ implode(',', $taskAssignedDeptIds) }}"
+                                title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
                                 #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 75) }}{{ $taskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
                             </option>
                         @endforeach
@@ -101,7 +108,7 @@
                         <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
                             Đơn vị thực hiện (<code>don_vi</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
+                        <select name="MaDonVi" id="assignCreateDeptSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
                             <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
                             @foreach(($assignableDepartments ?? $departments) as $dept)
                                 @php
@@ -112,6 +119,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        <div id="assignCreateDeptHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
                     </div>
 
                     <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
@@ -174,7 +182,7 @@
                 </select>
                 <select name="don_vi_id" class="stu-form-control" style="height: 34px; flex: 1 1 160px; max-width: 190px; min-width: 135px; font-size: 12.5px;">
                     <option value="ALL">-- Tất cả đơn vị --</option>
-                    @foreach($departments as $dept)
+                    @foreach(($assignableDepartments ?? $departments) as $dept)
                         <option value="{{ $dept->MaDonVi }}" title="{{ $dept->TenDonVi }}" {{ (string) request('don_vi_id') === (string) $dept->MaDonVi ? 'selected' : '' }}>
                             {{ \Illuminate\Support\Str::limit($dept->TenDonVi, 26) }}
                         </option>
@@ -305,7 +313,7 @@
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                             Nhiệm vụ (<code>MaNhiemVu</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaNhiemVu" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <select name="MaNhiemVu" class="stu-form-control js-edit-assign-task" data-assignment-id="{{ $pc->MaPhanCong }}" required style="height: 38px; font-size: 13px;">
                             @foreach($assignableTasks as $tItem)
                                 <option value="{{ $tItem->MaNhiemVu }}" title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (int) $pc->MaNhiemVu === (int) $tItem->MaNhiemVu ? 'selected' : '' }}>
                                     #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 44) }}
@@ -318,7 +326,7 @@
                         <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
                             Đơn vị thực hiện (<code>MaDonVi</code>) <span style="color: var(--color-danger);">*</span>
                         </label>
-                        <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <select name="MaDonVi" class="stu-form-control js-edit-assign-dept" data-assignment-id="{{ $pc->MaPhanCong }}" required style="height: 38px; font-size: 13px;">
                             @php
                                 $editDeptOptions = ($assignableDepartments ?? $departments);
                                 if ($pc->donVi && ! $editDeptOptions->contains('MaDonVi', $pc->MaDonVi)) {
@@ -334,6 +342,7 @@
                                 </option>
                             @endforeach
                         </select>
+                        <div class="js-edit-assign-dept-hint" data-assignment-id="{{ $pc->MaPhanCong }}" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
@@ -376,34 +385,161 @@
     @endif
 </div>
 
+@php
+    $taskAssignmentsMap = [];
+    foreach ($tasks as $tItem) {
+        $taskAssignmentsMap[(string) $tItem->MaNhiemVu] = $tItem->phanCongNhiemVu->map(fn ($a) => [
+            'id' => (int) $a->MaPhanCong,
+            'deptId' => (string) $a->MaDonVi,
+        ])->values()->all();
+    }
+@endphp
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const taskAssignmentsMap = @json($taskAssignmentsMap);
         const taskSel = document.getElementById('assignCreateTaskSelect');
+        const deptSel = document.getElementById('assignCreateDeptSelect');
+        const deptHint = document.getElementById('assignCreateDeptHint');
         const roleSel = document.getElementById('assignCreateRoleSelect');
         const roleHint = document.getElementById('assignCreateRoleHint');
-        if (!taskSel || !roleSel || !roleHint) return;
 
-        function updateRoleHint(autoSelect) {
-            const opt = taskSel.options[taskSel.selectedIndex];
-            const hasLead = opt && opt.value !== '' && opt.getAttribute('data-has-lead') === '1';
-            if (autoSelect && opt && opt.value !== '') {
-                roleSel.value = hasLead ? 'Đơn vị phối hợp' : 'Đơn vị chủ trì';
+        if (taskSel && deptSel && roleSel && roleHint) {
+            const masterCreateDepts = Array.from(deptSel.options).map((o) => ({
+                value: o.value,
+                text: o.textContent,
+                title: o.getAttribute('title') || ''
+            }));
+
+            function filterCreateDepts() {
+                const opt = taskSel.options[taskSel.selectedIndex];
+                const hasTask = !!(opt && opt.value !== '');
+                const leadDeptId = hasTask ? (opt.getAttribute('data-lead-dept-id') || '').trim() : '';
+                const assignedIds = hasTask
+                    ? (opt.getAttribute('data-assigned-dept-ids') || '').split(',').map((s) => s.trim()).filter(Boolean)
+                    : [];
+                const isCoop = roleSel.value === 'Đơn vị phối hợp';
+                const excludedIds = hasTask
+                    ? (isCoop ? new Set(assignedIds) : new Set(leadDeptId ? [leadDeptId] : []))
+                    : new Set();
+                const prevVal = deptSel.value;
+
+                deptSel.innerHTML = '';
+                let availableCount = 0;
+                let hiddenCount = 0;
+
+                masterCreateDepts.forEach((item) => {
+                    if (item.value !== '' && excludedIds.has(item.value)) {
+                        hiddenCount++;
+                        return;
+                    }
+                    const o = document.createElement('option');
+                    o.value = item.value;
+                    o.textContent = item.text;
+                    if (item.title) o.setAttribute('title', item.title);
+                    if (item.value !== '') availableCount++;
+                    deptSel.appendChild(o);
+                });
+
+                deptSel.value = (prevVal && !excludedIds.has(prevVal)) ? prevVal : '';
+
+                if (deptHint) {
+                    if (hasTask && availableCount === 0) {
+                        deptHint.style.display = 'block';
+                        deptHint.style.color = '#b45309';
+                        deptHint.textContent = isCoop
+                            ? 'Tất cả đơn vị có thể báo cáo đều đã được phân công cho nhiệm vụ này.'
+                            : 'Không còn đơn vị khả dụng khác để thay thế Đơn vị chủ trì.';
+                    } else if (hasTask && hiddenCount > 0) {
+                        deptHint.style.display = 'block';
+                        deptHint.style.color = 'var(--color-text-muted)';
+                        deptHint.textContent = isCoop
+                            ? 'Đã ẩn các đơn vị đã được phân công trong nhiệm vụ này (gồm Đơn vị chủ trì) để tránh trùng lặp.'
+                            : 'Đã ẩn Đơn vị chủ trì hiện tại; chọn một đơn vị khác nếu muốn chuyển vai trò chủ trì.';
+                    } else {
+                        deptHint.style.display = 'none';
+                    }
+                }
             }
-            if (roleSel.value === 'Đơn vị chủ trì' && hasLead) {
-                roleHint.style.color = '#b45309';
-                roleHint.textContent = 'Lưu ý: Nhiệm vụ này đã có Chủ trì. Nếu lưu, đơn vị Chủ trì cũ sẽ chuyển sang Phối hợp.';
-            } else if (roleSel.value === 'Đơn vị phối hợp') {
-                roleHint.style.color = 'var(--color-text-muted)';
-                roleHint.textContent = 'Phối hợp được gửi báo cáo/minh chứng hỗ trợ, không làm thay đổi % tiến độ chính.';
-            } else {
-                roleHint.style.color = 'var(--color-text-muted)';
-                roleHint.textContent = 'Chủ trì chịu trách nhiệm cập nhật % tiến độ chính và nghiệm thu nhiệm vụ.';
+
+            function updateRoleHint(autoSelect) {
+                const opt = taskSel.options[taskSel.selectedIndex];
+                const hasLead = opt && opt.value !== '' && opt.getAttribute('data-has-lead') === '1';
+                if (autoSelect && opt && opt.value !== '') {
+                    roleSel.value = hasLead ? 'Đơn vị phối hợp' : 'Đơn vị chủ trì';
+                }
+                if (roleSel.value === 'Đơn vị chủ trì' && hasLead) {
+                    roleHint.style.color = '#b45309';
+                    roleHint.textContent = 'Lưu ý: Nhiệm vụ này đã có Chủ trì. Nếu lưu, đơn vị Chủ trì cũ sẽ chuyển sang Phối hợp.';
+                } else if (roleSel.value === 'Đơn vị phối hợp') {
+                    roleHint.style.color = 'var(--color-text-muted)';
+                    roleHint.textContent = 'Phối hợp được gửi báo cáo/minh chứng hỗ trợ, không làm thay đổi % tiến độ chính.';
+                } else {
+                    roleHint.style.color = 'var(--color-text-muted)';
+                    roleHint.textContent = 'Chủ trì chịu trách nhiệm cập nhật % tiến độ chính và nghiệm thu nhiệm vụ.';
+                }
+                filterCreateDepts();
             }
+
+            taskSel.addEventListener('change', function () { updateRoleHint(true); });
+            roleSel.addEventListener('change', function () { updateRoleHint(false); });
+            updateRoleHint({{ old('VaiTroThucHien') ? 'false' : 'true' }});
         }
 
-        taskSel.addEventListener('change', function () { updateRoleHint(true); });
-        roleSel.addEventListener('change', function () { updateRoleHint(false); });
-        updateRoleHint({{ old('VaiTroThucHien') ? 'false' : 'true' }});
+        // Lọc động đơn vị trùng lặp trong các Modal Chỉnh sửa phân công
+        document.querySelectorAll('.js-edit-assign-task').forEach(function (editTaskSel) {
+            const assignId = parseInt(editTaskSel.getAttribute('data-assignment-id') || '0', 10);
+            const editDeptSel = document.querySelector('.js-edit-assign-dept[data-assignment-id="' + assignId + '"]');
+            const editDeptHint = document.querySelector('.js-edit-assign-dept-hint[data-assignment-id="' + assignId + '"]');
+            if (!editDeptSel) return;
+
+            const masterEditDepts = Array.from(editDeptSel.options).map((o) => ({
+                value: o.value,
+                text: o.textContent
+            }));
+
+            function filterEditDepts() {
+                const selectedTaskId = String(editTaskSel.value || '');
+                const otherAssignedDeptIds = new Set(
+                    (taskAssignmentsMap[selectedTaskId] || [])
+                        .filter((a) => a.id !== assignId)
+                        .map((a) => String(a.deptId))
+                );
+                const prevVal = editDeptSel.value;
+
+                editDeptSel.innerHTML = '';
+                let hiddenCount = 0;
+
+                masterEditDepts.forEach((item) => {
+                    if (item.value !== '' && otherAssignedDeptIds.has(item.value)) {
+                        hiddenCount++;
+                        return;
+                    }
+                    const o = document.createElement('option');
+                    o.value = item.value;
+                    o.textContent = item.text;
+                    editDeptSel.appendChild(o);
+                });
+
+                if (prevVal && !otherAssignedDeptIds.has(prevVal)) {
+                    editDeptSel.value = prevVal;
+                } else if (editDeptSel.options.length > 0) {
+                    editDeptSel.selectedIndex = 0;
+                }
+
+                if (editDeptHint) {
+                    if (hiddenCount > 0) {
+                        editDeptHint.style.display = 'block';
+                        editDeptHint.textContent = 'Đã ẩn các đơn vị đang giữ phân công khác trong nhiệm vụ này để tránh trùng lặp.';
+                    } else {
+                        editDeptHint.style.display = 'none';
+                    }
+                }
+            }
+
+            editTaskSel.addEventListener('change', filterEditDepts);
+            filterEditDepts();
+        });
     });
 </script>
 @endsection

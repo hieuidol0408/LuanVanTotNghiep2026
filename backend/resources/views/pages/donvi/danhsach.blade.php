@@ -81,25 +81,24 @@
         </form>
     </div>
 
-    {{-- Bảng danh sách Đơn vị --}}
+    {{-- Bảng danh sách Đơn vị (khớp 1-1 lược đồ DON_VI(MaDonVi, TenDonVi, TrangThai)) --}}
     <x-bang-du-lieu>
         <x-slot:thead>
             <tr>
-                <th style="width: 85px;">Mã ĐV</th>
-                <th>Tên đơn vị (<code>TenDonVi</code>)</th>
-                <th style="width: 150px;">Trạng thái (<code>TrangThai</code>)</th>
-                <th style="width: 240px;">Liên kết dữ liệu</th>
-                <th class="col-actions" style="width: 150px;">Thao tác</th>
+                <th style="width: 16%; white-space: nowrap;">Mã ĐV (<code>MaDonVi</code>)</th>
+                <th style="width: 38%;">Tên đơn vị (<code>TenDonVi</code>)</th>
+                <th style="width: 26%; white-space: nowrap;">Trạng thái (<code>TrangThai</code>)</th>
+                <th class="col-actions" style="width: 20%; white-space: nowrap;">Thao tác</th>
             </tr>
         </x-slot:thead>
 
         @forelse($departments as $d)
             <tr>
-                <td class="text-muted fw-semibold">#DV-{{ $d->MaDonVi }}</td>
+                <td class="text-muted fw-semibold" style="white-space: nowrap;">#DV-{{ $d->MaDonVi }}</td>
                 <td>
                     <div class="fw-bold text-dark">{{ $d->TenDonVi }}</div>
                 </td>
-                <td>
+                <td style="white-space: nowrap;">
                     @if($d->TrangThai === 'Hoạt động')
                         <span class="badge bg-success-subtle text-success border border-success-subtle">
                             <i class="bi bi-check-circle me-1"></i> Hoạt động
@@ -109,13 +108,6 @@
                             <i class="bi bi-pause-circle me-1"></i> {{ $d->TrangThai ?: 'Ngưng hoạt động' }}
                         </span>
                     @endif
-                </td>
-                <td style="font-size: 12px; color: var(--color-text-muted);">
-                    <span>{{ $d->nguoi_dung_count }} tài khoản</span>
-                    &bull;
-                    <span>{{ $d->ho_so_trinh_count }} hồ sơ</span>
-                    &bull;
-                    <span>{{ $d->phan_cong_nhiem_vu_count }} phân công</span>
                 </td>
                 <td class="col-actions">
                     <div class="stu-table-actions-group">
@@ -134,7 +126,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="text-center py-5 text-muted">Chưa có dữ liệu đơn vị nào.</td>
+                <td colspan="4" class="text-center py-5 text-muted">Chưa có dữ liệu đơn vị nào.</td>
             </tr>
         @endforelse
     </x-bang-du-lieu>

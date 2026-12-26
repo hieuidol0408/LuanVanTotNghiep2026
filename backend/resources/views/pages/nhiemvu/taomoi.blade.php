@@ -107,28 +107,21 @@
                     </div>
                 </div>
 
-                {{-- Phần 3: Trạng thái & Ngày xác nhận hoàn thành (khớp 1-1 lược đồ NHIEM_VU) --}}
+                {{-- Phần 3: Trạng thái khởi tạo --}}
                 <div class="row g-4 mb-4">
                     <div class="col-12">
                         <h5 class="fw-bold text-primary border-bottom pb-2">
-                            <i class="bi bi-check2-square me-2"></i>3. Trạng thái &amp; Xác nhận hoàn thành
+                            <i class="bi bi-check2-square me-2"></i>3. Trạng thái nhiệm vụ
                         </h5>
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="col-12">
                         <label class="form-label fw-semibold">Trạng thái</label>
                         <select name="TrangThai" class="form-select">
                             <option value="ASSIGNED" {{ old('TrangThai', 'ASSIGNED') === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện</option>
                             <option value="IN_PROGRESS" {{ old('TrangThai') === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện</option>
                             <option value="COMPLETED" {{ old('TrangThai') === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn thành</option>
                         </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Ngày xác nhận hoàn thành</label>
-                        <input type="date" name="NgayXacNhanHoanThanh" value="{{ old('NgayXacNhanHoanThanh') }}"
-                               class="form-control @error('NgayXacNhanHoanThanh') is-invalid @enderror">
-                        <div class="form-text">Để trống khi mới khởi tạo; hệ thống tự động chốt khi phê duyệt báo cáo đạt 100%.</div>
                     </div>
 
                     <div class="col-12">

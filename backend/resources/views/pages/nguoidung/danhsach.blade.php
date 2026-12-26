@@ -61,11 +61,15 @@
                 </div>
             </div>
             <div class="stu-form-group stu-filter-field">
+                <label class="stu-form-label">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <span>Vai trò RBAC</span>
+                </label>
                 <select name="role_id" class="stu-form-control">
                     <option value="">-- Tất cả vai trò --</option>
                     @foreach($roles as $r)
                         <option value="{{ $r->MaVaiTro }}" {{ request('role_id') == $r->MaVaiTro ? 'selected' : '' }}>
-                            {{ $r->TenVaiTro }} ({{ $r->MoTa }})
+                            {{ \App\Support\RolePermissions::label($r->TenVaiTro) }} ({{ $r->TenVaiTro }})
                         </option>
                     @endforeach
                 </select>
@@ -123,9 +127,10 @@
                 <td style="max-width: 210px; word-break: break-word;">
                     <div class="text-dark">{{ $u->email }}</div>
                 </td>
-                <td style="max-width: 165px;">
+                <td style="max-width: 190px;">
+                    @php $userRoleCode = $u->vaiTro?->TenVaiTro ?? 'MEMBER'; @endphp
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="white-space: normal; text-align: left; line-height: 1.25;">
-                        {{ $u->vaiTro?->TenVaiTro ?? 'MEMBER' }}
+                        {{ \App\Support\RolePermissions::label($userRoleCode) }} ({{ $userRoleCode }})
                     </span>
                 </td>
                 <td style="max-width: 175px;">
@@ -208,11 +213,11 @@
                         <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                             Vai trò RBAC <span style="color: #dc2626;">*</span>
                         </label>
-                        <select name="MaVaiTro" required class="stu-form-control">
+                        <select name="MaVaiTro" id="addUserRoleSelect" required class="stu-form-control">
                             <option value="">-- Chọn vai trò --</option>
                             @foreach($roles as $r)
-                                <option value="{{ $r->MaVaiTro }}" {{ old('MaVaiTro') == $r->MaVaiTro ? 'selected' : '' }}>
-                                    {{ $r->TenVaiTro }} ({{ $r->MoTa }})
+                                <option value="{{ $r->MaVaiTro }}" data-role-code="{{ strtoupper(trim((string) $r->TenVaiTro)) }}" {{ old('MaVaiTro') == $r->MaVaiTro ? 'selected' : '' }}>
+                                    {{ \App\Support\RolePermissions::label($r->TenVaiTro) }} ({{ $r->TenVaiTro }})
                                 </option>
                             @endforeach
                         </select>
@@ -222,10 +227,10 @@
                         <label class="stu-form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">
                             Đơn vị công tác <span style="color: #dc2626;">*</span>
                         </label>
-                        <select name="MaDonVi" required class="stu-form-control">
+                        <select name="MaDonVi" id="addUserDeptSelect" required class="stu-form-control">
                             <option value="">-- Chọn đơn vị --</option>
                             @foreach($departments as $d)
-                                <option value="{{ $d->MaDonVi }}" {{ old('MaDonVi') == $d->MaDonVi ? 'selected' : '' }}>
+                                <option value="{{ $d->MaDonVi }}" data-dept-name="{{ mb_strtolower(trim((string) $d->TenDonVi), 'UTF-8') }}" {{ old('MaDonVi') == $d->MaDonVi ? 'selected' : '' }}>
                                     {{ $d->TenDonVi }}
                                 </option>
                             @endforeach
@@ -289,7 +294,7 @@
                             <select name="MaVaiTro" required class="stu-form-control">
                                 @foreach($roles as $r)
                                     <option value="{{ $r->MaVaiTro }}" {{ old('MaVaiTro', $u->MaVaiTro) == $r->MaVaiTro ? 'selected' : '' }}>
-                                        {{ $r->TenVaiTro }} ({{ $r->MoTa }})
+                                        {{ \App\Support\RolePermissions::label($r->TenVaiTro) }} ({{ $r->TenVaiTro }})
                                     </option>
                                 @endforeach
                             </select>
@@ -338,6 +343,33 @@
                     if (window.STUModal) {
                         window.STUModal.open('editUserModal-' + urlParams.get('edit_user'));
                     }
+                }
+
+                // Tự động gợi ý Đơn vị công tác khớp với Vai trò RBAC khi tạo tài khoản mới
+                const roleSel = document.getElementById('addUserRoleSelect');
+                const deptSel = document.getElementById('addUserDeptSelect');
+                if (roleSel && deptSel) {
+                    const roleDeptKeywords = {
+                        CHAIR: ['hội đồng trường'],
+                        SECRETARY: ['hội đồng trường'],
+                        RECTOR_OFFICE: ['hiệu trưởng'],
+                        ADMIN: ['trung tâm cntt', 'công nghệ thông tin']
+                    };
+                    roleSel.addEventListener('change', function () {
+                        const opt = roleSel.options[roleSel.selectedIndex];
+                        const code = opt ? (opt.getAttribute('data-role-code') || '').trim() : '';
+                        const keywords = roleDeptKeywords[code];
+                        if (!keywords) return;
+                        for (const kw of keywords) {
+                            const match = Array.from(deptSel.options).find((o) =>
+                                (o.getAttribute('data-dept-name') || '').includes(kw)
+                            );
+                            if (match) {
+                                deptSel.value = match.value;
+                                break;
+                            }
+                        }
+                    });
                 }
             });
         </script>

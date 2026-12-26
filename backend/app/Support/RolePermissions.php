@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Models\DonVi;
+use App\Models\NguoiDung;
 use App\Models\NhiemVu;
 use App\Models\PhanCongNhiemVu;
+use App\Models\ThanhVienHdt;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -59,6 +61,11 @@ class RolePermissions
      * Các vai trò khi tạo/sửa/ẩn Hồ sơ trình bị ràng buộc vào đúng MaDonVi của chính mình.
      */
     public const DOSSIER_OWNER_ONLY_ROLES = ['UNIT_REP', 'EXECUTING_UNIT', 'RECTOR_OFFICE'];
+
+    /**
+     * Các vai trò thuộc cơ cấu Thành viên Hội đồng trường (`THANH_VIEN_HDT`).
+     */
+    public const COUNCIL_MEMBER_ROLES = ['CHAIR', 'SECRETARY', 'MEMBER'];
 
     /**
      * Các vai trò thuộc tác nhân "Đơn vị" bị giới hạn dữ liệu Nhiệm vụ & Báo cáo theo đúng MaDonVi của mình.
@@ -241,19 +248,38 @@ class RolePermissions
 
     /**
      * Lấy danh sách các Đơn vị đang hoạt động và có ít nhất 1 tài khoản thuộc nhóm vai trò
-     * được phép nộp báo cáo tiến độ (PROGRESS_SUBMITTER_ROLES: EXECUTING_UNIT, RECTOR_OFFICE).
+     * thực hiện/báo cáo chính có nút đăng nhập nhanh (`EXECUTING_UNIT`, `RECTOR_OFFICE`).
      * Gắn thêm thuộc tính `reporting_role_label` để hiển thị rõ vai trò sẽ đăng nhập báo cáo.
      */
     public static function assignableDepartments(): Collection
     {
+        return self::departmentsByRoles(['EXECUTING_UNIT', 'RECTOR_OFFICE']);
+    }
+
+    /**
+     * Lấy danh sách các Đơn vị đang hoạt động và có ít nhất 1 tài khoản thuộc nhóm vai trò
+     * được phép lập/trình Hồ sơ trình (DOSSIER_OWNER_ONLY_ROLES: UNIT_REP, EXECUTING_UNIT, RECTOR_OFFICE).
+     */
+    public static function submittableDepartments(): Collection
+    {
+        return self::departmentsByRoles(self::DOSSIER_OWNER_ONLY_ROLES);
+    }
+
+    /**
+     * Truy vấn các Đơn vị đang hoạt động có ít nhất 1 tài khoản hoạt động thuộc danh sách vai trò chỉ định.
+     *
+     * @param  array<int, string>  $roles
+     */
+    protected static function departmentsByRoles(array $roles): Collection
+    {
         $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
-            ->whereHas('nguoiDung', function ($q) {
+            ->whereHas('nguoiDung', function ($q) use ($roles) {
                 $q->whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
-                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', self::PROGRESS_SUBMITTER_ROLES));
+                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', $roles));
             })
-            ->with(['nguoiDung' => function ($q) {
+            ->with(['nguoiDung' => function ($q) use ($roles) {
                 $q->whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
-                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', self::PROGRESS_SUBMITTER_ROLES))
+                    ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', $roles))
                     ->with('vaiTro');
             }])
             ->orderBy('TenDonVi')
@@ -269,6 +295,26 @@ class RolePermissions
         }
 
         return $departments;
+    }
+
+    /**
+     * Lấy danh sách tài khoản đang hoạt động thuộc nhóm vai trò Hội đồng trường (`CHAIR`, `SECRETARY`, `MEMBER`).
+     * Khi `$onlyUnassigned = true`, tự động loại trừ các tài khoản đã có trong bảng `thanh_vien_hdt`.
+     */
+    public static function councilMemberUsers(bool $onlyUnassigned = false): Collection
+    {
+        $query = NguoiDung::with(['donVi', 'vaiTro'])
+            ->whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])
+            ->whereHas('vaiTro', fn ($vq) => $vq->whereIn('TenVaiTro', self::COUNCIL_MEMBER_ROLES));
+
+        if ($onlyUnassigned) {
+            $assignedUserIds = ThanhVienHdt::pluck('MaNguoiDung')->filter()->all();
+            if (! empty($assignedUserIds)) {
+                $query->whereNotIn('MaNguoiDung', $assignedUserIds);
+            }
+        }
+
+        return $query->orderBy('MaNguoiDung')->get();
     }
 
     /**

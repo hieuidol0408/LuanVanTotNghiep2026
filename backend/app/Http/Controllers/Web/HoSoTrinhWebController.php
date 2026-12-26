@@ -86,7 +86,7 @@ class HoSoTrinhWebController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])->get();
+        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])->orderBy('TenDonVi')->get();
         $fields = HoSoTrinh::select('LinhVuc')->distinct()->pluck('LinhVuc');
 
         return view('pages.hosotrinh.danhsach', compact('submissions', 'departments', 'fields', 'role', 'userDeptId'));
@@ -103,7 +103,7 @@ class HoSoTrinhWebController extends Controller
         $user = Auth::user();
         $role = $user?->role ?? (session('user_role') ?? 'CHAIR');
 
-        $departments = DonVi::all();
+        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])->orderBy('TenDonVi')->get();
         $userDeptId = $user?->department_id ?? session('department_id');
         $nextCode = HoSoTrinh::generateNextCode();
 
@@ -238,7 +238,7 @@ class HoSoTrinhWebController extends Controller
                 ->with('error', 'Bạn không có quyền truy cập hồ sơ của đơn vị khác.');
         }
 
-        $departments = DonVi::all();
+        $departments = DonVi::whereIn('TrangThai', ['ACTIVE', 'Hoạt động'])->orderBy('TenDonVi')->get();
 
         // Danh sách các phiên họp sắp diễn ra / chưa kết thúc để thư ký có thể xếp lịch đưa vào ngay tại đây (BR-08)
         $upcomingMeetings = PhienHop::whereNotIn('TrangThai', ['Hủy', 'Đã hủy', 'CANCELLED', 'Đã ẩn'])
@@ -336,7 +336,7 @@ class HoSoTrinhWebController extends Controller
             'file_dinh_kem.uploaded' => 'Tập tin tài liệu tải lên thất bại! Dung lượng tệp có thể vượt quá cấu hình của máy chủ hoặc đường truyền bị ngắt quãng.',
         ]);
 
-        if ($role === 'UNIT_REP' && $user?->MaDonVi) {
+        if (RolePermissions::isDossierOwnerOnlyRole($role) && $user?->MaDonVi) {
             $validated['MaDonVi'] = $user->MaDonVi;
         }
 

@@ -455,6 +455,16 @@
 </div>
 
 @if($canEditTask)
+    @php
+        $strictLeadAssignment = $task->phanCongNhiemVu->first(fn ($pc) => \App\Support\RolePermissions::isLeadAssignment($pc));
+        $assignModalLeadDeptId = $strictLeadAssignment ? (int) $strictLeadAssignment->MaDonVi : null;
+        $assignModalAssignedDeptIds = $task->phanCongNhiemVu
+            ->pluck('MaDonVi')
+            ->map(fn ($v) => (int) $v)
+            ->unique()
+            ->values()
+            ->all();
+    @endphp
     {{-- Modal Phân công đơn vị riêng cho Nhiệm vụ này --}}
     <x-hop-thoai id="assignTaskUnitModal" title="Phân Công Đơn Vị Cho Nhiệm Vụ #NV-{{ str_pad($task->MaNhiemVu, 3, '0', STR_PAD_LEFT) }}" size="md">
         <form method="POST" action="{{ route('tasks.assignments.store') }}">
@@ -463,7 +473,9 @@
 
             <div class="stu-form-group" style="margin-bottom: 14px;">
                 <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Đơn vị thực hiện <span style="color: var(--color-danger);">*</span></label>
-                <select name="MaDonVi" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                <select name="MaDonVi" id="detailAssignDeptSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;"
+                    data-lead-dept-id="{{ $assignModalLeadDeptId ?? '' }}"
+                    data-assigned-dept-ids="{{ implode(',', $assignModalAssignedDeptIds) }}">
                     <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
                     @foreach(($assignableDepartments ?? $departments ?? []) as $dept)
                         <option value="{{ $dept->MaDonVi }}">
@@ -471,14 +483,15 @@
                         </option>
                     @endforeach
                 </select>
+                <div id="detailAssignDeptHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                 <div class="stu-form-group" style="margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Vai trò thực hiện <span style="color: var(--color-danger);">*</span></label>
-                    <select name="VaiTroThucHien" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                        <option value="Đơn vị chủ trì" {{ ! $leadAssignment ? 'selected' : '' }}>Chủ trì (chịu trách nhiệm %)</option>
-                        <option value="Đơn vị phối hợp" {{ $leadAssignment ? 'selected' : '' }}>Phối hợp (hỗ trợ minh chứng)</option>
+                    <select name="VaiTroThucHien" id="detailAssignRoleSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <option value="Đơn vị chủ trì" {{ ! $strictLeadAssignment ? 'selected' : '' }}>Chủ trì (chịu trách nhiệm %)</option>
+                        <option value="Đơn vị phối hợp" {{ $strictLeadAssignment ? 'selected' : '' }}>Phối hợp (hỗ trợ minh chứng)</option>
                     </select>
                 </div>
                 <div class="stu-form-group" style="margin-bottom: 0;">
@@ -531,7 +544,7 @@
                 <textarea name="NoiDung" rows="4" class="stu-form-control" required style="font-size: 13px;">{{ old('NoiDung', $task->NoiDung) }}</textarea>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; width: 100%; box-sizing: border-box;">
+            <div style="display: grid; grid-template-columns: {{ $canCompleteTask ? '1fr 1fr 1fr' : '1fr 1fr' }}; gap: 14px; margin-bottom: 16px; width: 100%; box-sizing: border-box;">
                 <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
                     <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Ngày giao <span style="color: var(--color-danger);">*</span></label>
                     <input type="date" name="NgayGiao" 
@@ -546,47 +559,55 @@
                            class="stu-form-control" required style="height: 38px; font-size: 13px;">
                 </div>
 
-                <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
-                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Trạng thái <span style="color: var(--color-danger);">*</span></label>
-                    <select id="edit_task_status_select" name="TrangThai" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                        @php $normKey = $task->normalizedStatusKey(); @endphp
-                        <option value="ASSIGNED" {{ old('TrangThai', $normKey) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
-                        <option value="IN_PROGRESS" {{ old('TrangThai', $normKey) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
-                        <option value="COMPLETED" {{ old('TrangThai', $normKey) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
-                        <option value="OVERDUE" {{ old('TrangThai', $normKey) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
-                    </select>
-                </div>
+                @if($canCompleteTask)
+                    <div class="stu-form-group" style="min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Trạng thái <span style="color: var(--color-danger);">*</span></label>
+                        <select id="edit_task_status_select" name="TrangThai" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            @php $normKey = $task->normalizedStatusKey(); @endphp
+                            <option value="ASSIGNED" {{ old('TrangThai', $normKey) === 'ASSIGNED' ? 'selected' : '' }}>Chưa thực hiện (ASSIGNED)</option>
+                            <option value="IN_PROGRESS" {{ old('TrangThai', $normKey) === 'IN_PROGRESS' ? 'selected' : '' }}>Đang thực hiện (IN_PROGRESS)</option>
+                            <option value="COMPLETED" {{ old('TrangThai', $normKey) === 'COMPLETED' ? 'selected' : '' }}>Đã hoàn tất (COMPLETED)</option>
+                            <option value="OVERDUE" {{ old('TrangThai', $normKey) === 'OVERDUE' ? 'selected' : '' }}>Quá hạn (OVERDUE)</option>
+                        </select>
+                    </div>
+                @endif
             </div>
 
-            {{-- Tiến độ thực hiện (%) đồng bộ trực tiếp với Báo cáo tiến độ --}}
-            <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                    <label for="edit_task_tiendo_input" class="stu-form-label" style="font-size: 12.5px; font-weight: 700; margin: 0;">
-                        Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
-                    </label>
-                    <span id="edit_task_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
-                        {{ old('TienDo', $currentProgress) }}%
-                    </span>
+            @if($canCompleteTask)
+                {{-- Tiến độ thực hiện (%) đồng bộ trực tiếp với Báo cáo tiến độ (chỉ CHAIR / SECRETARY / ADMIN) --}}
+                <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <label for="edit_task_tiendo_input" class="stu-form-label" style="font-size: 12.5px; font-weight: 700; margin: 0;">
+                            Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
+                        </label>
+                        <span id="edit_task_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
+                            {{ old('TienDo', $currentProgress) }}%
+                        </span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <input type="number" id="edit_task_tiendo_input" name="TienDo" min="0" max="100"
+                               value="{{ old('TienDo', $currentProgress) }}"
+                               class="stu-form-control" style="width: 84px; height: 36px; font-weight: 700; text-align: center; font-size: 13px;">
+                        <input type="range" id="edit_task_tiendo_range" min="0" max="100"
+                               value="{{ old('TienDo', $currentProgress) }}"
+                               class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 6px;">
+                        Khi thay đổi tỷ lệ % hoặc chuyển sang Đã hoàn tất (100%), hệ thống tự động đồng bộ ghi nhận bên Báo cáo tiến độ.
+                    </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <input type="number" id="edit_task_tiendo_input" name="TienDo" min="0" max="100"
-                           value="{{ old('TienDo', $currentProgress) }}"
-                           class="stu-form-control" style="width: 84px; height: 36px; font-weight: 700; text-align: center; font-size: 13px;">
-                    <input type="range" id="edit_task_tiendo_range" min="0" max="100"
-                           value="{{ old('TienDo', $currentProgress) }}"
-                           class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
-                </div>
-                <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 6px;">
-                    Khi thay đổi tỷ lệ % hoặc chuyển sang Đã hoàn tất (100%), hệ thống tự động đồng bộ ghi nhận bên Báo cáo tiến độ.
-                </div>
-            </div>
 
-            <div class="stu-form-group" style="margin-bottom: 14px;">
-                <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Ngày xác nhận hoàn thành</label>
-                <input type="date" name="NgayXacNhanHoanThanh"
-                       value="{{ old('NgayXacNhanHoanThanh', $task->NgayXacNhanHoanThanh ? \Carbon\Carbon::parse($task->NgayXacNhanHoanThanh)->format('Y-m-d') : '') }}"
-                       class="stu-form-control" style="height: 38px; font-size: 13px;">
-            </div>
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">Ngày xác nhận hoàn thành</label>
+                    <input type="date" name="NgayXacNhanHoanThanh"
+                           value="{{ old('NgayXacNhanHoanThanh', $task->NgayXacNhanHoanThanh ? \Carbon\Carbon::parse($task->NgayXacNhanHoanThanh)->format('Y-m-d') : '') }}"
+                           class="stu-form-control" style="height: 38px; font-size: 13px;">
+                </div>
+            @else
+                <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: #92400E;">
+                    <strong>Quy định BR-10:</strong> Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có thẩm quyền điều chỉnh trực tiếp <strong>% tiến độ</strong> và chốt <strong>hoàn thành nhiệm vụ</strong>. VP Hiệu trưởng chỉ cập nhật nội dung, thời hạn và phân công đơn vị.
+                </div>
+            @endif
 
             <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 12px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <span><strong>Đơn vị Chủ trì / Phối hợp &amp; Tên người phụ trách:</strong> Quản lý tách riêng tại biểu mẫu <strong>Phân công nhiệm vụ (<code>PHAN_CONG_NHIEM_VU</code>)</strong>.</span>
@@ -655,7 +676,7 @@
     $hasLeadSubmittable = $submittableAssignments->contains(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
 @endphp
 {{-- MODAL NỔI: NỘP BÁO CÁO TIẾN ĐỘ NHIỆM VỤ (BR-10) --}}
-<x-hop-thoai id="createTaskReportModal" title="{{ $hasLeadSubmittable ? 'Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)' : 'Nộp Báo Cáo & Minh Chứng Hỗ Trợ (Phối hợp)' }}" size="lg">
+<x-hop-thoai id="createTaskReportModal" :title="$hasLeadSubmittable ? 'Nộp Báo Cáo Tiến Độ Nhiệm Vụ (BR-10)' : 'Nộp Báo Cáo & Minh Chứng Hỗ Trợ (Phối hợp)'" size="lg">
     <form method="POST" action="{{ route('task-reports.store') }}" enctype="multipart/form-data" id="detailTaskReportForm">
         @csrf
         <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px;">
@@ -850,6 +871,71 @@
                     syncEditProgress(0, false);
                 }
             });
+        }
+
+        // Lọc động danh sách Đơn vị thực hiện trong Modal Phân công: ẩn đơn vị đã được phân công để tránh trùng
+        const detailDeptSel = document.getElementById('detailAssignDeptSelect');
+        const detailRoleSel = document.getElementById('detailAssignRoleSelect');
+        const detailDeptHint = document.getElementById('detailAssignDeptHint');
+        if (detailDeptSel && detailRoleSel) {
+            const masterDetailDeptOptions = Array.from(detailDeptSel.options).map((o) => ({
+                value: o.value,
+                text: o.textContent,
+                title: o.getAttribute('title') || ''
+            }));
+            const leadDeptId = (detailDeptSel.getAttribute('data-lead-dept-id') || '').trim();
+            const assignedDeptIds = (detailDeptSel.getAttribute('data-assigned-dept-ids') || '')
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean);
+
+            function filterDetailAssignDepts() {
+                const isCoop = detailRoleSel.value === 'Đơn vị phối hợp';
+                const excludedIds = isCoop
+                    ? new Set(assignedDeptIds)
+                    : new Set(leadDeptId ? [leadDeptId] : []);
+                const prevVal = detailDeptSel.value;
+
+                detailDeptSel.innerHTML = '';
+                let availableCount = 0;
+                let hiddenCount = 0;
+
+                masterDetailDeptOptions.forEach((item) => {
+                    if (item.value !== '' && excludedIds.has(item.value)) {
+                        hiddenCount++;
+                        return;
+                    }
+                    const opt = document.createElement('option');
+                    opt.value = item.value;
+                    opt.textContent = item.text;
+                    if (item.title) opt.setAttribute('title', item.title);
+                    if (item.value !== '') availableCount++;
+                    detailDeptSel.appendChild(opt);
+                });
+
+                detailDeptSel.value = (prevVal && !excludedIds.has(prevVal)) ? prevVal : '';
+
+                if (detailDeptHint) {
+                    if (availableCount === 0) {
+                        detailDeptHint.style.display = 'block';
+                        detailDeptHint.style.color = '#b45309';
+                        detailDeptHint.textContent = isCoop
+                            ? 'Tất cả đơn vị có thể báo cáo đều đã được phân công cho nhiệm vụ này.'
+                            : 'Không còn đơn vị khả dụng khác để thay thế Đơn vị chủ trì.';
+                    } else if (hiddenCount > 0) {
+                        detailDeptHint.style.display = 'block';
+                        detailDeptHint.style.color = 'var(--color-text-muted)';
+                        detailDeptHint.textContent = isCoop
+                            ? 'Đã ẩn các đơn vị đã được phân công trong nhiệm vụ này (gồm Đơn vị chủ trì) để tránh trùng lặp.'
+                            : 'Đã ẩn Đơn vị chủ trì hiện tại; chọn một đơn vị khác nếu muốn chuyển vai trò chủ trì.';
+                    } else {
+                        detailDeptHint.style.display = 'none';
+                    }
+                }
+            }
+
+            detailRoleSel.addEventListener('change', filterDetailAssignDepts);
+            filterDetailAssignDepts();
         }
     });
 </script>

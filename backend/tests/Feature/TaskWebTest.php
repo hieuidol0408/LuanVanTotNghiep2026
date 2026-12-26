@@ -46,7 +46,7 @@ class TaskWebTest extends TestCase
         $response->assertSee('Tên nhiệm vụ cụ thể');
         $response->assertSee('Ngày giao nhiệm vụ');
         $response->assertSee('Hạn hoàn thành');
-        $response->assertSee('Ngày xác nhận hoàn thành');
+        $response->assertDontSee('Ngày xác nhận hoàn thành');
         $response->assertDontSee('chu_tri_don_vi_id', false);
     }
 

@@ -30,7 +30,7 @@
                     </span>
                 </div>
                 <p style="font-size: var(--font-size-sm); color: #BAE0FF !important; margin: 0; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;">
-                    <span>Vai trò hệ thống: <strong style="color: #FFFFFF;">{{ $user->role }}</strong></span>
+                    <span>Vai trò hệ thống: <strong style="color: #FFFFFF;">{{ $stats['role_label'] ?? \App\Support\RolePermissions::label($user->role) }} ({{ $user->role }})</strong></span>
                     <span>•</span>
                     <span>Đơn vị: <strong style="color: #FFFFFF;">{{ $user->donVi?->TenDonVi ?? 'Văn phòng Hội đồng trường' }}</strong></span>
                     <span>•</span>
@@ -68,7 +68,7 @@
         <x-the-thong-ke 
             title="Quyền biểu quyết" 
             :value="$stats['co_quyen_bieu_quyet'] ? 'ĐỦ ĐIỀU KIỆN' : 'KHÔNG'" 
-            :subtitle="$stats['co_quyen_bieu_quyet'] ? 'Thành viên chính thức HĐT' : 'Khách mời / Đại biểu'" 
+            :subtitle="$stats['co_quyen_bieu_quyet'] ? 'Thành viên chính thức HĐT' : ($stats['role_label'] ?? \App\Support\RolePermissions::label($user->role))" 
             type="{{ $stats['co_quyen_bieu_quyet'] ? 'success' : 'neutral' }}" 
             link="{{ url('/voting') }}"
         >
@@ -163,9 +163,10 @@
                             <label class="stu-form-label" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">
                                 Vai trò người dùng
                             </label>
+                            @php $profileRoleCode = $user->vaiTro?->TenVaiTro ?? $user->role; @endphp
                             <input 
                                 type="text" 
-                                value="{{ $user->vaiTro?->TenVaiTro ?? $user->role }}" 
+                                value="{{ \App\Support\RolePermissions::label($profileRoleCode) }} ({{ $profileRoleCode }})" 
                                 class="stu-form-control" 
                                 disabled 
                                 style="width: 100%; height: 38px; border-radius: 8px; border: 1px solid var(--color-border); padding: 0 12px; font-size: 13px; background: var(--color-bg-subtle); color: var(--color-text-muted);"

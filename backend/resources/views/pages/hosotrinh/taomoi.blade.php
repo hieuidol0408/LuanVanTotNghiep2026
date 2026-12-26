@@ -97,10 +97,23 @@
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">
                         Đơn vị trình <span style="color: var(--color-danger);">*</span>
                     </label>
-                    <select name="MaDonVi" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) ? 'readonly' : '' }}>
+                    @php
+                        $isOwnerLockedDept = \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && ! empty($userDeptId);
+                        $createDeptOptions = $departments;
+                        if ($isOwnerLockedDept && ! $createDeptOptions->contains('MaDonVi', (int) $userDeptId)) {
+                            $ownDept = \App\Models\DonVi::find($userDeptId);
+                            if ($ownDept) {
+                                $createDeptOptions = $createDeptOptions->concat([$ownDept]);
+                            }
+                        }
+                    @endphp
+                    @if($isOwnerLockedDept)
+                        <input type="hidden" name="MaDonVi" value="{{ $userDeptId }}">
+                    @endif
+                    <select name="{{ $isOwnerLockedDept ? '_MaDonVi_display' : 'MaDonVi' }}" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ $isOwnerLockedDept ? 'disabled' : '' }}>
                         <option value="">-- Chọn đơn vị --</option>
-                        @foreach($departments as $dept)
-                            <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || (\App\Support\RolePermissions::isDossierOwnerOnlyRole($role) && $userDeptId == $dept->MaDonVi)) ? 'selected' : '' }}>
+                        @foreach($createDeptOptions as $dept)
+                            <option value="{{ $dept->MaDonVi }}" {{ (old('MaDonVi') == $dept->MaDonVi || ($isOwnerLockedDept && (int) $userDeptId === (int) $dept->MaDonVi)) ? 'selected' : '' }}>
                                 {{ $dept->TenDonVi }}
                             </option>
                         @endforeach

@@ -98,31 +98,28 @@
         </x-nut-bam>
     </form>
 
-    <!-- Hỗ trợ chọn nhanh tài khoản kiểm thử cho 7 vai trò -->
+    <!-- Hỗ trợ chọn nhanh tài khoản kiểm thử cho 6 vai trò -->
     <div style="margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px dashed var(--color-border);">
         <div style="font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2); text-align: center;">
-            Chọn nhanh tài khoản kiểm thử (7 vai trò)
+            Chọn nhanh tài khoản kiểm thử (6 vai trò)
         </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;">
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('chutich_hdt@stu.edu.vn', 'stu@2026')">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" onclick="fillLogin('chutich_hdt@stu.edu.vn', 'stu@2026')">
                 Chủ tịch
             </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('thuky_hdt@stu.edu.vn', 'stu@2026')">
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" onclick="fillLogin('thuky_hdt@stu.edu.vn', 'stu@2026')">
                 Thư ký
             </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('thanhvien_hdt@stu.edu.vn', 'stu@2026')">
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" onclick="fillLogin('thanhvien_hdt@stu.edu.vn', 'stu@2026')">
                 Thành viên
             </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('vphieutruong@stu.edu.vn', 'stu@2026')">
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" onclick="fillLogin('vphieutruong@stu.edu.vn', 'stu@2026')">
                 VP Hiệu trưởng
             </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('daotao@stu.edu.vn', 'stu@2026')">
-                Đơn vị trình
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" title="Khoa Công nghệ Thông tin (cntt@stu.edu.vn)" onclick="fillLogin('cntt@stu.edu.vn', 'stu@2026')">
+                Đơn vị
             </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('cntt@stu.edu.vn', 'stu@2026')">
-                Đơn vị thi hành
-            </button>
-            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer;" onclick="fillLogin('admin@stu.edu.vn', 'stu@2026')">
+            <button type="button" class="stu-badge stu-badge-info" style="cursor: pointer; justify-content: center; width: 100%; white-space: nowrap;" onclick="fillLogin('admin@stu.edu.vn', 'stu@2026')">
                 Quản trị viên
             </button>
         </div>

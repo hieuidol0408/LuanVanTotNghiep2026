@@ -116,9 +116,19 @@
                     <label class="stu-form-label" style="font-size: 13px; font-weight: 700;">
                         Đơn vị trình <span style="color: var(--color-danger);">*</span>
                     </label>
-                    <select name="MaDonVi" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ \App\Support\RolePermissions::isDossierOwnerOnlyRole($role) ? 'readonly' : '' }}>
+                    @php
+                        $isOwnerLockedDept = \App\Support\RolePermissions::isDossierOwnerOnlyRole($role);
+                        $editDeptOptions = $departments;
+                        if ($dossier->donVi && ! $editDeptOptions->contains('MaDonVi', (int) $dossier->MaDonVi)) {
+                            $editDeptOptions = $editDeptOptions->concat([$dossier->donVi]);
+                        }
+                    @endphp
+                    @if($isOwnerLockedDept)
+                        <input type="hidden" name="MaDonVi" value="{{ $dossier->MaDonVi }}">
+                    @endif
+                    <select name="{{ $isOwnerLockedDept ? '_MaDonVi_display' : 'MaDonVi' }}" class="stu-form-control @error('MaDonVi') is-invalid @enderror" required {{ $isOwnerLockedDept ? 'disabled' : '' }}>
                         <option value="">-- Chọn đơn vị --</option>
-                        @foreach($departments as $dept)
+                        @foreach($editDeptOptions as $dept)
                             <option value="{{ $dept->MaDonVi }}" {{ old('MaDonVi', $dossier->MaDonVi) == $dept->MaDonVi ? 'selected' : '' }}>
                                 {{ $dept->TenDonVi }}
                             </option>

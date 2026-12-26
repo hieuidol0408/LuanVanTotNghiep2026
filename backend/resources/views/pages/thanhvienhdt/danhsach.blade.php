@@ -199,16 +199,19 @@
                 <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
                     <option value="">-- Chọn người dùng bổ nhiệm vào Hội đồng trường --</option>
                     @foreach($availableUsers ?? [] as $u)
+                        @php
+                            $uRoleLabel = \App\Support\RolePermissions::label($u->vaiTro?->TenVaiTro);
+                        @endphp
                         <option value="{{ $u->MaNguoiDung }}"
-                            title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }}{{ $u->donVi ? ' · ' . $u->donVi->TenDonVi : '' }})"
+                            title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $uRoleLabel }} · {{ $u->email }}{{ $u->donVi ? ' · ' . $u->donVi->TenDonVi : '' }})"
                             {{ (string) old('MaNguoiDung') === (string) $u->MaNguoiDung ? 'selected' : '' }}>
-                            #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($u->email, 24) }})
+                            #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 24) }} ({{ $uRoleLabel }} · {{ \Illuminate\Support\Str::limit($u->email, 22) }})
                         </option>
                     @endforeach
                 </select>
                 @if(($availableUsers ?? collect())->isEmpty())
                     <div style="font-size: 11.5px; color: var(--color-warning); margin-top: 4px;">
-                        Tất cả tài khoản hiện có đều đã nằm trong danh sách Thành viên HĐT. Vui lòng tạo thêm tài khoản tại <strong>Quản lý người dùng</strong> trước.
+                        Tất cả tài khoản có vai trò Hội đồng trường (Chủ tịch / Thư ký / Thành viên HĐT) đều đã được bổ nhiệm. Vui lòng tạo thêm tài khoản tại <strong>Quản lý người dùng</strong> trước.
                     </div>
                 @endif
             </div>
@@ -282,11 +285,20 @@
                         Tài khoản người dùng (<code>MaNguoiDung</code>) <span style="color: var(--color-danger);">*</span>
                     </label>
                     <select name="MaNguoiDung" class="stu-form-control" required style="height: 38px; font-size: 13px;">
-                        @foreach($allUsers ?? [] as $u)
+                        @php
+                            $editUserOptions = $allUsers ?? collect();
+                            if ($m->nguoiDung && ! $editUserOptions->contains('MaNguoiDung', (int) $m->MaNguoiDung)) {
+                                $editUserOptions = $editUserOptions->concat([$m->nguoiDung]);
+                            }
+                        @endphp
+                        @foreach($editUserOptions as $u)
+                            @php
+                                $uRoleLabel = \App\Support\RolePermissions::label($u->vaiTro?->TenVaiTro);
+                            @endphp
                             <option value="{{ $u->MaNguoiDung }}"
-                                title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $u->email }})"
+                                title="#ND-{{ $u->MaNguoiDung }} — {{ $u->HoTen }} ({{ $uRoleLabel }} · {{ $u->email }})"
                                 {{ (int) $m->MaNguoiDung === (int) $u->MaNguoiDung ? 'selected' : '' }}>
-                                #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 26) }} ({{ \Illuminate\Support\Str::limit($u->email, 24) }})
+                                #ND-{{ $u->MaNguoiDung }} — {{ \Illuminate\Support\Str::limit($u->HoTen, 24) }} ({{ $uRoleLabel }} · {{ \Illuminate\Support\Str::limit($u->email, 22) }})
                             </option>
                         @endforeach
                     </select>

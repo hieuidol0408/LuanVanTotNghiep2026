@@ -7,6 +7,7 @@ use App\Models\HoSoTrinh;
 use App\Models\PhanCongNhiemVu;
 use App\Models\ThamDu;
 use App\Models\NguoiDung;
+use App\Support\RolePermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -56,9 +57,10 @@ class HoSoCaNhanWebController extends Controller
             'submissions_count' => $submissionsCount,
             'tasks_count' => $tasksCount,
             'role' => $user->role,
+            'role_label' => RolePermissions::label($user->role),
             'nhiem_ky' => $thanhVien?->NhiemKy ?? 'Khóa IV (2020 - 2025)',
-            'chuc_danh_hdt' => $thanhVien?->ChucDanh ?? ($user->role === 'CHAIR' ? 'Chủ tịch Hội đồng trường' : ($user->role === 'SECRETARY' ? 'Thư ký Hội đồng trường' : 'Thành viên Hội đồng trường')),
-            'co_quyen_bieu_quyet' => (bool) ($thanhVien?->CoQuyenBieuQuyet ?? in_array($user->role, ['CHAIR', 'SECRETARY', 'MEMBER'])),
+            'chuc_danh_hdt' => $thanhVien?->ChucDanh ?? RolePermissions::label($user->role),
+            'co_quyen_bieu_quyet' => (bool) ($thanhVien?->CoQuyenBieuQuyet ?? in_array($user->role, RolePermissions::COUNCIL_MEMBER_ROLES, true)),
         ];
 
         return view('pages.hosocanhan.chitiet', compact('user', 'thanhVien', 'stats', 'recentAttendances'));
