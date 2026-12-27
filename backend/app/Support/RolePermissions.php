@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Ma trận phân quyền tập trung (RBAC) theo 7 vai trò của Hội đồng trường STU.
+ * Ma trận phân quyền tập trung (RBAC) theo 6 nhóm vai trò / 6 tác nhân Use Case của Hội đồng trường STU.
  *
  * Công dụng:
  * - Quy định rõ mỗi vai trò được phép nhìn thấy và truy cập các phân hệ (module) nào.
@@ -23,9 +23,10 @@ class RolePermissions
 {
     /**
      * Bảng ánh xạ: [tên_phân_hệ => danh_sách_vai_trò_được_phép].
-     * Ý nghĩa 7 vai trò: ADMIN (Quản trị), CHAIR (Chủ tịch), SECRETARY (Thư ký),
-     * MEMBER (Thành viên HĐT gồm Hiệu trưởng), RECTOR_OFFICE (VP Hiệu trưởng),
-     * UNIT_REP (Đơn vị trình), EXECUTING_UNIT (Đơn vị thực hiện).
+     * Ý nghĩa 6 nhóm vai trò chính (khớp 6 tác nhân Use Case & 6 nút đăng nhập nhanh):
+     * (1) ADMIN (Quản trị viên), (2) CHAIR (Chủ tịch HĐT), (3) SECRETARY (Thư ký HĐT),
+     * (4) MEMBER (Thành viên HĐT gồm Hiệu trưởng), (5) RECTOR_OFFICE (VP Hiệu trưởng),
+     * (6) Đơn vị (giữ tương thích cả 2 mã role trong CSDL là UNIT_REP và EXECUTING_UNIT với cùng tập quyền).
      */
     public const MODULE_ROLES = [
         'dashboard' => ['ADMIN', 'CHAIR', 'SECRETARY', 'MEMBER', 'RECTOR_OFFICE', 'UNIT_REP', 'EXECUTING_UNIT'],

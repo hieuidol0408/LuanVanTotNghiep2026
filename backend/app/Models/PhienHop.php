@@ -80,10 +80,12 @@ class PhienHop extends Model
 
     /**
      * Chuẩn hóa trạng thái phiên họp sang nhãn tiếng Việt hiển thị trên giao diện.
+     * Nếu phiên đang 'Sắp diễn ra' / 'Đang chuẩn bị', chưa có ThoiGianKetThuc và đúng hôm nay đã tới giờ bắt đầu
+     * -> tự động hiển thị 'Đang diễn ra' (vẫn giữ nguyên quy tắc phải bấm Kết thúc phiên để chốt 'Đã kết thúc').
      */
     public function getTrangThaiAttribute($value): string
     {
-        return match (strtoupper(trim((string) $value))) {
+        $label = match (strtoupper(trim((string) $value))) {
             'PREPARING' => 'Đang chuẩn bị',
             'SCHEDULED' => 'Sắp diễn ra',
             'ONGOING', 'IN_PROGRESS' => 'Đang diễn ra',
@@ -91,6 +93,24 @@ class PhienHop extends Model
             'CANCELLED' => 'Hủy',
             default => (string) ($value ?: 'Sắp diễn ra'),
         };
+
+        if (
+            in_array($label, ['Sắp diễn ra', 'Đang chuẩn bị'], true)
+            && empty($this->attributes['ThoiGianKetThuc'])
+            && ! empty($this->attributes['ThoiGianBatDau'])
+        ) {
+            try {
+                $start = Carbon::parse($this->attributes['ThoiGianBatDau']);
+                $now = Carbon::now();
+                if ($start->isSameDay($now) && $now->greaterThanOrEqualTo($start)) {
+                    return 'Đang diễn ra';
+                }
+            } catch (\Throwable) {
+                // Giữ nguyên nhãn gốc nếu dữ liệu thời gian không hợp lệ
+            }
+        }
+
+        return $label;
     }
 
     /**
