@@ -561,6 +561,13 @@ class PhienHopWebController extends Controller
             $votingSummaries[$voteContent->MaNoiDung] = $voteContent->calculateStats($presentOfficialCount);
         }
 
+        // Danh sách MaThamDu đã phát sinh phiếu biểu quyết trong phiên (khóa đổi sang Vắng/Chờ điểm danh)
+        $votedAttendeeIds = $meeting->noiDungBieuQuyet
+            ->flatMap(fn ($vote) => $vote->ketQuaBieuQuyet->pluck('MaThamDu'))
+            ->unique()
+            ->values()
+            ->all();
+
         $role = Auth::user()?->role ?? (session('user_role') ?? 'CHAIR');
 
         return view('pages.phienhop.chitiet', compact(
@@ -571,6 +578,7 @@ class PhienHopWebController extends Controller
             'availableDossiers',
             'meetingDossiers',
             'votingSummaries',
+            'votedAttendeeIds',
             'role'
         ));
     }
@@ -942,6 +950,13 @@ class PhienHopWebController extends Controller
         ]);
 
         $thamDu = ThamDu::where('MaPhienHop', $id)->where('MaThamDu', $attendeeId)->firstOrFail();
+
+        // Ràng buộc bảo toàn kết quả biểu quyết & túc số (BR-09): Thành viên đã bỏ phiếu không thể đổi sang Vắng / Chờ điểm danh
+        if ($validated['TrangThaiThamDu'] !== 'Có mặt' && KetQuaBieuQuyet::where('MaThamDu', $thamDu->MaThamDu)->exists()) {
+            return redirect()->route('meetings.show', ['id' => $id, 'tab' => 'members'])
+                ->with('error', 'Thành viên này đã bỏ phiếu biểu quyết trong phiên họp, không thể chuyển sang trạng thái "' . $validated['TrangThaiThamDu'] . '" (nhằm bảo toàn tính hợp lệ và túc số biểu quyết).');
+        }
+
         $thamDu->update([
             'TrangThaiThamDu' => $validated['TrangThaiThamDu'],
             'ThoiDiemXacNhan' => $validated['TrangThaiThamDu'] === 'Chờ điểm danh' ? null : now(),

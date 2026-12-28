@@ -267,24 +267,34 @@
                         {{ $attendee->GhiChu ?: '-' }}
                     </td>
                     @if($canManageParticipants)
+                        @php
+                            $hasVotedInMeeting = in_array($attendee->MaThamDu, $votedAttendeeIds ?? [], true);
+                            $isAttendanceLockedByVote = $hasVotedInMeeting && in_array($attendee->TrangThaiThamDu, ['Có mặt', 'PRESENT'], true);
+                        @endphp
                         <td class="col-actions">
                             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                                <form method="POST" action="{{ route('meetings.attendance', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" style="display: inline-flex; gap: 4px;">
-                                    @csrf
-                                    <select name="TrangThaiThamDu" onchange="this.form.submit()" class="stu-select" style="padding: 3px 30px 3px 8px; height: 28px; font-size: 11px; width: auto;" title="Cập nhật điểm danh">
-                                        <option value="Chờ điểm danh" {{ $attendee->TrangThaiThamDu == 'Chờ điểm danh' ? 'selected' : '' }}>Chờ điểm danh</option>
-                                        <option value="Có mặt" {{ $attendee->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
-                                        <option value="Vắng" {{ $attendee->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
-                                    </select>
-                                </form>
-                                <form method="POST" action="{{ route('meetings.members.remove', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn thành viên {{ addslashes($mUser?->HoTen ?? 'này') }} khỏi danh sách tham dự phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="stu-btn stu-btn-outline stu-btn-xs" style="color: var(--color-text-secondary); padding: 3px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;" title="Ẩn thành viên khỏi phiên họp (Bảo toàn dữ liệu)">
-                                        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
-                                        <span>Ẩn</span>
-                                    </button>
-                                </form>
+                                @if($isAttendanceLockedByVote)
+                                    <span class="stu-badge stu-badge-success" style="font-size: 11px; font-weight: 600; white-space: nowrap;" title="Thành viên đã bỏ phiếu biểu quyết trong phiên nên khóa trạng thái Có mặt để bảo toàn túc số">
+                                        🔒 Đã biểu quyết
+                                    </span>
+                                @else
+                                    <form method="POST" action="{{ route('meetings.attendance', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" style="display: inline-flex; gap: 4px;">
+                                        @csrf
+                                        <select name="TrangThaiThamDu" onchange="this.form.submit()" class="stu-select" style="padding: 3px 30px 3px 8px; height: 28px; font-size: 11px; width: auto;" title="Cập nhật điểm danh">
+                                            <option value="Chờ điểm danh" {{ $attendee->TrangThaiThamDu == 'Chờ điểm danh' ? 'selected' : '' }}>Chờ điểm danh</option>
+                                            <option value="Có mặt" {{ $attendee->TrangThaiThamDu == 'Có mặt' ? 'selected' : '' }}>Có mặt</option>
+                                            <option value="Vắng" {{ $attendee->TrangThaiThamDu == 'Vắng' ? 'selected' : '' }}>Vắng</option>
+                                        </select>
+                                    </form>
+                                    <form method="POST" action="{{ route('meetings.members.remove', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" onsubmit="return confirm('Bạn có chắc chắn muốn ẩn thành viên {{ addslashes($mUser?->HoTen ?? 'này') }} khỏi danh sách tham dự phiên họp? (Dữ liệu vẫn được bảo toàn trong hệ thống)');" style="display: inline-block;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="stu-btn stu-btn-outline stu-btn-xs" style="color: var(--color-text-secondary); padding: 3px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;" title="Ẩn thành viên khỏi phiên họp (Bảo toàn dữ liệu)">
+                                            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                                            <span>Ẩn</span>
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     @endif
