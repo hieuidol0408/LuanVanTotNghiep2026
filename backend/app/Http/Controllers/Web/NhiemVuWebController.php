@@ -413,9 +413,9 @@ class NhiemVuWebController extends Controller
         $canAdjustProgressAndStatus = in_array($role, ['CHAIR', 'SECRETARY', 'ADMIN'], true);
         $oldProgress = $task->currentProgress();
         $wasCompleted = $task->isCompleted();
-        $requestedProgress = ($canAdjustProgressAndStatus && $request->filled('TienDo'))
-            ? max(0, min(100, (int) $request->input('TienDo')))
-            : null;
+        // [BR-10] Không cho phép HĐT tự kéo/ghi đè % tiến độ trực tiếp khi sửa nhiệm vụ;
+        // % tiến độ chỉ được cập nhật qua báo cáo của Đơn vị chủ trì hoặc khi chốt hoàn thành (100%).
+        $requestedProgress = null;
 
         $fallbackStatus = match ($task->normalizedStatusKey()) {
             'COMPLETED' => 'COMPLETED',
@@ -531,7 +531,7 @@ class NhiemVuWebController extends Controller
             }
         });
 
-        return redirect()->route('tasks.show', $task->MaNhiemVu)->with('success', 'Cập nhật thông tin nhiệm vụ và đồng bộ tiến độ thành công!');
+        return redirect()->route('tasks.show', $task->MaNhiemVu)->with('success', 'Cập nhật thông tin nhiệm vụ thành công!');
     }
 
     /**

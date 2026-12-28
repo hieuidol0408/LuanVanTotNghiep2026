@@ -21,6 +21,11 @@
         ]" />
     @endif
 
+    @php
+        $assignableTasks = $tasks->reject(fn ($t) => $t->isCompleted())->values();
+        $isSelectedTaskCompleted = $selectedTask && $selectedTask->isCompleted();
+    @endphp
+
     <div class="stu-page-header stu-flex stu-items-center stu-justify-between stu-mb-6" style="gap: 12px; flex-wrap: wrap;">
         <div>
             <h1 class="stu-page-title" style="font-size: 22px; font-weight: 800; color: var(--color-primary); margin: 0;">
@@ -54,112 +59,19 @@
                     <span>Quay lại danh sách nhiệm vụ</span>
                 </a>
             @endif
+            @if($canManageAssignments && ! $isSelectedTaskCompleted)
+                <button type="button" class="stu-btn stu-btn-primary" style="height: 36px;" data-modal-open="createAssignmentModal">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Phân công đơn vị mới</span>
+                </button>
+            @endif
         </div>
     </div>
-
-    @php
-        $assignableTasks = $tasks->reject(fn ($t) => $t->isCompleted())->values();
-        $isSelectedTaskCompleted = $selectedTask && $selectedTask->isCompleted();
-    @endphp
 
     @if($canManageAssignments && $isSelectedTaskCompleted)
         <div class="stu-card stu-mb-6" style="padding: 14px 18px; border-left: 4px solid var(--color-success); background: var(--color-bg-surface); font-size: 13px; color: var(--color-text-secondary);">
             <strong style="color: var(--color-success);">Nhiệm vụ đã hoàn thành:</strong>
             Nhiệm vụ #NV-{{ str_pad($selectedTask->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} đã được nghiệm thu hoàn tất nên hệ thống khóa thao tác thêm, sửa và gỡ phân công đơn vị để bảo toàn lịch sử thực hiện.
-        </div>
-    @elseif($canManageAssignments)
-        {{-- Card Form Phân công đơn vị (1 bảng = 1 Form: phan_cong_nhiem_vu) --}}
-        <div class="stu-card stu-mb-6" style="padding: 20px 22px; border-top: 3px solid var(--color-primary); background: var(--color-bg-surface);">
-            <h3 style="font-size: 15px; font-weight: 800; color: var(--color-primary); margin: 0 0 14px 0; display: flex; align-items: center; gap: 8px;">
-                <i class="bi bi-diagram-3"></i>
-                <span>Biểu mẫu Phân Công Đơn Vị Thực Hiện Nhiệm Vụ</span>
-            </h3>
-
-            <form method="POST" action="{{ route('tasks.assignments.store') }}">
-                @csrf
-                <input type="hidden" name="redirect_to" value="assignments">
-
-                <div class="stu-form-group" style="margin-bottom: 14px;">
-                    <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                        Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
-                    </label>
-                    <select name="MaNhiemVu" id="assignCreateTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                        <option value="">-- Chọn nhiệm vụ chưa hoàn thành cần phân công --</option>
-                        @foreach($assignableTasks as $tItem)
-                            @php
-                                $taskLead = $tItem->phanCongNhiemVu->first(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
-                                $taskHasLead = (bool) $taskLead;
-                                $taskLeadDeptId = $taskLead ? (int) $taskLead->MaDonVi : '';
-                                $taskAssignedDeptIds = $tItem->phanCongNhiemVu->pluck('MaDonVi')->map(fn ($v) => (int) $v)->unique()->values()->all();
-                            @endphp
-                            <option value="{{ $tItem->MaNhiemVu }}"
-                                data-has-lead="{{ $taskHasLead ? '1' : '0' }}"
-                                data-lead-dept-id="{{ $taskLeadDeptId }}"
-                                data-assigned-dept-ids="{{ implode(',', $taskAssignedDeptIds) }}"
-                                title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
-                                #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 75) }}{{ $taskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px;">
-                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
-                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Đơn vị thực hiện (<code>don_vi</code>) <span style="color: var(--color-danger);">*</span>
-                        </label>
-                        <select name="MaDonVi" id="assignCreateDeptSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                            <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
-                            @foreach(($assignableDepartments ?? $departments) as $dept)
-                                @php
-                                    $deptLabel = $dept->TenDonVi . (! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '');
-                                @endphp
-                                <option value="{{ $dept->MaDonVi }}" title="{{ $deptLabel }}" {{ (string) old('MaDonVi') === (string) $dept->MaDonVi ? 'selected' : '' }}>
-                                    {{ \Illuminate\Support\Str::limit($deptLabel, 48) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div id="assignCreateDeptHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
-                    </div>
-
-                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
-                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
-                        </label>
-                        <select name="VaiTroThucHien" id="assignCreateRoleSelect" class="stu-form-control" required style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                            <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien', 'Đơn vị chủ trì') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Chủ trì — Chịu trách nhiệm báo cáo %</option>
-                            <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Phối hợp — Báo cáo/minh chứng hỗ trợ</option>
-                        </select>
-                        <div id="assignCreateRoleHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
-                            Chủ trì chịu trách nhiệm % tiến độ chính; Phối hợp gửi báo cáo/minh chứng hỗ trợ.
-                        </div>
-                    </div>
-
-                    <div class="stu-form-group" style="margin-bottom: 0; min-width: 0;">
-                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Trạng thái thực hiện
-                        </label>
-                        <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px; width: 100%; max-width: 100%;">
-                            <option value="Chưa thực hiện" {{ old('TrangThaiThucHien') === 'Chưa thực hiện' ? 'selected' : '' }}>Chưa thực hiện</option>
-                            <option value="Đang thực hiện" {{ old('TrangThaiThucHien') === 'Đang thực hiện' ? 'selected' : '' }}>Đang thực hiện</option>
-                            <option value="Hoàn tất" {{ old('TrangThaiThucHien') === 'Hoàn tất' ? 'selected' : '' }}>Hoàn tất</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div style="display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;">
-                    <div class="stu-form-group" style="margin-bottom: 0; flex: 1 1 280px;">
-                        <label class="stu-form-label" style="font-size: 12px; font-weight: 700;">
-                            Tên người phụ trách <span style="color: var(--color-danger);">*</span>
-                        </label>
-                        <input type="text" name="TenNguoiPhuTrach" value="{{ old('TenNguoiPhuTrach') }}" required class="stu-form-control" placeholder="Nhập họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
-                    </div>
-                    <button type="submit" class="stu-btn stu-btn-primary" style="height: 38px; padding: 0 18px;">
-                        <i class="bi bi-check2-circle"></i>
-                        <span>Lưu phân công đơn vị</span>
-                    </button>
-                </div>
-            </form>
         </div>
     @endif
 
@@ -292,6 +204,96 @@
         </div>
     </div>
 
+    {{-- Modal Form Tạo mới Phân công đơn vị (PHAN_CONG_NHIEM_VU) --}}
+    @if($canManageAssignments && ! $isSelectedTaskCompleted)
+        <x-hop-thoai id="createAssignmentModal" title="Biểu mẫu Phân Công Đơn Vị Thực Hiện Nhiệm Vụ" size="md">
+            <form method="POST" action="{{ route('tasks.assignments.store') }}">
+                @csrf
+                <input type="hidden" name="redirect_to" value="assignments">
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Nhiệm vụ (<code>nhiem_vu</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="MaNhiemVu" id="assignCreateTaskSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <option value="">-- Chọn nhiệm vụ chưa hoàn thành cần phân công --</option>
+                        @foreach($assignableTasks as $tItem)
+                            @php
+                                $taskLead = $tItem->phanCongNhiemVu->first(fn ($a) => \App\Support\RolePermissions::isLeadAssignment($a));
+                                $taskHasLead = (bool) $taskLead;
+                                $taskLeadDeptId = $taskLead ? (int) $taskLead->MaDonVi : '';
+                                $taskAssignedDeptIds = $tItem->phanCongNhiemVu->pluck('MaDonVi')->map(fn ($v) => (int) $v)->unique()->values()->all();
+                            @endphp
+                            <option value="{{ $tItem->MaNhiemVu }}"
+                                data-has-lead="{{ $taskHasLead ? '1' : '0' }}"
+                                data-lead-dept-id="{{ $taskLeadDeptId }}"
+                                data-assigned-dept-ids="{{ implode(',', $taskAssignedDeptIds) }}"
+                                title="#NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ $tItem->TenNhiemVu }}" {{ (string) old('MaNhiemVu', $selectedTaskId) === (string) $tItem->MaNhiemVu ? 'selected' : '' }}>
+                                #NV-{{ str_pad($tItem->MaNhiemVu, 3, '0', STR_PAD_LEFT) }} - {{ \Illuminate\Support\Str::limit($tItem->TenNhiemVu, 48) }}{{ $taskHasLead ? ' [Đã có Chủ trì]' : ' [Chưa có Chủ trì]' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 14px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Đơn vị thực hiện (<code>don_vi</code>) <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <select name="MaDonVi" id="assignCreateDeptSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                        <option value="">-- Chọn đơn vị có vai trò báo cáo --</option>
+                        @foreach(($assignableDepartments ?? $departments) as $dept)
+                            @php
+                                $deptLabel = $dept->TenDonVi . (! empty($dept->reporting_role_label) ? ' (' . $dept->reporting_role_label . ')' : '');
+                            @endphp
+                            <option value="{{ $dept->MaDonVi }}" title="{{ $deptLabel }}" {{ (string) old('MaDonVi') === (string) $dept->MaDonVi ? 'selected' : '' }}>
+                                {{ $deptLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <div id="assignCreateDeptHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px; display: none;"></div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Vai trò thực hiện <span style="color: var(--color-danger);">*</span>
+                        </label>
+                        <select name="VaiTroThucHien" id="assignCreateRoleSelect" class="stu-form-control" required style="height: 38px; font-size: 13px;">
+                            <option value="Đơn vị chủ trì" {{ old('VaiTroThucHien', 'Đơn vị chủ trì') === 'Đơn vị chủ trì' ? 'selected' : '' }}>Chủ trì — Chịu trách nhiệm báo cáo %</option>
+                            <option value="Đơn vị phối hợp" {{ old('VaiTroThucHien') === 'Đơn vị phối hợp' ? 'selected' : '' }}>Phối hợp — Báo cáo/minh chứng hỗ trợ</option>
+                        </select>
+                        <div id="assignCreateRoleHint" style="font-size: 11px; color: var(--color-text-muted); margin-top: 4px;">
+                            Chủ trì chịu trách nhiệm % tiến độ chính; Phối hợp gửi báo cáo/minh chứng hỗ trợ.
+                        </div>
+                    </div>
+
+                    <div class="stu-form-group" style="margin-bottom: 0;">
+                        <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                            Trạng thái thực hiện
+                        </label>
+                        <select name="TrangThaiThucHien" class="stu-form-control" style="height: 38px; font-size: 13px;">
+                            <option value="Chưa thực hiện" {{ old('TrangThaiThucHien') === 'Chưa thực hiện' ? 'selected' : '' }}>Chưa thực hiện</option>
+                            <option value="Đang thực hiện" {{ old('TrangThaiThucHien') === 'Đang thực hiện' ? 'selected' : '' }}>Đang thực hiện</option>
+                            <option value="Hoàn tất" {{ old('TrangThaiThucHien') === 'Hoàn tất' ? 'selected' : '' }}>Hoàn tất</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="stu-form-group" style="margin-bottom: 16px;">
+                    <label class="stu-form-label" style="font-size: 12.5px; font-weight: 700;">
+                        Tên người phụ trách <span style="color: var(--color-danger);">*</span>
+                    </label>
+                    <input type="text" name="TenNguoiPhuTrach" value="{{ old('TenNguoiPhuTrach') }}" required class="stu-form-control" placeholder="Nhập họ tên cán bộ phụ trách..." style="height: 38px; font-size: 13px;">
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <button type="button" class="stu-btn stu-btn-secondary" data-modal-close>Hủy bỏ</button>
+                    <button type="submit" class="stu-btn stu-btn-primary">Lưu phân công đơn vị</button>
+                </div>
+            </form>
+        </x-hop-thoai>
+    @endif
+
     {{-- Modal Chỉnh sửa từng dòng phân công đơn vị (PHAN_CONG_NHIEM_VU) --}}
     @if($canManageAssignments)
         @foreach($assignments as $pc)
@@ -397,6 +399,9 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        @if($canManageAssignments && ! $isSelectedTaskCompleted && (request('create') || ($errors->any() && old('redirect_to') === 'assignments')))
+            window.STUModal?.open('createAssignmentModal');
+        @endif
         const taskAssignmentsMap = @json($taskAssignmentsMap);
         const taskSel = document.getElementById('assignCreateTaskSelect');
         const deptSel = document.getElementById('assignCreateDeptSelect');

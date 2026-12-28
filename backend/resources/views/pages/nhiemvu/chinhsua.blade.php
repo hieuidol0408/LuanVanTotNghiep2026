@@ -108,25 +108,23 @@
                     @php $currentEditProgress = $task->currentProgress(); @endphp
                     <div style="background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: 10px; padding: 14px 16px; margin-top: 16px;">
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                            <label for="edit_page_tiendo_input" class="stu-form-label" style="font-size: 13px; font-weight: 700; margin: 0;">
-                                Tiến độ thực hiện (%) — tự động đồng bộ Báo cáo tiến độ
-                            </label>
-                            <span id="edit_page_progress_badge" style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
-                                {{ old('TienDo', $currentEditProgress) }}%
+                            <span class="stu-form-label" style="font-size: 13px; font-weight: 700; margin: 0;">
+                                Tiến độ hiện tại (từ Báo cáo tiến độ của Đơn vị chủ trì)
+                            </span>
+                            <span style="font-size: 12px; font-weight: 800; color: var(--color-primary); background: rgba(0, 43, 91, 0.08); padding: 2px 10px; border-radius: 999px;">
+                                {{ $currentEditProgress }}%
                             </span>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 14px;">
-                            <input type="number" id="edit_page_tiendo_input" name="TienDo" min="0" max="100"
-                                   value="{{ old('TienDo', $currentEditProgress) }}"
-                                   class="stu-form-control" style="width: 90px; font-weight: 700; text-align: center;">
-                            <input type="range" id="edit_page_tiendo_range" min="0" max="100"
-                                   value="{{ old('TienDo', $currentEditProgress) }}"
-                                   class="stu-form-range" style="flex: 1; accent-color: var(--color-primary);">
+                        <div class="stu-progress" style="height: 8px;">
+                            <div class="stu-progress-fill" style="width: {{ $currentEditProgress }}%; background-color: {{ $currentEditProgress >= 100 ? 'var(--color-success)' : 'var(--color-primary)' }};"></div>
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 6px;">
+                            Theo quy định BR-10, Hội đồng trường không tự kéo % tiến độ tại đây — tỷ lệ % chỉ cập nhật qua Báo cáo tiến độ đã phê duyệt của Đơn vị chủ trì.
                         </div>
                     </div>
                 @else
                     <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-size: 12.5px; color: #92400E;">
-                        <strong>Quy định BR-10:</strong> Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có thẩm quyền điều chỉnh trực tiếp <strong>% tiến độ</strong> và chốt <strong>hoàn thành nhiệm vụ</strong>.
+                        <strong>Quy định BR-10:</strong> Chỉ Chủ tịch hoặc Thư ký Hội đồng trường mới có thẩm quyền chốt <strong>hoàn thành nhiệm vụ</strong>.
                     </div>
                 @endif
 
@@ -138,34 +136,4 @@
         </div>
     </div>
 </div>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const input = document.getElementById('edit_page_tiendo_input');
-        const range = document.getElementById('edit_page_tiendo_range');
-        const badge = document.getElementById('edit_page_progress_badge');
-        const statusSelect = document.getElementById('edit_page_status_select');
-
-        function sync(val, syncStatus = true) {
-            val = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
-            if (input) input.value = val;
-            if (range) range.value = val;
-            if (badge) badge.textContent = val + '%';
-            if (syncStatus && statusSelect) {
-                if (val === 100) statusSelect.value = 'COMPLETED';
-                else if (val > 0 && (statusSelect.value === 'ASSIGNED' || statusSelect.value === 'COMPLETED')) statusSelect.value = 'IN_PROGRESS';
-                else if (val === 0 && (statusSelect.value === 'IN_PROGRESS' || statusSelect.value === 'COMPLETED')) statusSelect.value = 'ASSIGNED';
-            }
-        }
-        if (input && range) {
-            input.addEventListener('input', function () { sync(this.value, true); });
-            range.addEventListener('input', function () { sync(this.value, true); });
-        }
-        if (statusSelect) {
-            statusSelect.addEventListener('change', function () {
-                if (this.value === 'COMPLETED') sync(100, false);
-                else if (this.value === 'ASSIGNED') sync(0, false);
-            });
-        }
-    });
-</script>
 @endsection
