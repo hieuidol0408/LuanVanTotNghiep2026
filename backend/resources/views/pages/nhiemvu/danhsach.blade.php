@@ -39,26 +39,11 @@
         </div>
     </div>
 
-    {{-- Banner Cảnh báo Nhiệm vụ Sắp đến hạn / Quá hạn --}}
-    @if(($overdueTasks ?? 0) > 0 || ($dueSoonTasks ?? 0) > 0)
-        <div class="stu-card stu-mb-6" style="padding: 14px 20px; border-radius: 12px; border: 1px solid {{ ($overdueTasks ?? 0) > 0 ? '#fecaca' : '#fde68a' }}; background: {{ ($overdueTasks ?? 0) > 0 ? '#fef2f2' : '#fffbeb' }}; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="width: 34px; height: 34px; border-radius: 50%; background: {{ ($overdueTasks ?? 0) > 0 ? '#fee2e2' : '#fef3c7' }}; color: {{ ($overdueTasks ?? 0) > 0 ? '#dc2626' : '#d97706' }}; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                </span>
-                <div style="font-size: 13px; color: {{ ($overdueTasks ?? 0) > 0 ? '#7f1d1d' : '#78350f' }};">
-                    <strong>Cảnh báo thời hạn thực hiện:</strong>
-                    @if(($overdueTasks ?? 0) > 0)
-                        Có <strong>{{ $overdueTasks }}</strong> nhiệm vụ đã quá hạn.
-                    @endif
-                    @if(($dueSoonTasks ?? 0) > 0)
-                        Có <strong>{{ $dueSoonTasks }}</strong> nhiệm vụ sắp đến hạn trong {{ \App\Models\NhiemVu::DUE_SOON_DAYS }} ngày tới.
-                    @endif
-                    <span style="opacity: 0.85;">(Có thể chọn ở mục Trạng thái bên dưới để lọc danh sách.)</span>
-                </div>
-            </div>
-        </div>
-    @endif
+    {{-- Banner Cảnh báo Nhiệm vụ Sắp đến hạn / Quá hạn (thu gọn/mở rộng danh sách giống Phiên họp) --}}
+    @include('pages.nhiemvu.canhbaonhiemvuquahan', [
+        'overdueTasksList' => $overdueTasksList ?? collect(),
+        'dueSoonTasksList' => $dueSoonTasksList ?? collect(),
+    ])
 
     {{-- Biểu đồ Tổng hợp Tình hình Thực hiện theo Nghị quyết (Đặt trên khu vực lọc & bảng) --}}
     @if(isset($resolutionSummaries) && $resolutionSummaries->isNotEmpty())
