@@ -274,8 +274,8 @@
                         <td class="col-actions">
                             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
                                 @if($isAttendanceLockedByVote)
-                                    <span class="stu-badge stu-badge-success" style="font-size: 11px; font-weight: 600; white-space: nowrap;" title="Thành viên đã bỏ phiếu biểu quyết trong phiên nên khóa trạng thái Có mặt để bảo toàn túc số">
-                                        🔒 Đã biểu quyết
+                                    <span class="stu-badge stu-badge-neutral" style="font-size: 11px; font-weight: 600; white-space: nowrap; cursor: help;" title="Thành viên đã bỏ phiếu biểu quyết trong phiên nên khóa thao tác đổi điểm danh và ẩn để bảo toàn túc số">
+                                        🔒 Đã khóa
                                     </span>
                                 @else
                                     <form method="POST" action="{{ route('meetings.attendance', [$meeting->MaPhienHop, $attendee->MaThamDu]) }}" style="display: inline-flex; gap: 4px;">
